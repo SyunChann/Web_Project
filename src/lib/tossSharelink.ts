@@ -1,6 +1,6 @@
 import "server-only";
 import { observeApi } from "@/lib/apiMonitoring";
-import { ApiRequestError, httpObservation } from "@/lib/apiMonitoringModel";
+import { ApiRequestError, httpObservation, serviceSuspended } from "@/lib/apiMonitoringModel";
 
 import { readTossSuccess, tossOperation, TossResponseError } from "@/lib/tossResponse";
 
