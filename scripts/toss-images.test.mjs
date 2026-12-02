@@ -65,6 +65,7 @@ test("image load failure removes the image while the surrounding card stays inde
 function setupApi() {
   let now = 1_800_000_000_000;
   let unavailable = false;
+  let suspended = false;
   const calls = [];
   class TestDate extends Date { static now() { return now; } }
   const service = load("src/lib/tossSharelink.ts", {
@@ -80,8 +81,8 @@ function setupApi() {
       else success = { shortUrl: "https://toss.im/test" };
       return { ok: true, json: async () => ({ resultType: "SUCCESS", success }) };
     },
-  });
-  return { service, calls, advance: (ms) => { now += ms; }, fail: () => { unavailable = true; } };
+  }, { "@/lib/apiMonitoringModel": { ...load("src/lib/apiMonitoringModel.ts"), serviceSuspended: () => suspended } });
+  return { service, calls, suspend: () => { suspended = true; }, advance: (ms) => { now += ms; }, fail: () => { unavailable = true; } };
 }
 test("ranking thumbnail is preserved without a detail request", async () => {
   const { service, calls } = setupApi();
@@ -128,3 +129,14 @@ for (const loggedIn of [false, true]) {
     assert.equal(requested, false);
   });
 }
+
+test("withdrawal hides cached products before any additional upstream or link request", async () => {
+  const h = setupApi();
+  assert.equal((await h.service.getTossSharelinkContent()).status, "ready");
+  const previousCalls = h.calls.length;
+  h.suspend();
+  const result = await h.service.getTossSharelinkContent();
+  assert.equal(result.status, "not-configured");
+  assert.equal(h.calls.length, previousCalls);
+  assert.ok(!JSON.stringify(result).includes(original));
+});

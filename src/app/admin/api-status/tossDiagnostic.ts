@@ -2,13 +2,14 @@
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isAdminUser } from '@/lib/admin';
 import { observeApi } from '@/lib/apiMonitoring';
-import { failureObservation, httpObservation, type ApiState } from '@/lib/apiMonitoringModel';
+import { failureObservation, httpObservation, serviceSuspended, type ApiState } from '@/lib/apiMonitoringModel';
 import { readTossSuccess, TossResponseError, tossErrorAdvice, tossOperation } from '@/lib/tossResponse';
 type Check={label:string;state:ApiState;httpStatus?:number;code?:string;count?:number};
 export async function checkTossDiagnostic() {
   const client=await createSupabaseServerClient();
   const {data:{user}}=client?await client.auth.getUser():{data:{user:null}};
   if(!isAdminUser(user))return {state:'error' as const,message:'관리자만 점검할 수 있습니다.'};
+  if(serviceSuspended('toss'))return {state:'error' as const,message:'토스 API 이용 권한 회수로 상품 연동과 점검을 중단했습니다.'};
   const base=process.env.TOSS_PROXY_BASE_URL?.trim().replace(/\/+$/,'');const key=process.env.TOSS_PROXY_API_KEY?.trim();
   if(!base||!key)return {state:'error' as const,message:'토스 프록시 환경변수를 확인해 주세요.'};
   const config={base,key};

@@ -35,7 +35,7 @@ export async function AdminApiStatus({ user, now, headingLevel = "h2" }: { user:
           </dl>
           {row?.last_error_state ? <p className="mt-3 rounded-md bg-[#f7f8fa] p-2 text-xs leading-6 text-[#64748b]">최근 문제: {apiStateLabels[row.last_error_state]} · {time(row.last_error_at)}{row.http_status && row.last_error_at === row.checked_at ? ` · HTTP ${row.http_status}` : ""}</p> : null}
           {id === "toss" ? <TossDiagnostic /> : null}
-          <Link href={service.href} className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-[#304d70]">관련 서비스 보기 ↗</Link>
+          {id !== "toss" ? <Link href={service.href} className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-[#304d70]">관련 서비스 보기 ↗</Link> : null}
         </article>;
       })}
     </div>

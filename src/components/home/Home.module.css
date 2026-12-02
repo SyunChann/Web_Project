@@ -80,7 +80,7 @@
 .entryArrow { flex-shrink: 0; color: var(--home-muted); opacity: .65; }
 .empty { padding: 44px 0; font-size: 13px; line-height: 1.9; color: var(--home-muted); }
 .feedNotice { margin-top: 14px; font-size: 11px; line-height: 1.8; color: var(--home-muted); }
-.utilities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 37px; min-width: 0; }
+.utilities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 37px; min-width: 0; }
 .utilitySection { min-width: 0; display: flex; flex-direction: column; padding: 20px; border: 1px solid var(--home-line); border-radius: 7px; background: var(--home-soft); }
 .utilitySection h2 { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 700; line-height: 1.6; margin-bottom: 12px; }
 .utilitySection h2 svg { flex-shrink: 0; }
@@ -116,7 +116,6 @@
 }
 @media (min-width: 768px) and (max-width: 1000px) {
   .utilities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .utilitySection:last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 767px) {
   .shell { display: block; }

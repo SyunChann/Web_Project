@@ -1,3 +1,4 @@
+import { serviceSuspended } from "@/lib/apiMonitoringModel";
 import { loginHref } from "@/lib/returnTo";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -15,6 +16,8 @@ export default async function TossImagesAdminPage({ searchParams }: {
   const { user } = await getSupabaseServerSession();
   if (!user) redirect(loginHref("/admin/toss-images"));
   if (!isAdminUser(user)) notFound();
+
+  if (serviceSuspended("toss")) return <main className="mx-auto grid max-w-2xl gap-5 py-8"><h1 className="text-2xl font-bold">토스 상품 연동 중단</h1><p className="text-sm leading-7 text-[var(--muted)]">API 이용 권한 회수로 상품 조회와 이미지 관리를 중단했습니다. 상품 API를 호출하거나 이전 상품을 표시하지 않습니다.</p><Link href="/admin/api-status" className="inline-flex min-h-11 items-center text-sm font-bold">기존 운영 기록 보기 ↗</Link></main>;
 
   const params = await searchParams;
   const fashion = params?.source === "fashion";

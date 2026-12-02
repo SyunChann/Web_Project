@@ -1,6 +1,6 @@
 import "server-only";
 import { observeApi } from "@/lib/apiMonitoring";
-import { ApiRequestError, httpObservation } from "@/lib/apiMonitoringModel";
+import { ApiRequestError, httpObservation, serviceSuspended } from "@/lib/apiMonitoringModel";
 
 import { readTossSuccess, tossOperation, TossResponseError } from "@/lib/tossResponse";
 
@@ -98,6 +98,7 @@ export function getFashionCategories(nodes: CategoryNode[]): TossFashionCategory
 }
 
 function getConfig() {
+  if (serviceSuspended("toss")) return null;
   const proxyBaseUrl = process.env.TOSS_PROXY_BASE_URL?.trim().replace(/\/+$/, "");
   const proxyApiKey = process.env.TOSS_PROXY_API_KEY?.trim();
 

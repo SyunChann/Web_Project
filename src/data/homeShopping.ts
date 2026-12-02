@@ -1,7 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { observeApi } from "@/lib/apiMonitoring";
-import { httpObservation } from "@/lib/apiMonitoringModel";
+import { httpObservation, serviceSuspended } from "@/lib/apiMonitoringModel";
 
 import { readTossSuccess, TossResponseError } from "@/lib/tossResponse";
 
@@ -29,6 +29,7 @@ const readProducts = unstable_cache(async (): Promise<HomeProduct[]> => observeA
   }).slice(0, 2);
 }, (products) => ({ state: products.length ? "ok" : "empty" })), ["home-shopping-v1"], { revalidate: 3600 });
 export async function getHomeShopping(): Promise<HomeShopping> {
+  if (serviceSuspended("toss")) return { products: [], unavailable: true };
   if (!process.env.TOSS_PROXY_BASE_URL?.trim() || !process.env.TOSS_PROXY_API_KEY?.trim()) return { products: [], unavailable: true };
   try { return { products: await readProducts(), unavailable: false }; }
   catch { return { products: [], unavailable: true }; }

@@ -30,7 +30,7 @@ function harness(options = {}) {
   const responseModel = load("src/lib/tossResponse.ts", {"@/lib/apiMonitoringModel":model});
   const api = load("src/lib/tossSharelink.ts", {
     "@/lib/tossResponse":responseModel,
-    "@/lib/apiMonitoringModel": model,
+    "@/lib/apiMonitoringModel": { ...model, serviceSuspended: (service) => !!options.suspended && model.serviceSuspended(service) },
     "@/lib/apiMonitoring": { observeApi: async (_, operation) => {
       try { return await operation(); } catch (error) { observations.push(model.failureObservation(error)); throw error; }
     } },
@@ -200,4 +200,12 @@ test('best-selling and fashion render ranking fields when the detail API is not 
   assert.equal(result.status,'ready');assert.ok(result.products.length);const item=result.products[0];assert.equal(item.displayPrice,20000);assert.ok(item.thumbnailUrl.endsWith('?original=1'));assert.ok(item.shareUrl.startsWith('https://toss.im/'));
  }
  assert.ok(!h.calls.some(path=>path.includes('/detail')));
+});
+
+test("withdrawn access prevents category, ranking and link calls despite configured credentials", async () => {
+  const h = harness({ suspended: true });
+  assert.equal((await h.api.getTossSharelinkContent()).status, "not-configured");
+  assert.equal((await h.api.getTossFashionContent()).status, "not-configured");
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.observations.length, 0);
 });
