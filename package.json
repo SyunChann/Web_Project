@@ -42,7 +42,7 @@
   },
   "overrides": {
     "@swagger-api/apidom-reference": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.8"
     }
   }
 }
