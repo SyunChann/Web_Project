@@ -42,6 +42,8 @@ export function batchObservation(results: PromiseSettledResult<unknown>[]): ApiO
   return { state: failures.length ? "partial" : "ok" };
 }
 export function monitoringConfigured() { return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() && process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()); }
+// Provider confirmed API access withdrawal. Re-enable only after access is restored.
+export function serviceSuspended(service: ApiService) { return service === "toss"; }
 export function serviceConfigured(service: ApiService) {
   const has = (key: string) => Boolean(process.env[key]?.trim());
   if (service === "icn-flights") return has("DATA_GO_KR_API_KEY");
@@ -61,6 +63,7 @@ export function normalizeApiEvent(service: ApiService, observation: ApiObservati
 }
 export const apiStateLabels: Record<ApiState, string> = { ok: "정상", empty: "정상 · 결과 없음", partial: "일부 요청 실패", stale: "자료 갱신 지연", authentication: "인증 실패", "rate-limit": "호출 한도 초과", timeout: "응답 시간 초과", "invalid-response": "응답 형식 오류", "upstream-error": "제공기관 응답 오류", "network-error": "연결 오류" };
 export function apiHealthPresentation(service: ApiService, row: ApiHealthRow | undefined, now: number) {
+  if (serviceSuspended(service)) return { label: "이용 중단", tone: "gray" };
   if (!serviceConfigured(service)) return service === "exchange-koreaexim"
     ? { label: "선택 연동 미설정", tone: "gray" }
     : { label: "API 설정 필요", tone: "amber" };

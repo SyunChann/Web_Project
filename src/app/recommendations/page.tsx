@@ -1,19 +1,12 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { TossShoppingPage } from "@/components/TossShoppingPage";
-import { getTossSharelinkContent } from "@/lib/tossSharelink";
+import { ShoppingUnavailable } from "@/components/ShoppingUnavailable";
 
 export const metadata: Metadata = {
-  title: "토스쇼핑 베스트 | 취향보관소",
-  description: "토스쇼핑 베스트셀러의 상품 이미지와 가격을 한눈에 확인합니다.",
+  title: "쇼핑 추천 이용 안내 | 취향 보관소",
+  description: "쇼핑 추천 서비스의 이용 중단 안내입니다. 직접 남긴 상품 리뷰는 계속 볼 수 있습니다.",
+  robots: { index: false, follow: true },
 };
-export const dynamic = "force-dynamic";
 
 export default function RecommendationsPage() {
-  return <Suspense fallback={<TossShoppingPage result={{ status: "not-configured" }} loading />}><RecommendationsContent /></Suspense>;
-}
-
-async function RecommendationsContent() {
-  const result = await getTossSharelinkContent();
-  return <TossShoppingPage result={result} />;
+  return <ShoppingUnavailable />;
 }

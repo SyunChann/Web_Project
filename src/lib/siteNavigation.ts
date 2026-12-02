@@ -9,7 +9,6 @@ export const archiveNavigation = [
   {href:'/drinks',label:'술 취향',icon:'Wine',key:'drinks'},
 ] as const;
 export const informationNavigation = [
-  {href:'/recommendations',label:'쇼핑 베스트',icon:'ShoppingBag',key:'recommendations'},
   {href:'/departures',label:'출국 안내',icon:'PlaneTakeoff',key:'departures'},
   {href:'/exchange-rates',label:'환율 안내',icon:'ArrowLeftRight',key:'exchange-rates'},
   {href:'/release-calendar',label:'애니 신작',icon:'CalendarDays',key:'release-calendar'},
@@ -24,6 +23,6 @@ export function siteSection(path: string, scope = '') {
 export function siteSectionLabel(path:string,scope='') {
   const key=siteSection(path,scope);
   return [...archiveNavigation,...informationNavigation].find(item=>item.key===key)?.label
-    || ({account:'마이페이지',admin:'관리자',new:'새 기록',login:'로그인',signup:'회원가입','forgot-password':'비밀번호 찾기','reset-password':'비밀번호 재설정','change-password':'비밀번호 변경','password-complete':'비밀번호 변경 완료','confirm-email':'이메일 인증',terms:'이용약관',privacy:'개인정보 안내',prices:'가격 관심 목록','ai-office':'AI Office'} as Record<string,string>)[key] || '취향 보관소';
+    || ({recommendations:'쇼핑 안내',account:'마이페이지',admin:'관리자',new:'새 기록',login:'로그인',signup:'회원가입','forgot-password':'비밀번호 찾기','reset-password':'비밀번호 재설정','change-password':'비밀번호 변경','password-complete':'비밀번호 변경 완료','confirm-email':'이메일 인증',terms:'이용약관',privacy:'개인정보 안내',prices:'가격 관심 목록','ai-office':'AI Office'} as Record<string,string>)[key] || '취향 보관소';
 }
 export const contentSections = ['reviews','watchlist','merchandise','drinks','release-calendar'];

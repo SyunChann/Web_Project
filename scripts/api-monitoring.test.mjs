@@ -190,3 +190,14 @@ test("official exchange connection failures still serve ECB and preserve the rea
   assert.equal(h.writes[0].p_events.find(event => event.service === "exchange-koreaexim").state, "network-error");
   assert.equal(h.writes[0].p_events.find(event => event.service === "exchange-ecb").state, "ok");
 });
+
+test("suspended Toss status takes priority over previous success, failure and missing credentials", () => {
+  for (const env of [{}, { TOSS_PROXY_API_KEY: "" }]) {
+    const h = harness({ env });
+    for (const row of [undefined, { state: "ok", checked_at: new Date(instant).toISOString() }, { state: "authentication", checked_at: new Date(instant).toISOString() }]) {
+      assert.equal(h.model.apiHealthPresentation("toss", row, instant).label, "이용 중단");
+      assert.equal(h.model.apiHealthPresentation("toss", row, instant).tone, "gray");
+    }
+    assert.equal(h.model.serviceSuspended("anilist"), false);
+  }
+});

@@ -1,35 +1,12 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import Form from "next/form";
-import { TossShoppingPage } from "@/components/TossShoppingPage";
-import { getTossFashionContent } from "@/lib/tossSharelink";
-import styles from "../Recommendations.module.css";
+import { ShoppingUnavailable } from "@/components/ShoppingUnavailable";
 
-export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "패션 인기 상품 | 취향보관소",
-  description: "토스쇼핑 패션 카테고리의 인기 상품과 가격을 확인하세요.",
-  alternates: { canonical: "/recommendations/fashion" },
+  title: "쇼핑 추천 이용 안내 | 취향 보관소",
+  description: "쇼핑 추천 서비스의 이용 중단 안내입니다. 직접 남긴 상품 리뷰는 계속 볼 수 있습니다.",
+  robots: { index: false, follow: true },
 };
 
-type FashionPageProps = {
-  searchParams?: Promise<{ category?: string | string[] }>;
-};
-export default function FashionRecommendationsPage(props: FashionPageProps) {
-  return <Suspense fallback={<TossShoppingPage result={{ status: "not-configured" }} fashion loading />}><FashionContent {...props} /></Suspense>;
-}
-
-async function FashionContent({ searchParams }: FashionPageProps) {
-  const params = await searchParams;
-  const requested = Array.isArray(params?.category) ? params.category[0] : params?.category;
-  const result = await getTossFashionContent(requested);
-  return <TossShoppingPage result={result} fashion categoryName={result.selectedCategory?.label}>
-    {result.categories.length > 1 ? <Form action="/recommendations/fashion" className={styles.categoryFilter}>
-      <label htmlFor="fashion-category">패션 분류</label>
-      <select id="fashion-category" name="category" defaultValue={result.selectedCategory?.categoryId}>
-        {result.categories.map((category) => <option key={category.categoryId} value={category.categoryId}>{category.label === "패션" ? "전체 패션" : category.label}</option>)}
-      </select>
-      <button type="submit">보기</button>
-    </Form> : null}
-  </TossShoppingPage>;
+export default function FashionRecommendationsPage() {
+  return <ShoppingUnavailable />;
 }
