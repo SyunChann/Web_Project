@@ -1,0 +1,26 @@
+name: Discovery API Check
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/lib/gameDeals.ts"
+      - "src/lib/japanWeather.ts"
+      - "src/data/discovery.ts"
+      - "scripts/check-discovery-apis.mjs"
+      - ".github/workflows/discovery-api-check.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  external-api-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.2
+          cache: npm
+      - run: npm ci
+      - name: Check actual CheapShark and JMA responses
+        run: node scripts/check-discovery-apis.mjs
