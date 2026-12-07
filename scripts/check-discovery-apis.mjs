@@ -5,6 +5,7 @@ async function json(url) {
   if(!response.ok)throw Error(`Upstream HTTP ${response.status}: ${(await response.text()).slice(0,300)}`);
   return response.json();
 }
+const observation=loadDiscovery("src/lib/japanObservation.ts",{"@/lib/japanWeather":weather});
 let failed=false;
 try {
   const deals=games.parseGameDeals(await json("https://www.cheapshark.com/api/1.0/deals?storeID=1&onSale=1&pageSize=24"));
@@ -26,3 +27,14 @@ for(const city of weather.japanCities) {
   } catch(error) {failed=true;console.error(`JMA ${city.slug} check failed:`,error.message);}
 }
 if(failed)process.exitCode=1;
+
+try {
+  const response=await fetch("https://www.jma.go.jp/bosai/amedas/data/latest_time.txt",{signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw Error("Observation clock unavailable");
+  const bucket=observation.observationBucket((await response.text()).trim());
+  if(!bucket)console.log("AMeDAS: no current-day fresh observation yet; UI shows unavailable");
+  else for(const city of weather.japanCities){
+    const value=observation.parseJapanObservation(await json(`https://www.jma.go.jp/bosai/amedas/data/point/${city.station}/${bucket}.json`),city);
+    console.log(`AMeDAS ${city.slug}: low=${value.low}, high=${value.high}, observed=${value.observedAt}`);
+  }
+} catch(error){console.error("AMeDAS check failed:",error.message);process.exitCode=1;}
