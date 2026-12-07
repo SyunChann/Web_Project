@@ -62,11 +62,23 @@ function harness({status=200,body,timeout=false}={}) {
 test("discovery reads are bounded, cached and never fetch arbitrary cities or invalid deal IDs",async()=>{
   const h=harness(); assert.equal((await h.api.getGameDeals()).state,"ready"); assert.equal(h.calls.length,1);
   const url=new URL(h.calls[0].url); assert.equal(url.origin,"https://www.cheapshark.com"); assert.equal(url.searchParams.get("storeID"),"1"); assert.equal(url.searchParams.get("pageSize"),"24");
-  assert.ok(h.caches.every(c=>c.options.revalidate===900)); assert.ok(h.calls[0].init.signal);
+  assert.ok(h.caches.every(c=>c.options.revalidate===900)); assert.ok(h.calls[0].init.signal); assert.match(h.calls[0].init.headers["User-Agent"],/SyunArchive/);
   await h.api.getGameDeal("bad%ZZ"); await h.api.getJapanWeather("evil"); assert.equal(h.calls.length,1);
 });
 test("upstream failures and invalid payloads stay explicit; no provider errors reach the view",async()=>{
   for(const options of [{status:429},{timeout:true},{body:{error:"private-data"}}]){
     const h=harness(options), r=await h.api.getGameDeals(); assert.equal(r.state,"unavailable"); assert.equal(r.data,null); assert.ok(!JSON.stringify(r).includes("private-data"));
   }
+});
+
+test("weekly JMA region codes can differ from short-range city regions",()=>{
+  const raw=forecast(), target=weather.japanCities[2];
+  raw.forEach((block,index)=>block.timeSeries.forEach(series=>series.areas.forEach(area=>{
+    if(area.area.code===city.area)area.area.code=index===0?target.area:target.weeklyArea;
+    if(area.area.code===city.station)area.area.code=target.station;
+  })));
+  const parsed=weather.parseJapanForecast(raw,target,now);
+  assert.equal(parsed.days.at(-1).date,"2026-12-09");
+  assert.equal(parsed.days.at(-1).code,"300");
+  assert.equal(parsed.days.at(-1).high,11);
 });

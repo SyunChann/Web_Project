@@ -6,7 +6,7 @@ import { findJapanCity, parseJapanForecast, type JapanForecast } from "@/lib/jap
 export type DiscoveryResult<T> = { state: "ready"; data: T; checkedAt: string; stale: boolean } | { state: "unavailable"; data: null; reason: "timeout" | "rate-limit" | "invalid-response" | "network" | "upstream" };
 class DiscoveryError extends Error { constructor(public reason: Extract<DiscoveryResult<never>, { state: "unavailable" }>["reason"]) { super(reason); } }
 async function json(url: string) {
-  const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000), headers: { Accept: "application/json" } });
+  const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000), headers: { Accept: "application/json", "User-Agent": "SyunArchive/1.0 (+https://syun-archive.vercel.app)" } });
   if (!response.ok) throw new DiscoveryError(response.status === 429 ? "rate-limit" : "upstream");
   try { return await response.json() as unknown; } catch { throw new DiscoveryError("invalid-response"); }
 }

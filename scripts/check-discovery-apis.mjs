@@ -1,7 +1,7 @@
 import { loadDiscovery } from "./helpers/discovery.mjs";
 const games=loadDiscovery("src/lib/gameDeals.ts"), weather=loadDiscovery("src/lib/japanWeather.ts");
 async function json(url) {
-  const response=await fetch(url,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
+  const response=await fetch(url,{headers:{Accept:"application/json","User-Agent":"SyunArchive/1.0 (+https://syun-archive.vercel.app)"},signal:AbortSignal.timeout(15000)});
   if(!response.ok)throw Error(`Upstream HTTP ${response.status}: ${(await response.text()).slice(0,300)}`);
   return response.json();
 }
@@ -14,9 +14,6 @@ try {
   if(!detail.deal.title)throw Error("No detail");
   console.log("CheapShark deal detail: valid");
 } catch(error) {failed=true;console.error("CheapShark check failed:",error.message);
-  for(const query of ["storeID=1&pageSize=10","storeID=1",""]) {
-    try { const r=await json(`https://www.cheapshark.com/api/1.0/deals?${query}`);console.log(`CheapShark probe ${query||"default"}: ${Array.isArray(r)?r.length:"not-array"}`); } catch(e){console.error(`CheapShark probe ${query||"default"}: ${e.message}`);}
-  }
 }
 for(const city of weather.japanCities) {
   try {
@@ -24,6 +21,7 @@ for(const city of weather.japanCities) {
     const forecast=weather.parseJapanForecast(raw,city);
     if(forecast.days.length<6)console.log(`JMA ${city.slug} weekly areas: ${JSON.stringify(raw[1]?.timeSeries?.map(s=>s.areas?.map(a=>({code:a.area?.code,name:a.area?.name,fields:Object.keys(a).filter(k=>k!=="area")}))))}`);
     console.log(`JMA ${city.slug}: ${forecast.days.length} days, ${forecast.days.filter(d=>d.high!==null).length} high temperatures, ${forecast.days.filter(d=>d.low!==null).length} low temperatures`);
+    if(forecast.days.length<6)throw Error("Weekly forecast area did not match");
     if(Date.now()-Date.parse(forecast.issuedAt)>86400000)throw Error("Forecast is older than 24h");
   } catch(error) {failed=true;console.error(`JMA ${city.slug} check failed:`,error.message);}
 }

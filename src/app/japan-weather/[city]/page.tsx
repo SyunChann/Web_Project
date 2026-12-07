@@ -22,7 +22,7 @@ export default async function CityWeatherPage({ params }: { params: Promise<{ ci
       <ol className={styles.forecast}>{result.data.days.map(day => <li key={day.date} className={styles.day}><time dateTime={day.date}>{forecastDate(day.date)}</time><WeatherIcon code={day.code} /><p className={styles.dayWeather}>{weatherLabel(day.code)}</p><div className={styles.temperatures}><span>최저 {temperature(day.low)}</span><span>최고 {temperature(day.high)}</span></div><small>강수 {day.rain === null ? "—" : `${day.rain}%`}{day.reliability ? ` · 신뢰도 ${day.reliability}` : ""}</small></li>)}</ol>
       <details className={styles.original}><summary>일본어 원문 예보 보기</summary>{result.data.days.filter(day => day.description).map(day => <p key={day.date}>{forecastDate(day.date)} · {day.description}</p>)}</details>
     </> : <DiscoveryError kind="weather" />}
-    <p className={styles.notice}>현재 기온이 아닌 예보입니다. ‘—’는 해당 값이 제공되지 않았다는 뜻입니다. 강수확률은 제공된 시간대 중 최대값입니다. 주간 신뢰도는 A가 가장 높고 B·C 순입니다. 기상특보와 최신 예보는 출발 전 일본기상청에서 확인해 주세요.</p>
+    <p className={styles.notice}>현재 기온이 아닌 섭씨(°C) 예보입니다. 주간 예보는 도시보다 넓은 지역을 포함할 수 있습니다. ‘—’는 해당 값이 제공되지 않았다는 뜻입니다. 강수확률은 제공된 시간대 중 최대값입니다. 주간 신뢰도는 A가 가장 높고 B·C 순입니다. 기상특보와 최신 예보는 출발 전 일본기상청에서 확인해 주세요.</p>
     <footer className={styles.source}>출처 <a href={`https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=${city.office}`} target="_blank" rel="noopener noreferrer">일본기상청(JMA) ↗</a> 공개 예보를 한국어 요약으로 가공했습니다. API 제공 범위에 따라 최대 7일을 표시합니다.</footer>
   </main>;
 }

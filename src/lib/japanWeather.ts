@@ -1,9 +1,9 @@
 export const japanCities = [
-  { slug: "tokyo", name: "도쿄", office: "130000", area: "130010", station: "44132", region: "도쿄 지방" },
-  { slug: "osaka", name: "오사카", office: "270000", area: "270000", station: "62078", region: "오사카부" },
-  { slug: "fukuoka", name: "후쿠오카", office: "400000", area: "400010", station: "82182", region: "후쿠오카 지방" },
-  { slug: "sapporo", name: "삿포로", office: "016000", area: "016010", station: "14163", region: "이시카리 지방" },
-  { slug: "naha", name: "오키나와", office: "471000", area: "471010", station: "91197", region: "나하·본섬 중남부" },
+  { slug: "tokyo", name: "도쿄", office: "130000", area: "130010", weeklyArea: "130010", station: "44132", region: "도쿄 지방" },
+  { slug: "osaka", name: "오사카", office: "270000", area: "270000", weeklyArea: "270000", station: "62078", region: "오사카부" },
+  { slug: "fukuoka", name: "후쿠오카", office: "400000", area: "400010", weeklyArea: "400000", station: "82182", region: "후쿠오카 지방" },
+  { slug: "sapporo", name: "삿포로", office: "016000", area: "016010", weeklyArea: "016000", station: "14163", region: "이시카리 지방" },
+  { slug: "naha", name: "오키나와", office: "471000", area: "471010", weeklyArea: "471000", station: "91197", region: "나하·본섬 중남부" },
 ] as const;
 export type JapanCity = typeof japanCities[number];
 export type WeatherDay = { date: string; code: string | null; description: string | null; low: number | null; high: number | null; rain: number | null; reliability: string | null };
@@ -50,7 +50,7 @@ export function parseJapanForecast(value: unknown, city: JapanCity, now = Date.n
       if (!Array.isArray(s?.timeDefines) || !Array.isArray(s.areas)) continue;
       for (const rawArea of s.areas) {
         const a = record(rawArea), meta = record(a?.area);
-        const weatherArea = meta?.code === city.area, temperatureArea = meta?.code === city.station;
+        const weatherArea = meta?.code === city.area || meta?.code === city.weeklyArea, temperatureArea = meta?.code === city.station;
         if (!a || !weatherArea && !temperatureArea) continue;
         for (let i = 0; i < s.timeDefines.length; i++) {
           const time = s.timeDefines[i];
