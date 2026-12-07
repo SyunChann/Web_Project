@@ -9,3 +9,10 @@ test('public navigation keeps working services and removes suspended shopping de
   }
   assert.equal(exports.siteSectionLabel('/recommendations/fashion'), '쇼핑 안내');
 });
+
+test('discovery routes select the proper menu even on game and city detail pages',()=>{
+  for(const [path,label] of [['/game-deals','게임 할인'],['/game-deals/abcdefghi','게임 할인'],['/japan-weather/tokyo','일본 날씨']]){
+    assert.equal(exports.siteSectionLabel(path),label);
+    assert.ok(exports.informationNavigation.some(item=>item.key===exports.siteSection(path)));
+  }
+});

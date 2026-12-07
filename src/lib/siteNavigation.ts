@@ -9,6 +9,8 @@ export const archiveNavigation = [
   {href:'/drinks',label:'술 취향',icon:'Wine',key:'drinks'},
 ] as const;
 export const informationNavigation = [
+  {href:'/game-deals',label:'게임 할인',icon:'Gamepad2',key:'game-deals'},
+  {href:'/japan-weather',label:'일본 날씨',icon:'CloudSun',key:'japan-weather'},
   {href:'/departures',label:'출국 안내',icon:'PlaneTakeoff',key:'departures'},
   {href:'/exchange-rates',label:'환율 안내',icon:'ArrowLeftRight',key:'exchange-rates'},
   {href:'/release-calendar',label:'애니 신작',icon:'CalendarDays',key:'release-calendar'},
