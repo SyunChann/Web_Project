@@ -44,6 +44,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Browser performance regression check
+        run: node scripts/check-performance-ui.mjs
+
       - name: Notify Discord
         if: always()
         env:

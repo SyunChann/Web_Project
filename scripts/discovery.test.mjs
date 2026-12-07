@@ -53,10 +53,13 @@ test("JMA parsing never substitutes other regions or fabricates missing temperat
 });
 function harness({status=200,body,timeout=false}={}) {
   const calls=[], caches=[];
+  const globals={fetch:async(url,init)=>{calls.push({url,init});if(timeout){const e=Error("private-data");e.name="TimeoutError";throw e;}return {ok:status>=200&&status<300,status,json:async()=>body??[deal()]};}};
+  const upstream=loadDiscovery("src/lib/upstreamRequest.ts",{},globals);
   const api=loadDiscovery("src/data/discovery.ts",{
+    "@/lib/upstreamRequest":upstream,
     "@/lib/gameDeals":games, "@/lib/japanWeather":weather,
     "next/cache":{unstable_cache:(fn,key,options)=>{caches.push({key,options});return fn;}},
-  },{fetch:async(url,init)=>{calls.push({url,init});if(timeout){const e=Error("private-data");e.name="TimeoutError";throw e;}return {ok:status>=200&&status<300,status,json:async()=>body??[deal()]};}});
+  },globals);
   return {api,calls,caches};
 }
 test("discovery reads are bounded, cached and never fetch arbitrary cities or invalid deal IDs",async()=>{

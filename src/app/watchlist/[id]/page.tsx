@@ -103,7 +103,7 @@ export default async function WatchlistDetailPage({
         <header
           className="mt-8 overflow-hidden rounded-lg border border-[#ddd6cc] bg-white shadow-sm"
         >
-          <ThumbnailImage
+          <ThumbnailImage sizes="(max-width: 767px) calc(100vw - 34px), 768px"
             src={item.thumbnail}
             alt={item.thumbnailAlt}
             title={item.title}
@@ -253,7 +253,7 @@ function WatchAdjacentCard({
       href={`/watchlist/${item.id}`}
       className="group grid grid-cols-[88px_1fr] overflow-hidden rounded-lg border border-[#ddd6cc] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
     >
-      <ThumbnailImage
+      <ThumbnailImage sizes="88px"
         src={item.thumbnail}
         alt={item.thumbnailAlt}
         title={item.title}

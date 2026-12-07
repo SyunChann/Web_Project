@@ -210,7 +210,7 @@ export default async function ReviewsPage({ searchParams }: ReviewsPageProps) {
                   href={`/reviews/${review.id}`}
                   className="overflow-hidden rounded-lg border border-[#ddd6cc] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
                 >
-                  <ThumbnailImage
+                  <ThumbnailImage sizes="(max-width: 767px) calc(100vw - 34px), (max-width: 1150px) calc((100vw - 269px) / 3), (max-width: 1440px) calc((100vw - 314px) / 3), 375px"
                     src={review.thumbnail}
                     alt={review.thumbnailAlt}
                     title={review.title}

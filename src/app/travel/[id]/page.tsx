@@ -139,7 +139,7 @@ export default async function TravelDetailPage({ params }: TravelDetailPageProps
             ) : null}
 
           <header className="mt-8 overflow-hidden rounded-lg border border-[#ddd6cc] bg-white shadow-sm">
-            <ThumbnailImage src={item.thumbnail} alt={item.thumbnailAlt} title={title} label="해외여행" loading="eager" fetchPriority="high" googlePlaceId={item.placeId} googlePlaceQuery={[item.storeName, item.address].filter(Boolean).join(" ")} />
+            <ThumbnailImage sizes="(max-width: 767px) calc(100vw - 34px), 768px" src={item.thumbnail} alt={item.thumbnailAlt} title={title} label="해외여행" loading="eager" fetchPriority="high" googlePlaceId={item.placeId} googlePlaceQuery={[item.storeName, item.address].filter(Boolean).join(" ")} />
             <div className="p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="rounded-md bg-[#f7fee7] px-3 py-1 text-sm font-bold text-[#4d7c0f]">여행 장소 {stops.length}곳</span>
