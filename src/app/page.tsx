@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { HomeGoldbox } from "@/components/home/HomeGoldbox";
 import { HomeRecentEntries } from "@/components/home/HomeRecentEntries";
 import { HomeAirportInfo, HomeExchangeRates, HomeRatesSkeleton, HomeAirportSkeleton } from "@/components/home/HomeQuickInfo";
 import { StatusToast } from "@/components/StatusToast";
@@ -23,7 +24,7 @@ export default async function Home({ searchParams }: HomeProps) {
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteStructuredData()).replace(/</g, "\\u003c") }} />
     {message ? <StatusToast key={message} message={message} /> : null}
         <header className={styles.intro}><h1>좋아한 것들의 기록.</h1><p>보고, 맛보고, 다녀온 순간을 차곡차곡.</p></header>
-        <aside className={styles.utilities} aria-label="공항과 환율 정보"><Suspense fallback={<HomeAirportSkeleton />}><HomeAirportInfo /></Suspense><Suspense fallback={<HomeRatesSkeleton />}><HomeExchangeRates /></Suspense></aside>
+        <aside className={styles.utilities} aria-label="공항·환율 정보와 쇼핑 광고"><Suspense fallback={<HomeAirportSkeleton />}><HomeAirportInfo /></Suspense><Suspense fallback={<HomeRatesSkeleton />}><HomeExchangeRates /></Suspense><HomeGoldbox /></aside>
         <div className={styles.content} id="home-records"><Suspense fallback={<HomeFeedSkeleton />}><RecentFeed /></Suspense></div>
         <footer className={styles.footer}><span>취향은 기록으로 남습니다.</span><span>콘텐츠 · 맛집 · 여행 · 술</span></footer>
   </main>;
