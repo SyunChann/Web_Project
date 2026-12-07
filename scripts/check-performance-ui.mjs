@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const chromePath=["/usr/bin/google-chrome","/usr/bin/google-chrome-stable","/usr/bin/chromium"].find(existsSync);
+assert.ok(chromePath,"Chrome is required for the UI regression check");
+const profile=mkdtempSync(join(tmpdir(),"archive-ui-"));
+const server=spawn(process.execPath,["node_modules/next/dist/bin/next","start","--port","4300","--hostname","127.0.0.1"],{stdio:["ignore","pipe","pipe"]});
+let serverLog="";server.stdout.on("data",d=>serverLog+=d);server.stderr.on("data",d=>serverLog+=d);
+const chrome=spawn(chromePath,["--headless=new","--no-sandbox","--disable-dev-shm-usage","--remote-debugging-address=127.0.0.1","--remote-debugging-port=9433","--remote-allow-origins=*","--user-data-dir="+profile,"about:blank"],{stdio:"ignore"});
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function until(check,timeout=30000){
+  const start=Date.now();while(Date.now()-start<timeout){try{const value=await check();if(value)return value;}catch{}await pause(150);}
+  throw Error("Browser check timed out");
+}
+let socket;
+try {
+  await until(async()=>{if(server.exitCode!==null)throw Error(serverLog);return (await fetch("http://127.0.0.1:4300/lck-analysis")).ok;},45000);
+  const target=await until(async()=>(await(await fetch("http://127.0.0.1:9433/json/list")).json()).find(t=>t.type==="page"));
+  socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{socket.addEventListener("open",resolve,{once:true});socket.addEventListener("error",reject,{once:true});});
+  let sequence=0;const pending=new Map();
+  socket.addEventListener("message",event=>{const data=JSON.parse(event.data);if(!data.id)return;const request=pending.get(data.id);if(!request)return;pending.delete(data.id);clearTimeout(request.timer);if(data.error)request.reject(Error(data.error.message));else request.resolve(data.result);});
+  function send(method,params={}){
+    return new Promise((resolve,reject)=>{const id=++sequence,timer=setTimeout(()=>{pending.delete(id);reject(Error("CDP timeout: "+method));},15000);pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params}));});
+  }
+  async function evaluate(expression){const result=await send("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw Error(JSON.stringify(result.exceptionDetails));return result.result.value;}
+  await send("Page.enable");await send("Runtime.enable");
+  await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/lck-analysis"});
+  await until(()=>evaluate('document.body.innerText.includes("상세 분석 열기") && document.readyState === "complete"'));
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"LCK summary overflows mobile");
+  const titleText=await evaluate('document.body.innerText');
+  assert.ok(titleText.includes("집계 경기")&&titleText.includes("전체 경기 밴픽 존재감 TOP 5"));
+  assert.ok(/[가-힣]/.test(titleText.split("TOP 5")[1]),"Champion labels should be localized");
+  const rawChunks=()=>{
+    return evaluate('performance.getEntriesByType("resource").filter(e=>e.name.includes("/_next/static/")&&new URL(e.name).pathname.endsWith(".js")).map(e=>new URL(e.name).pathname)');
+  };
+  const hasRawGames=paths=>paths.some(path=>{
+    const local=join(".next",path.replace("/_next/",""));
+    return existsSync(local)&&(readFileSync(local,"utf8").match(/seriesId/g)||[]).length>20;
+  });
+  const initialChunks=await rawChunks();assert.equal(hasRawGames(initialChunks),false,"Raw match data was downloaded before opening analysis");
+  await until(()=>evaluate('Array.from(document.querySelectorAll("button")).some(b=>b.textContent.includes("상세 분석 열기"))'));
+  await evaluate('Array.from(document.querySelectorAll("button")).find(b=>b.textContent.includes("상세 분석 열기")).click()');
+  await until(()=>evaluate('document.body.innerText.includes("팀별 드래프트 성과")'),30000);
+  assert.equal(hasRawGames(await rawChunks()),true,"Detailed analysis did not load the match data chunk");
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Detailed analysis overflows mobile");
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-weather"});
+  await until(()=>evaluate('document.querySelectorAll("main h2 a").length === 5'));
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Weather list overflows mobile");
+  console.log("Browser checks passed: LCK mobile summary, deferred match data, detailed analysis, weather city shell.");
+} catch(error) {console.error(serverLog.slice(-3000));throw error;}
+finally {socket?.close();server.kill("SIGTERM");chrome.kill("SIGTERM");await pause(500);rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});}

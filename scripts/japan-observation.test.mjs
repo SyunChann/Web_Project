@@ -40,9 +40,11 @@ function dataHarness({outage=false}={}){
   const calls=[];
   const clock=new Date().toISOString(), bucket=model.observationBucket(clock);
   const local=new Date(Date.now()+9*3600000).toISOString().replace(/[-:T]/g,"").slice(0,14);
+  const globals={fetch:async(url,init)=>{calls.push({url,init});if(outage)throw Error("private");return {ok:true,text:async()=>clock,json:async()=>({[local]:{minTemp:[0,0],maxTemp:[10,0]}})};}};
+  const upstream=loadDiscovery("src/lib/upstreamRequest.ts",{},globals);
   const api=loadDiscovery("src/data/japanObservation.ts",{
-    react:{cache:fn=>fn},"next/cache":{unstable_cache:fn=>fn},"@/lib/japanWeather":weather,"@/lib/japanObservation":model,
-  },{fetch:async(url,init)=>{calls.push({url,init});if(outage)throw Error("private");return {ok:true,text:async()=>clock,json:async()=>({[local]:{minTemp:[0,0],maxTemp:[10,0]}})};}});
+    react:{cache:fn=>fn},"next/cache":{unstable_cache:fn=>fn},"@/lib/japanWeather":weather,"@/lib/japanObservation":model,"@/lib/upstreamRequest":upstream,
+  },globals);
   return {api,calls,bucket};
 }
 test("observation requests are restricted to registered cities and upstream failures remain isolated",async()=>{

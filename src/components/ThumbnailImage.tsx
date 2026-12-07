@@ -15,6 +15,7 @@ interface ThumbnailImageProps {
   loading?: "eager" | "lazy";
   fetchPriority?: "high" | "low" | "auto";
   blurredBackdrop?: boolean;
+  sizes?: string;
   className?: string;
   fallbackClassName?: string;
   googlePlaceId?: string | null;
@@ -52,6 +53,7 @@ export function ThumbnailImage({
   loading = "lazy",
   fetchPriority = "auto",
   blurredBackdrop = false,
+  sizes = "(max-width: 767px) calc(100vw - 34px), (max-width: 1150px) calc(100vw - 237px), 896px",
   className = "aspect-video h-auto w-full object-cover",
   fallbackClassName = "aspect-video w-full",
   googlePlaceId,
@@ -186,6 +188,7 @@ export function ThumbnailImage({
           aria-hidden="true"
           width={960}
           height={540}
+          sizes={sizes}
           className="absolute inset-0 h-full w-full scale-110 object-cover opacity-55 blur-md"
           loading={loading}
           unoptimized={isGoogleImageSource(effectiveSrc)}
@@ -195,6 +198,7 @@ export function ThumbnailImage({
           alt={alt}
           width={960}
           height={540}
+          sizes={sizes}
           className="relative z-10 h-full w-full object-contain"
           loading={loading}
           fetchPriority={fetchPriority}
@@ -212,6 +216,7 @@ export function ThumbnailImage({
         alt={alt}
         width={960}
         height={540}
+        sizes={sizes}
         className={className}
         loading={loading}
         fetchPriority={fetchPriority}

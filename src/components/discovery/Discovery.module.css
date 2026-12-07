@@ -100,3 +100,8 @@
 
 .homeObservedTime { display: block; text-align: right; color: var(--home-muted); font-size: 10px; font-weight: 400; line-height: 1.6; }
 @media (max-width:767px) { .homeWeatherList .homeObservedTime { text-align: left; } .homeWeatherList .homeValue { white-space: normal; overflow-wrap: anywhere; } }
+
+/* Stable placeholders while independent weather sections stream. */
+.cityForecast { min-height: 140px; }
+.observation { min-height: 100px; }
+.homeWeatherList .homeRow { min-height: 54px; }

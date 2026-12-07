@@ -98,7 +98,7 @@ export default async function ReviewDetailPage({
         <header
           className="mt-8 overflow-hidden rounded-lg border border-[#ddd6cc] bg-white shadow-sm"
         >
-          <ThumbnailImage
+          <ThumbnailImage sizes="(max-width: 767px) calc(100vw - 34px), 768px"
             src={review.thumbnail}
             alt={review.thumbnailAlt}
             title={review.title}
@@ -238,7 +238,7 @@ function ReviewAdjacentCard({
       href={`/reviews/${review.id}`}
       className="group grid grid-cols-[88px_1fr] overflow-hidden rounded-lg border border-[#ddd6cc] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
     >
-      <ThumbnailImage
+      <ThumbnailImage sizes="88px"
         src={review.thumbnail}
         alt={review.thumbnailAlt}
         title={review.title}
