@@ -92,3 +92,11 @@
   .day > small { grid-column: 1 / -1; color: var(--home-muted); }
 }
 @media (max-width:420px) { .grid { grid-template-columns: minmax(0,1fr); } .card { display: grid; grid-template-columns: 90px minmax(0,1fr); } .card .gameImage { aspect-ratio: auto; height: 100%; min-height: 130px; } .cardBody { min-height: 150px; } .cityGrid { grid-template-columns: minmax(0,1fr); } }
+
+.observation { padding: 12px 0; }
+.observationLabel { font-size: 12px; font-weight: 600; color: var(--home-muted); }
+.observation .temperatures { flex-wrap: wrap; row-gap: 5px; }
+.forecastHeading { margin-top: 20px; font-size: 18px; font-weight: 600; }
+
+.homeObservedTime { display: block; text-align: right; color: var(--home-muted); font-size: 10px; font-weight: 400; line-height: 1.6; }
+@media (max-width:767px) { .homeWeatherList .homeObservedTime { text-align: left; } .homeWeatherList .homeValue { white-space: normal; overflow-wrap: anywhere; } }

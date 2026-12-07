@@ -18,10 +18,10 @@ const mainFont = localFont({
 });
 
 const shareImage = {
-  url: "/share/home-v4",
+  url: "/share/home-v5",
   width: 1200,
   height: 630,
-  alt: "취향 보관소 — 콘텐츠 · 맛집 · 여행 · 술",
+  alt: "취향 보관소 — 취향 기록 · 게임 할인 · 일본 여행 정보",
 };
 
 export const metadata: Metadata = {
