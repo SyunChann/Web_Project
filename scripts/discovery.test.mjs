@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadDiscovery } from "./helpers/discovery.mjs";
 const games = loadDiscovery("src/lib/gameDeals.ts"), weather = loadDiscovery("src/lib/japanWeather.ts");
+const browse = loadDiscovery("src/lib/gameDealBrowse.ts");
 const now = Date.parse("2026-12-07T06:00:00Z"), city = weather.japanCities[0];
 const deal = (overrides = {}) => ({ storeID: "1", title: "Game", dealID: "abcdef%2Fghi%3D", salePrice: "0.00", normalPrice: "20.00", thumb: "https://shared.akamai.steamstatic.com/a.jpg", steamAppID: "12345", steamRatingPercent: "90", steamRatingCount: "100", ...overrides });
 function forecast() { return [
@@ -57,14 +58,14 @@ function harness({status=200,body,timeout=false}={}) {
   const upstream=loadDiscovery("src/lib/upstreamRequest.ts",{},globals);
   const api=loadDiscovery("src/data/discovery.ts",{
     "@/lib/upstreamRequest":upstream,
-    "@/lib/gameDeals":games, "@/lib/japanWeather":weather,
+    "@/lib/gameDealBrowse":browse, "@/lib/gameDeals":games, "@/lib/japanWeather":weather,
     "next/cache":{unstable_cache:(fn,key,options)=>{caches.push({key,options});return fn;}},
   },globals);
   return {api,calls,caches};
 }
 test("discovery reads are bounded, cached and never fetch arbitrary cities or invalid deal IDs",async()=>{
   const h=harness(); assert.equal((await h.api.getGameDeals()).state,"ready"); assert.equal(h.calls.length,1);
-  const url=new URL(h.calls[0].url); assert.equal(url.origin,"https://www.cheapshark.com"); assert.equal(url.searchParams.get("storeID"),"1"); assert.equal(url.searchParams.get("pageSize"),"24");
+  const url=new URL(h.calls[0].url); assert.equal(url.origin,"https://www.cheapshark.com"); assert.equal(url.searchParams.get("storeID"),"1"); assert.equal(url.searchParams.get("pageSize"),"60");
   assert.ok(h.caches.every(c=>c.options.revalidate===900)); assert.ok(h.calls[0].init.signal); assert.match(h.calls[0].init.headers["User-Agent"],/SyunArchive/);
   await h.api.getGameDeal("bad%ZZ"); await h.api.getJapanWeather("evil"); assert.equal(h.calls.length,1);
 });
@@ -84,4 +85,22 @@ test("weekly JMA region codes can differ from short-range city regions",()=>{
   assert.equal(parsed.days.at(-1).date,"2026-12-09");
   assert.equal(parsed.days.at(-1).code,"300");
   assert.equal(parsed.days.at(-1).high,11);
+});
+
+test("Steam pages are bounded, fixed to 60 and page metadata uses provider count",async()=>{
+  for(const page of [-1,20,1.5,"1",null,NaN,{},Infinity]){
+    const h=harness();assert.equal((await h.api.getGameDealsPage(page)).state,"unavailable");assert.equal(h.calls.length,0);
+  }
+  const raw=Array.from({length:60},(_,i)=>deal({dealID:"deal_page_"+i}));
+  const h=harness({body:raw}), result=await h.api.getGameDealsPage(1);
+  assert.equal(result.state,"ready");assert.equal(result.data.deals.length,60);assert.equal(result.data.nextPage,2);
+  const url=new URL(h.calls[0].url);assert.equal(url.searchParams.get("pageNumber"),"1");assert.equal(url.searchParams.get("pageSize"),"60");
+  const last=await harness({body:raw}).api.getGameDealsPage(19);assert.equal(last.data.nextPage,null);
+  const sparse=await harness({body:[deal()]}).api.getGameDealsPage(0);assert.equal(sparse.data.hasMore,false);assert.equal(sparse.data.nextPage,null);
+  const empty=await harness({body:[]}).api.getGameDealsPage(0);assert.equal(empty.data.deals.length,0);assert.equal(empty.data.hasMore,false);
+});
+test("a partially invalid full provider page still permits more results",async()=>{
+  const raw=Array.from({length:60},(_,i)=>deal({dealID:"deal_page_"+i}));raw[0]={bad:true};
+  const result=await harness({body:raw}).api.getGameDealsPage(0);
+  assert.equal(result.data.deals.length,59);assert.equal(result.data.nextPage,1);
 });

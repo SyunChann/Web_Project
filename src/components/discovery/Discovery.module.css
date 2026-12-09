@@ -105,3 +105,16 @@
 .cityForecast { min-height: 140px; }
 .observation { min-height: 100px; }
 .homeWeatherList .homeRow { min-height: 54px; }
+
+.dealFilters { display: grid; grid-template-columns: minmax(180px,2fr) repeat(4,minmax(110px,1fr)); gap: 12px; align-items: end; margin: 22px 0 12px; }
+.dealFilters label { display: grid; min-width: 0; gap: 7px; font-size: 12px; color: var(--home-muted); }
+.dealFilters input, .dealFilters select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--home-line); border-radius: 5px; padding: 9px 10px; background: var(--surface); color: var(--foreground); font-size: 14px; }
+.resetFilters { min-height: 44px; justify-self: start; font-size: 12px; color: var(--home-accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.dealFilters ~ .grid { margin-top: 16px; }
+.loadMoreArea { display: grid; justify-items: center; gap: 10px; margin-top: 24px; text-align: center; }
+.loadMoreButton { min-height: 44px; padding: 10px 24px; border: 1px solid var(--home-line); border-radius: 6px; background: var(--home-soft); color: var(--foreground); font-size: 14px; cursor: pointer; }
+.loadMoreButton:disabled { cursor: wait; opacity: .65; }
+.loadMoreError { color: var(--home-muted); font-size: 13px; line-height: 1.8; }
+.dealFilters :is(input,select,button):focus-visible, .loadMoreButton:focus-visible { outline: 2px solid var(--home-accent); outline-offset: 3px; }
+@media (max-width:1100px) { .dealFilters { grid-template-columns: repeat(2,minmax(0,1fr)); } .dealSearch { grid-column: 1 / -1; } }
+@media (max-width:767px) { .dealFilters { gap: 10px; } .dealFilters input, .dealFilters select { font-size: 16px; } .loadMoreButton { width: 100%; } }

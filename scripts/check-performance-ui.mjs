@@ -49,6 +49,21 @@ try {
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-weather"});
   await until(()=>evaluate('document.querySelectorAll("main h2 a").length === 5'));
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Weather list overflows mobile");
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/game-deals"});
+  await until(()=>evaluate('document.querySelectorAll("#game-deal-results > li").length > 24'),45000);
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Game filters overflow mobile");
+  const firstCount=await evaluate('document.querySelectorAll("#game-deal-results > li").length');
+  await evaluate(`const search=document.querySelector('input[type="search"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(search,"no-game-matches-this-zzzz");search.dispatchEvent(new Event("input",{bubbles:true}));search.dispatchEvent(new Event("change",{bubbles:true}));`);
+  await until(()=>evaluate('document.querySelectorAll("#game-deal-results > li").length === 0'));
+  await evaluate('Array.from(document.querySelectorAll("button")).find(b=>b.textContent.includes("조건 초기화")).click()');
+  await until(()=>evaluate('document.querySelectorAll("#game-deal-results > li").length > 24'));
+  await evaluate('Array.from(document.querySelectorAll("button")).find(b=>b.textContent.includes("60개 더 보기")).click()');
+  await until(async()=>await evaluate('document.querySelectorAll("#game-deal-results > li").length')>firstCount,45000);
+  const finalCount=await evaluate('document.querySelectorAll("#game-deal-results > li").length');
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Appended game list overflows mobile");
+  await send("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Game filters overflow desktop");
+  console.log(`Steam browser checks passed: initial=${firstCount}, appended=${finalCount}, search/reset and mobile/desktop layout verified.`);
   console.log("Browser checks passed: LCK mobile summary, deferred match data, detailed analysis, weather city shell.");
 } catch(error) {console.error(serverLog.slice(-3000));throw error;}
 finally {socket?.close();server.kill("SIGTERM");chrome.kill("SIGTERM");await pause(500);rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});}

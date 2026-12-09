@@ -8,8 +8,11 @@ async function json(url) {
 const observation=loadDiscovery("src/lib/japanObservation.ts",{"@/lib/japanWeather":weather});
 let failed=false;
 try {
-  const deals=games.parseGameDeals(await json("https://www.cheapshark.com/api/1.0/deals?storeID=1&onSale=1&pageSize=24"));
-  if(!deals.length)throw Error("No discounted Steam games");
+  const deals=games.parseGameDeals(await json("https://www.cheapshark.com/api/1.0/deals?storeID=1&onSale=1&pageSize=60&pageNumber=0"));
+  if(deals.length<=24)throw Error("Expanded Steam page did not return more than 24 valid deals");
+  const second=games.parseGameDeals(await json("https://www.cheapshark.com/api/1.0/deals?storeID=1&onSale=1&pageSize=60&pageNumber=1"));
+  if(!second.some(deal=>!deals.some(first=>first.id===deal.id)))throw Error("Pagination did not return additional deals");
+  console.log(`CheapShark page 2: ${second.length} valid deals; additional page verified`);
   console.log(`CheapShark: ${deals.length} valid USD Steam deals`);
   const detail=games.parseGameDealDetail(await json(`https://www.cheapshark.com/api/1.0/deals?${new URLSearchParams({id:deals[0].id})}`),deals[0].id);
   if(!detail.deal.title)throw Error("No detail");
