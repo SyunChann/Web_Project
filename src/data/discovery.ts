@@ -1,15 +1,22 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { normalizeDealId, parseGameDeals, parseGameDealDetail, type GameDeal, type GameDealDetail } from "@/lib/gameDeals";
+import { GAME_DEALS_PAGE_SIZE, GAME_DEALS_MAX_PAGES, validGameDealPage } from "@/lib/gameDealBrowse";
 import { findJapanCity, parseJapanForecast, type JapanForecast } from "@/lib/japanWeather";
 import { requestUpstream, UpstreamError } from "@/lib/upstreamRequest";
 
 export type DiscoveryResult<T> = { state: "ready"; data: T; checkedAt: string; stale: boolean } | { state: "unavailable"; data: null; reason: "timeout" | "rate-limit" | "invalid-response" | "network" | "upstream" };
-const cachedDeals = unstable_cache(async () => {
-  const query = new URLSearchParams({ storeID: "1", onSale: "1", pageSize: "24" });
-  const data = await requestUpstream(`https://www.cheapshark.com/api/1.0/deals?${query}`, async response => parseGameDeals(await response.json()));
+export type GameDealsPage = { deals: GameDeal[]; hasMore: boolean; nextPage: number | null };
+const cachedDeals = unstable_cache(async (page: number) => {
+  const query = new URLSearchParams({ storeID: "1", onSale: "1", pageSize: String(GAME_DEALS_PAGE_SIZE), pageNumber: String(page) });
+  const data = await requestUpstream(`https://www.cheapshark.com/api/1.0/deals?${query}`, async response => {
+    const raw: unknown = await response.json();
+    const deals = parseGameDeals(raw);
+    const hasMore = Array.isArray(raw) && raw.length >= GAME_DEALS_PAGE_SIZE && page + 1 < GAME_DEALS_MAX_PAGES;
+    return { deals, hasMore, nextPage: hasMore ? page + 1 : null };
+  });
   return { data, checkedAt: new Date().toISOString() };
-}, ["discovery-game-deals-v2"], { revalidate: 900 });
+}, ["discovery-game-deals-v3"], { revalidate: 900 });
 const cachedDeal = unstable_cache(async (id: string) => {
   const data = await requestUpstream(`https://www.cheapshark.com/api/1.0/deals?${new URLSearchParams({ id })}`, async response => parseGameDealDetail(await response.json(), id));
   return { data, checkedAt: new Date().toISOString() };
@@ -29,7 +36,13 @@ async function resolve<T>(operation: () => Promise<{ data: T; checkedAt: string 
     return { state: "unavailable", data: null, reason: error instanceof UpstreamError ? error.reason : "network" };
   }
 }
-export function getGameDeals(): Promise<DiscoveryResult<GameDeal[]>> { return resolve(cachedDeals); }
+export function getGameDealsPage(page: unknown = 0): Promise<DiscoveryResult<GameDealsPage>> {
+  return validGameDealPage(page) ? resolve(() => cachedDeals(page)) : Promise.resolve({ state: "unavailable", data: null, reason: "invalid-response" });
+}
+export async function getGameDeals(): Promise<DiscoveryResult<GameDeal[]>> {
+  const result = await getGameDealsPage(0);
+  return result.state === "ready" ? { ...result, data: result.data.deals } : result;
+}
 export async function getGameDeal(id: string): Promise<DiscoveryResult<GameDealDetail>> {
   const normalized = normalizeDealId(id);
   return normalized ? resolve(() => cachedDeal(normalized)) : { state: "unavailable", data: null, reason: "invalid-response" };
