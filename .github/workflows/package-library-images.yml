@@ -1,0 +1,31 @@
+name: Package Library Images
+on:
+  pull_request:
+    branches: [main]
+    paths: ["data/library-image-selection.json", "scripts/package-library-images.mjs", ".github/workflows/package-library-images.yml"]
+permissions:
+  contents: write
+jobs:
+  package-images:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'content/library-images'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.2
+          cache: npm
+      - run: npm ci
+      - name: Download reviewed originals and record source hashes
+        run: node scripts/package-library-images.mjs
+      - name: Commit packaged images on the content branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/library-images src/data/libraryImages.json data/library-image-sources.json
+          git diff --cached --quiet && exit 0
+          git commit -m "확인한 라이브러리 원본 이미지와 출처 기록 추가"
+          git push origin HEAD:content/library-images
