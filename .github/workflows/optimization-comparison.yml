@@ -1,0 +1,36 @@
+name: Optimization Comparison
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      PERF_VARIANT: before
+      PERF_COMMIT: 3ff94e7a14e5f1434e589e020c2b8c604eae127e
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Save comparison harness
+        run: cp scripts/measure-optimization.mjs /tmp/measure-optimization.mjs
+      - uses: actions/checkout@v4
+        with:
+          ref: 3ff94e7a14e5f1434e589e020c2b8c604eae127e
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.2
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node /tmp/measure-optimization.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: optimization-before
+          path: optimization-before.json
