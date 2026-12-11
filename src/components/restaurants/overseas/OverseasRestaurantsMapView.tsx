@@ -1,7 +1,6 @@
-import { contentRating, isReferenceContent } from "@/lib/referenceContent";
 /// <reference types="google.maps" />
 "use client";
-
+import { contentRating, isReferenceContent } from "@/lib/referenceContent";
 import { ExternalLink, List, MapPin, Star } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
