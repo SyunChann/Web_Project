@@ -97,3 +97,5 @@
   .badges span { padding: .15rem .35rem; font-size: .7rem; }
   .form { padding: .75rem; }
 }
+
+.libraryPhoto, .libraryGallery img { background: #fff; }

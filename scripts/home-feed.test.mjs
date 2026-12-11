@@ -9,6 +9,7 @@ function harness(failedTable, recordId = "a/b") {
   const client={from(table){const request={table};queries.push(request);const q={select(fields){request.fields=fields;return q;},order(){return q;},async limit(limit){request.limit=limit;if(table===failedTable)throw Error("private upstream error");return {data:[{id:recordId,title:"실제 기록",name:"신도",type:"anime",created_at:table==='drink_posts'?'2026-11-25T10:00:00Z':'2026-11-20T01:00:00Z',rating:3,category:"whisky",kind:"curious",images:["owner/photo.webp"]}]};}};return q;}};
   const exports={};
   vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/data/homeFeed.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,URL,Date,require:name=>({
+    '@/lib/libraryImages':{libraryImage:()=>null},
     '@/lib/referenceContent':loadDiscovery('src/lib/referenceContent.ts'),
     'server-only':{},'next/cache':{unstable_cache:(fn,key,options)=>{caches.push({key,options});return fn;}},
     '@/lib/supabase/public':{createSupabasePublicClient:()=>client},'@/lib/supabase/config':{supabaseUrl:'https://fixture.supabase.co'},

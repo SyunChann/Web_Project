@@ -1,3 +1,4 @@
+import { libraryImage } from "@/lib/libraryImages";
 import { AuthorBadge } from "@/components/AuthorBadge";
 import { MobileFilterDetails } from "@/components/MobileFilterDetails";
 import type { Metadata } from "next";
@@ -49,15 +50,15 @@ async function DrinkResults({ params }: { params: Filters }) {
     <div className={styles.meta}><span>{count}개의 술 기록 · 최신순</span>{filtered ? <Link href="/drinks">필터 초기화</Link> : null}</div>
     {filters.rating || filters.tag ? <p className={styles.hint}>별점·맛 필터는 마신 술 리뷰에 적용됩니다.{filters.kind === "curious" ? " 궁금한 술을 보려면 별점·맛 필터를 해제해 주세요." : ""}</p> : null}
     {error ? <p role="status" className={styles.notice}>{error}</p> : posts.length ? <div className={styles.grid}>
-      {posts.map((post) => <Link key={post.id} href={`/drinks/${post.id}`} className={styles.card}>
-        <div className={styles.cardImage}>{post.image ? <Image src={drinkPhotoUrl(post.image)} alt={`${post.name} 대표 사진`} fill sizes="(max-width:480px) 83px, (max-width:800px) 50vw, 384px" unoptimized={post.image.endsWith(".gif")} /> : <Wine size={48} strokeWidth={1.2} aria-hidden="true" />}</div>
+      {posts.map((post) => { const photo = post.image ? drinkPhotoUrl(post.image) : libraryImage(post.id); return <Link key={post.id} href={`/drinks/${post.id}`} className={styles.card}>
+        <div className={`${styles.cardImage} ${!post.image && photo ? styles.libraryPhoto : ""}`}>{photo ? <Image src={photo} alt={`${post.name} 대표 사진`} fill sizes="(max-width:480px) 83px, (max-width:800px) 50vw, 384px" unoptimized={photo.endsWith(".gif")} /> : <Wine size={48} strokeWidth={1.2} aria-hidden="true" />}</div>
         <div className={styles.cardBody}><div className={styles.badges}><span>{drinkCategories[post.category]}</span><span>{drinkKinds[post.kind]}</span></div>
           <h2>{post.name}</h2>{post.rating !== null ? <StarRating rating={Number(post.rating)} /> : <span className={styles.hint}>마셔보고 싶은 술</span>}
           <p className={styles.excerpt}>{post.excerpt}</p>
           {post.tags.length ? <p className={styles.hint}>{post.tags.slice(0, 3).join(" · ")}</p> : null}
           <div className={styles.meta}><AuthorBadge name={post.author_name} authorId={"author_id" in post ? post.author_id as string | null : null}/><time dateTime={post.created_at}>{new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium" }).format(new Date(post.created_at))}</time></div>
         </div>
-      </Link>)}
+      </Link>; })}
     </div> : <div className={styles.notice}>{filtered ? "조건에 맞는 술 기록이 없습니다. 필터를 바꿔 찾아보세요." : "아직 술 기록이 없습니다. 첫 한 잔의 이야기를 남겨보세요."}</div>}
     {!error && (pages > 1 || filters.page > 1) ? <nav className={styles.pagination} aria-label="술 목록 페이지">{filters.page > 1 ? <Link className={styles.secondary} href={pageHref(filters.page - 1)}>이전</Link> : null}<span>{filters.page} / {pages}</span>{filters.page < pages ? <Link className={styles.secondary} href={pageHref(filters.page + 1)}>다음</Link> : null}</nav> : null}
   </>;
