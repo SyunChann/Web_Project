@@ -37,9 +37,10 @@ try {
   const targets=[{table:"reviews",path:"/reviews",module:"reviews",constant:"reviewSelect"},{table:"merchandise_reviews",path:"/merchandise",module:"merchandise",constant:"merchandiseReviewSelect"},{table:"restaurant_reviews",path:"/restaurants",module:"restaurants",constant:"restaurantsReviewSelect"},{table:"watchlist_items",path:"/watchlist",module:"watchlist",constant:"watchItemSelect"}];
   const routes=[{label:"home",path:"/"},{label:"reviews-list",path:"/reviews"},{label:"travel-list",path:"/travel/items"}];
   for(const target of targets){
-    const {data:ids,error}=await db.from(target.table).select("id").order("created_at",{ascending:false}).order("id");
+    const {data:ids,error}=await db.from(target.table).select(target.table==="restaurant_reviews"?"id,scope":"id").order("created_at",{ascending:false}).order("id");
     if(error||!ids?.length)throw Error("Benchmark content unavailable: "+target.table);
-    const id=(ids.filter(x=>!x.id.startsWith("demo-"))[Math.floor(ids.filter(x=>!x.id.startsWith("demo-")).length/2)]||ids[0]).id;
+    const anchor=(ids.filter(x=>!x.id.startsWith("demo-"))[Math.floor(ids.filter(x=>!x.id.startsWith("demo-")).length/2)]||ids[0]);
+    const id=anchor.id;
     if(target.table==="reviews")routes.push({label:"review-detail",path:target.path+"/"+encodeURIComponent(id)});
     const source=readFileSync("src/data/"+target.module+".ts","utf8");
     const fields=source.match(new RegExp("const "+target.constant+'\\s*=\\s*"([^"]+)"'))?.[1];
@@ -47,8 +48,10 @@ try {
     const samples=[];
     for(let trial=0;trial<3;trial++){
       const start=performance.now();
+      let oldRequest=db.from(target.table).select(fields).order("created_at",{ascending:false});
+      if(target.table==="restaurant_reviews")oldRequest=anchor.scope==="overseas"?oldRequest.eq("scope","overseas"):oldRequest.or("scope.eq.domestic,scope.is.null");
       const result=report.variant==="before"
-        ? await db.from(target.table).select(fields).order("created_at",{ascending:false})
+        ? await oldRequest
         : await db.rpc("archive_neighbors_v1",{p_section:target.module,p_id:id});
       if(result.error)throw Error("Benchmark read failed: "+target.table+" "+result.error.code);
       const value=result.data;

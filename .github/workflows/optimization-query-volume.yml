@@ -1,0 +1,25 @@
+name: Optimization Query Volume
+on:
+  pull_request:
+    branches: [main]
+    paths: ["scripts/measure-query-volume.mjs", ".github/workflows/optimization-query-volume.yml"]
+permissions:
+  contents: read
+jobs:
+  measure:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'perf/reduce-content-and-api-requests'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.2
+      - run: node scripts/measure-query-volume.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: optimization-query-volume
+          path: optimization-query-volume.json
