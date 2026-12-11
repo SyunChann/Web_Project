@@ -14,6 +14,7 @@ function harness(options = {}) {
   const env = { NEXT_PUBLIC_SUPABASE_URL: "https://fixture.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "private-fixture-marker", DATA_GO_KR_API_KEY: "upstream-fixture-key", KOREAEXIM_API_KEY: "upstream-fixture-key", TOSS_PROXY_BASE_URL: "https://proxy.invalid", TOSS_PROXY_API_KEY: "upstream-fixture-key", NAVER_CLIENT_ID: "id", NAVER_CLIENT_SECRET: "upstream-fixture-key", ...options.env };
   const afters = [], writes = [], warnings = []; let clients = 0, reads = 0;
   const modules = {
+    "next/cache": { unstable_cache: fn => fn },
     "next/server": { after: (fn) => { if (options.afterError) throw Error("no request"); afters.push(fn); } },
     "@/lib/admin": { isAdminUser: (user) => user?.email === "admin@example.com" },
     "@supabase/supabase-js": { createClient: () => { clients++; return {

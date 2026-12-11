@@ -19,9 +19,10 @@ const readAuthorPhotoPath = unstable_cache(async(column:'user_id'|'nickname',val
   if(error)throw Error('author photo unavailable');
   return data && data.avatar_path===profilePhotoPath(data.user_id)?String(data.avatar_path):null;
 },['public-author-photo-path-v1'],{revalidate:60,tags:['author-photos']});
-// This public projection returns a photo only. Never return email or bio.
-export async function getAuthorPhoto(column:'user_id'|'nickname',value:string){
-  const path=await readAuthorPhotoPath(column,value);if(!path)return null;
+// Cache keys include a minute bucket: an idle server never reuses a stale 5-minute URL.
+// Only this public photo projection is cached; auth sessions and private profile fields are not.
+const readSignedPhoto = unstable_cache(async(path:string,minute:number)=>{
+  void minute;
   const connection=photoClient();if(!connection)return null;
   const {data:photo,error}=await connection.client.storage.from(profilePhotoBucket).createSignedUrl(path,300);
   if(error)throw Error('author photo unavailable');
@@ -29,4 +30,8 @@ export async function getAuthorPhoto(column:'user_id'|'nickname',value:string){
   const signed=new URL(photo.signedUrl);
   if(signed.origin!==new URL(connection.url).origin || !signed.pathname.startsWith('/storage/v1/object/sign/profile-photos/'))return null;
   return signed.href;
+},['public-author-signed-photo-v2'],{revalidate:60,tags:['author-photos']});
+export async function getAuthorPhoto(column:'user_id'|'nickname',value:string){
+  const path=await readAuthorPhotoPath(column,value);if(!path)return null;
+  return readSignedPhoto(path,Math.floor(Date.now()/60000));
 }

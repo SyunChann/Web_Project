@@ -77,6 +77,8 @@ try {
     }
     report.pages.push({...route,samples});
   }
+  const {execFileSync}=await import("node:child_process");
+  report.operationCounts=JSON.parse(execFileSync(process.execPath,[process.env.PERF_MODEL_SCRIPT||"scripts/measure-operation-counts.mjs"],{encoding:"utf8"}).trim());
   console.log("OPTIMIZATION_REPORT "+JSON.stringify(report));
   await import("node:fs").then(fs=>fs.writeFileSync("optimization-"+report.variant+".json",JSON.stringify(report,null,2)));
 } catch(error) {throw Error(String(error).replace(/([?&](?:key|authkey|apikey|token)=)[^&\s]+/gi,"$1[redacted]"));}

@@ -1,3 +1,4 @@
+import { storedRestaurantPhoto as storedTravelPhoto } from "@/lib/restaurantPhotos";
 import { unstable_cache } from "next/cache";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { fetchContentPage, type ContentPageOptions } from "@/data/contentPage";
@@ -140,7 +141,7 @@ function mapTravelRow(row: TravelRow): Travel {
     visitedAt: row.visited_at,
     visitedTime: row.visited_time ?? undefined,
     itinerary: parseItinerary(row.itinerary),
-    thumbnail: row.thumbnail ?? "/thumbnails/default-food.svg",
+    thumbnail: storedTravelPhoto(row.thumbnail) ?? "",
     thumbnailAlt: row.thumbnail_alt ?? `${row.store_name} 리뷰 썸네일`,
     summary: row.summary,
     review: row.review,
@@ -170,7 +171,7 @@ function parseItinerary(value: unknown): TravelStop[] {
       longitude: typeof item.longitude === "number" ? item.longitude : undefined,
       placeId: typeof item.placeId === "string" ? item.placeId : undefined,
       mapUrl: typeof item.mapUrl === "string" ? item.mapUrl : undefined,
-      photoUrl: typeof item.photoUrl === "string" ? item.photoUrl : undefined,
+      photoUrl: storedTravelPhoto(typeof item.photoUrl === "string" ? item.photoUrl : null) ?? undefined,
       visitedAt,
       visitedTime: typeof item.visitedTime === "string" ? item.visitedTime : undefined,
     }];
@@ -290,7 +291,7 @@ async function gettravelFromSupabase(id: string) {
 
 export const getTravels = unstable_cache(
   getTravelsFromSupabase,
-  ["travel"],
+  ["travel-stored-photos-v2"],
   {
     tags: ["travel"],
     revalidate: 60,
@@ -299,9 +300,9 @@ export const getTravels = unstable_cache(
 
 export const getTravel = unstable_cache(
   gettravelFromSupabase,
-  ["travel-reviews"],
+  ["travel-reviews-stored-photos-v2"],
   {
-    tags: ["travel-reviews"],
+    tags: ["travel","travel-reviews"],
     revalidate: 60,
   },
 );
@@ -309,7 +310,7 @@ export const getTravel = unstable_cache(
 export const getTravelPostsPage = unstable_cache(async (options: ContentPageOptions) => {
   const result = await fetchContentPage<TravelRow & { place_count: number }>("travel", options);
   return { ...result, items: result.rows.map((row) => ({ travel: mapTravelRow(row), placeCount: row.place_count })), rows: undefined };
-}, ["travel-page-v1"], { revalidate: 60, tags: ["travel"] });
+}, ["travel-page-v2"], { revalidate: 60, tags: ["travel"] });
 
 function sortByCreatedAtDesc(a: Travel, b: Travel) {
   return (
@@ -395,3 +396,14 @@ export function categoryTheme(type: Travel["category"]) {
 
   return category[type];
 }
+
+export const getTravelGroup = unstable_cache(async (tripTitle:string,authorId:string|null,day:string) => {
+ const client=createSupabasePublicClient();if(!client)return [];
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return [];
+ const end=new Date(new Date(day+"T00:00:00Z").getTime()+86400000).toISOString();
+ let request=client.from("travel").select("id,store_name,address,latitude,longitude,place_id,map_url,thumbnail,visited_at,visited_time").eq("trip_title",tripTitle).eq("scope","overseas").gte("created_at",day+"T00:00:00Z").lt("created_at",end);
+ request=authorId ? request.eq("author_id",authorId) : request.is("author_id",null);
+ const {data,error}=await request.order("visited_at").order("visited_time").limit(1000);
+ if(error||!data)return [];
+ return data.map(row=>({id:row.id,storeName:row.store_name,address:row.address??undefined,latitude:row.latitude??undefined,longitude:row.longitude??undefined,placeId:row.place_id??undefined,mapUrl:row.map_url??undefined,photoUrl:storedTravelPhoto(row.thumbnail)??undefined,visitedAt:row.visited_at,visitedTime:row.visited_time??undefined}));
+},["travel-group-stops-v1"],{revalidate:60,tags:["travel"]});

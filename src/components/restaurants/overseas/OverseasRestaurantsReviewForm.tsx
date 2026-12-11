@@ -178,7 +178,6 @@ export function OverseasRestaurantsReviewForm({
 
       <input type="hidden" name="thumbnail" value={currentPhoto} />
       <PlaceSearch
-        includePhotos={false}
         onSelectPlace={(data) => setPlaceData(data)}
         label={"일본 맛집 장소 검색"}
         description={

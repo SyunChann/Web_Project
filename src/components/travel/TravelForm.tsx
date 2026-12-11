@@ -22,6 +22,7 @@ type TravelFormProps = {
 };
 
 type ItineraryPlace = SelectedPlaceData & {
+  photoUrl?: string;
   visitedAt: string;
   visitedTime: string;
 };
@@ -174,7 +175,6 @@ export function TravelForm({
           longitude: travel.longitude ?? 0,
           placeId: travel.placeId ?? "",
           mapUrl: travel.mapUrl ?? "",
-          photoUrl: travel.thumbnail,
       }
       : null,
   )
@@ -346,9 +346,7 @@ export function TravelForm({
           <input type="hidden" name="longitude" value={placeData.longitude} />
           <input type="hidden" name="placeId" value={placeData.placeId} />
           <input type="hidden" name="mapUrl" value={placeData.mapUrl} />
-          {reviewScope === "overseas" && placeData.photoUrl && !isItineraryMode ? (
-            <input type="hidden" name="thumbnail" value={placeData.photoUrl} />
-          ) : null}
+
         </>
       )}
 

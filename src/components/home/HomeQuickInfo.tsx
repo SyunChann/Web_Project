@@ -8,7 +8,7 @@ import { homeAirportSummary, homeRateMovement } from "@/lib/homeOverview";
 import { getHomeShopping, type HomeShopping } from "@/data/homeShopping";
 import styles from "./Home.module.css";
 
-export async function HomeExchangeRates() { return <HomeRatesCard snapshot={await getExchangeRateSnapshot()} />; }
+export async function HomeExchangeRates() { return <HomeRatesCard snapshot={await getExchangeRateSnapshot(true)} />; }
 export function HomeRatesCard({ snapshot }: { snapshot: ExchangeRateSnapshot | null }) {
   return <section className={`${styles.utilitySection} ${styles.ratesCard}`} aria-labelledby="home-rates-title"><h2 id="home-rates-title"><Link href="/exchange-rates" prefetch={false} className={styles.utilityTitleLink}><ArrowLeftRight size={16} aria-hidden="true" /><span>오늘의 환율</span><ArrowUpRight size={14} className={styles.utilityTitleArrow} aria-hidden="true" /></Link></h2>
     {snapshot ? <><dl className={styles.rates}>{snapshot.rates.filter((rate) => rate.code === "JPY" || rate.code === "USD").map((rate) => {

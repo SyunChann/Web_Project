@@ -13,6 +13,7 @@ function load(file, modules = {}, globals = {}) {
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, { exports, require: (name) => {
+    if (name === "next/cache") return { unstable_cache: fn => fn };
     if (!(name in modules)) throw Error(`Unmocked module ${name}`);
     return modules[name];
   }, URLSearchParams, AbortSignal, process: { env: {} }, ...globals });
@@ -76,8 +77,8 @@ test("official keys stay server-side and the same cached request supplies all cu
     calls.push({ url: new URL(raw), options }); return { ok: true, json: async () => days[1].rows };
   } });
   const snapshot = await data.getExchangeRateSnapshot();
-  assert.equal(calls.length, 16); assert.equal(snapshot.rates.length, 4);
-  assert.ok(calls.every(({ url, options }) => url.searchParams.get("data") === "AP01" && options.next.revalidate === 21600));
+  assert.equal(calls.length, 8); assert.equal(snapshot.rates.length, 4);
+  assert.ok(calls.every(({ url, options }) => url.searchParams.get("data") === "AP01" && [300,86400].includes(options.next.revalidate)));
   assert.ok(!JSON.stringify(snapshot).includes("private-test-key"));
 });
 test("ECB fallback is a single cached request explicitly scoped to ECB and both providers failing returns null", async () => {

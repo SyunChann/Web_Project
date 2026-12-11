@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { observeApi } from "@/lib/apiMonitoring";
 import { ApiRequestError, httpObservation } from "@/lib/apiMonitoringModel";
 
@@ -47,7 +48,7 @@ async function fetchKoreaEximRates(date: string, authKey: string) {
     data: "AP01",
   });
   const response = await fetch(`${koreaEximEndpoint}?${searchParams}`, {
-    next: { revalidate: 60 * 60 * 6 },
+    next: { revalidate: date === getRecentSeoulDates(1)[0] ? 300 : 60 * 60 * 24 },
     signal: AbortSignal.timeout(5_000),
   });
 
@@ -61,23 +62,28 @@ async function fetchKoreaEximRates(date: string, authKey: string) {
   return items;
 }
 
-async function getKoreaEximSnapshot(): Promise<ExchangeRateSnapshot | null> {
+async function getKoreaEximSnapshot(compact = false): Promise<ExchangeRateSnapshot | null> {
   const authKey = process.env.KOREAEXIM_API_KEY?.trim();
   if (!authKey) return null;
-  return observeApi("exchange-koreaexim", () => loadKoreaEximSnapshot(authKey), (snapshot) => ({ state: snapshot ? "ok" : "empty" }));
+  return observeApi("exchange-koreaexim", () => loadKoreaEximSnapshot(authKey,compact), (snapshot) => ({ state: snapshot ? "ok" : "empty" }));
 }
-async function loadKoreaEximSnapshot(authKey: string): Promise<ExchangeRateSnapshot | null> {
+async function loadKoreaEximSnapshot(authKey: string, compact = false): Promise<ExchangeRateSnapshot | null> {
 
-  const dates = getRecentSeoulDates(16);
-  const results = await Promise.allSettled(
-    dates.map(async (date) => ({ date, rows: await fetchKoreaEximRates(date, authKey) })),
-  );
-  const days = results.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
+  const dates = getRecentSeoulDates(16).reverse();
+  const days: {date:string; rows:KoreaEximRate[]}[] = [];
+  const needed=compact ? 2 : 7, batchSize=compact ? 2 : 4, started=Date.now();
+  let lastError: unknown;
+  for(let offset=0;offset<dates.length;offset+=batchSize){
+    const results=await Promise.allSettled(dates.slice(offset,offset+batchSize).map(async date=>({date,rows:await fetchKoreaEximRates(date,authKey)})));
+    for(const result of results)if(result.status==="fulfilled")days.push(result.value);else lastError=result.reason;
+    const publications=days.filter(day=>{const quotes=buildKoreaEximRates([day]);return quotes.some(r=>r.code==="JPY")&&quotes.some(r=>r.code==="USD");});
+    if(publications.length>=needed || Date.now()-started>=4500)break;
+    if(lastError && days.length===0)throw lastError;
+  }
   const rates = buildKoreaEximRates(days);
 
   if (!rates.some((rate) => rate.code === "JPY") || !rates.some((rate) => rate.code === "USD")) {
-    const failed = results.find((result) => result.status === "rejected");
-    if (failed?.status === "rejected") throw failed.reason;
+    if (lastError) throw lastError;
     return null;
   }
 
@@ -105,16 +111,14 @@ async function loadFrankfurterSnapshot(): Promise<ExchangeRateSnapshot | null> {
     : null;
 }
 
-export async function getExchangeRateSnapshot(): Promise<ExchangeRateSnapshot | null> {
-  try {
-    const koreaEximSnapshot = await getKoreaEximSnapshot();
-    if (koreaEximSnapshot) return koreaEximSnapshot;
-  } catch {
-    // The official provider records its failure; continue with the fallback once.
-  }
-  try {
-    return await getFrankfurterSnapshot();
-  } catch {
-    return null;
-  }
+async function loadSnapshot(compact:boolean):Promise<ExchangeRateSnapshot> {
+  let snapshot:ExchangeRateSnapshot|null=null;
+  try { snapshot=await getKoreaEximSnapshot(compact); } catch { /* Try the independent fallback once. */ }
+  if(!snapshot){try{snapshot=await getFrankfurterSnapshot();}catch{/* Do not cache failed reads. */}}
+  if(!snapshot)throw Error("Exchange snapshot unavailable");
+  return compact ? {...snapshot,rates:snapshot.rates.filter(rate=>rate.code==="JPY"||rate.code==="USD").map(rate=>({...rate,points:rate.points.slice(-2)}))} : snapshot;
+}
+const readSnapshot=unstable_cache(async(day:string,compact:boolean)=>{void day;return loadSnapshot(compact);},["exchange-complete-snapshot-v2"],{revalidate:300});
+export async function getExchangeRateSnapshot(compact=false):Promise<ExchangeRateSnapshot|null> {
+ try{return await readSnapshot(getRecentSeoulDates(1)[0],compact);}catch{return null;}
 }

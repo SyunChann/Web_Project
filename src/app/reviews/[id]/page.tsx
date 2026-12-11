@@ -1,3 +1,4 @@
+import { getContentNeighbors, getStaticContentIds, type ReviewNeighbor } from "@/data/contentNeighbors";
 import { isReferenceContent } from "@/lib/referenceContent";
 import { ReferenceContentPage } from "@/components/ReferenceContentPage";
 import { AuthorBadge } from "@/components/AuthorBadge";
@@ -12,11 +13,8 @@ import { DeleteReviewButton } from "@/components/reviews/DeleteReviewButton";
 import { ThumbnailImage } from "@/components/ThumbnailImage";
 import {
   getReview,
-  getReviews,
-  sortReviews,
   typeLabel,
   typeTheme,
-  type Review,
 } from "@/data/reviews";
 import { canManageContent } from "@/lib/contentPermissions";
 import { getSupabaseServerSession } from "@/lib/supabase/session";
@@ -28,13 +26,7 @@ type ReviewDetailPageProps = {
   }>;
 };
 
-export async function generateStaticParams() {
-  const reviews = await getReviews();
-
-  return reviews.map((review) => ({
-    id: review.id,
-  }));
-}
+export async function generateStaticParams() { return getStaticContentIds("reviews"); }
 
 export async function generateMetadata({ params }: ReviewDetailPageProps) {
   const { id } = await params;
@@ -61,12 +53,7 @@ export default async function ReviewDetailPage({
 
   // DB에 저장된 유튜브 주소를 임베드용 주소로 변환
   const embedUrl = getYouTubeEmbedUrl(review.youtubeUrl);
-  const orderedReviews = sortReviews(await getReviews(), "created-desc");
-  const currentIndex = orderedReviews.findIndex((item) => item.id === review.id);
-  const previousReview =
-    currentIndex >= 0 ? orderedReviews[currentIndex + 1] : undefined;
-  const nextReview =
-    currentIndex > 0 ? orderedReviews[currentIndex - 1] : undefined;
+  const {previous:previousReview,next:nextReview}=await getContentNeighbors("reviews",review.id);
 
   return (
     <main className="min-h-screen px-6 py-8 sm:px-10">
@@ -230,7 +217,7 @@ function ReviewAdjacentCard({
   label,
   direction,
 }: {
-  review: Review;
+  review: ReviewNeighbor;
   label: string;
   direction: "previous" | "next";
 }) {

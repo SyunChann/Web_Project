@@ -1,5 +1,7 @@
 "use server";
 
+import { storedRestaurantPhoto as storedTravelPhoto } from "@/lib/restaurantPhotos";
+
 import { readUploadedThumbnail } from "@/lib/thumbnailReference";
 import { randomUUID } from "crypto";
 import type { User } from "@supabase/supabase-js";
@@ -131,7 +133,7 @@ function readTravelPayload(formData: FormData): TravelPayload {
     rating,
     visited_at: visitedAt,
     visited_time: visitedTime || null,
-    thumbnail: thumbnail || null,
+    thumbnail: storedTravelPhoto(thumbnail),
     thumbnail_alt: `${title} 리뷰 썸네일`,
     summary,
     review,
@@ -178,7 +180,7 @@ function readItineraryPlaces(formData: FormData) {
       longitude: Number(item.longitude ?? 0),
       placeId: String(item.placeId ?? "").trim(),
       mapUrl: String(item.mapUrl ?? "").trim(),
-      photoUrl: typeof item.photoUrl === "string" ? item.photoUrl.trim() : "",
+      photoUrl: storedTravelPhoto(typeof item.photoUrl === "string" ? item.photoUrl : null) ?? "",
       visitedAt,
       visitedTime,
     };

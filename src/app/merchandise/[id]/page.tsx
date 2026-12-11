@@ -1,3 +1,4 @@
+import { getContentNeighbors, getStaticContentIds, type MerchandiseNeighbor } from "@/data/contentNeighbors";
 import { isReferenceContent } from "@/lib/referenceContent";
 import { ReferenceContentPage } from "@/components/ReferenceContentPage";
 import { AuthorBadge } from "@/components/AuthorBadge";
@@ -12,11 +13,8 @@ import { DeleteMerchandiseReviewButton } from "@/components/merchandise/DeleteMe
 import { ThumbnailImage } from "@/components/ThumbnailImage";
 import {
   getMerchandiseReview,
-  getMerchandiseReviews,
-  sortReviews,
   categoryLabel,
   categoryTheme,
-  type MerchandiseReview,
 } from "@/data/merchandise";
 import { canManageContent } from "@/lib/contentPermissions";
 import { getSupabaseServerSession } from "@/lib/supabase/session";
@@ -27,13 +25,7 @@ type ReviewDetailPageProps = {
   }>;
 };
 
-export async function generateStaticParams() {
-  const reviews = await getMerchandiseReviews();
-
-  return reviews.map((review) => ({
-    id: review.id,
-  }));
-}
+export async function generateStaticParams() { return getStaticContentIds("merchandise_reviews"); }
 
 export async function generateMetadata({ params }: ReviewDetailPageProps) {
   const { id } = await params;
@@ -58,12 +50,7 @@ export default async function MerchandiseReviewDetailPage({
   const deleteAction = deleteMerchandiseReview.bind(null, review.id);
   const canManageReview = canManageContent(user, review.authorId);
 
-  const orderedReviews = sortReviews(await getMerchandiseReviews(), "created-desc");
-  const currentIndex = orderedReviews.findIndex((item) => item.id === review.id);
-  const previousReview =
-    currentIndex >= 0 ? orderedReviews[currentIndex + 1] : undefined;
-  const nextReview =
-    currentIndex > 0 ? orderedReviews[currentIndex - 1] : undefined;
+  const {previous:previousReview,next:nextReview}=await getContentNeighbors("merchandise",review.id);
 
   return (
     <main className="min-h-screen px-6 py-8 sm:px-10">
@@ -215,7 +202,7 @@ function ReviewAdjacentCard({
   label,
   direction,
 }: {
-  review: MerchandiseReview;
+  review: MerchandiseNeighbor;
   label: string;
   direction: "previous" | "next";
 }) {

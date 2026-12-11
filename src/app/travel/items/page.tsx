@@ -223,8 +223,6 @@ export default async function TravelsPage({
                     label={isOverseas ? "해외 맛집" : categoryLabel(review.category)}
                     loading={isAboveFoldImage ? "eager" : "lazy"}
                     fetchPriority={isFirstImage ? "high" : "auto"}
-                    googlePlaceId={review.placeId}
-                    googlePlaceQuery={[review.storeName, review.address].filter(Boolean).join(" ")}
                   />
                   <div className="p-5">
                     <div className="flex items-start justify-between gap-3">

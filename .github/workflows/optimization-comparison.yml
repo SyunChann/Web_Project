@@ -7,22 +7,30 @@ permissions:
   contents: read
 jobs:
   measure:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'perf/reduce-content-and-api-requests')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [before, after]
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-      PERF_VARIANT: before
-      PERF_COMMIT: 3ff94e7a14e5f1434e589e020c2b8c604eae127e
+      PERF_VARIANT: ${{ matrix.variant }}
+      PERF_COMMIT: ${{ matrix.variant == 'before' && '3ff94e7a14e5f1434e589e020c2b8c604eae127e' || (github.event.pull_request.head.sha || github.sha) }}
+      PERF_MODEL_SCRIPT: /tmp/measure-operation-counts.mjs
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Save comparison harness
-        run: cp scripts/measure-optimization.mjs /tmp/measure-optimization.mjs
+      - name: Save identical comparison harness
+        run: |
+          cp scripts/measure-optimization.mjs /tmp/measure-optimization.mjs
+          cp scripts/measure-operation-counts.mjs /tmp/measure-operation-counts.mjs
       - uses: actions/checkout@v4
         with:
-          ref: 3ff94e7a14e5f1434e589e020c2b8c604eae127e
+          ref: ${{ env.PERF_COMMIT }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24.22.2
@@ -32,5 +40,5 @@ jobs:
       - run: node /tmp/measure-optimization.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: optimization-before
-          path: optimization-before.json
+          name: optimization-${{ matrix.variant }}
+          path: optimization-${{ matrix.variant }}.json
