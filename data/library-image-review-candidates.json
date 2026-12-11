@@ -1,16 +1,5 @@
 [
   {
-    "table": "restaurant_reviews",
-    "id": "demo-20261211-soup",
-    "title": "하동관",
-    "source": "https://www.hadongkwan.com/",
-    "ids": [
-      "demo-20261211-soup"
-    ],
-    "urls": [],
-    "candidates": []
-  },
-  {
     "table": "merchandise_reviews",
     "id": "demo-20261211-bag",
     "title": "이케아 FRAKTA 쇼핑백",
@@ -19,7 +8,64 @@
       "demo-20261211-bag"
     ],
     "urls": [],
-    "candidates": []
+    "candidates": [
+      {
+        "url": "https://wallpapers.com/images/hd/ikea-2560-x-1503-background-90pr7zr82c34l806.jpg",
+        "width": 2560,
+        "height": 1503,
+        "bytes": 281047,
+        "format": "jpeg"
+      },
+      {
+        "url": "https://www.ikea.com/images/two-blue-kivik-armchairs-face-each-other-on-a-black-and-whit-e8eb237382f450dbf0c88bd152083b1f.jpg?f=xxxl",
+        "width": 1400,
+        "height": 787,
+        "bytes": 131453,
+        "format": "jpeg"
+      },
+      {
+        "url": "https://dengarden.com/.image/MzowMDAwMDAwMDAwMTU1MDA4/ikea-store.jpg?profile=share16-9",
+        "width": 1200,
+        "height": 675,
+        "bytes": 77948,
+        "format": "jpeg"
+      },
+      {
+        "url": "https://www.ikea.com/ext/ingkadam/m/2a177b4b9af3aeff/original/PH205251.jpg",
+        "width": 1400,
+        "height": 1400,
+        "bytes": 225734,
+        "format": "jpeg"
+      },
+      {
+        "url": "https://wallpapers.com/images/file/ikea-store-building-portrait-3hee7ukgkm3se3qg.jpg",
+        "width": 3273,
+        "height": 4909,
+        "bytes": 1733312,
+        "format": "jpeg"
+      },
+      {
+        "url": "https://img.staticmb.com/mbcontent/images/uploads/2023/3/IKEA-Furniture.jpg",
+        "width": 2110,
+        "height": 1401,
+        "bytes": 270038,
+        "format": "jpeg"
+      },
+      {
+        "url": "https://www.ikea.com/ext/ingkadam/m/631c097b6f4d8a5d/original/PH208776.jpg?f=sg",
+        "width": 1600,
+        "height": 1600,
+        "bytes": 374119,
+        "format": "jpeg"
+      },
+      {
+        "url": "https://www.ikea.com/ext/ingkadam/m/31a20d57240b3b22/original/PH208775.jpg?f=sg",
+        "width": 1600,
+        "height": 1600,
+        "bytes": 334422,
+        "format": "jpeg"
+      }
+    ]
   },
   {
     "table": "restaurant_reviews",
@@ -32,37 +78,60 @@
     "urls": [],
     "candidates": [
       {
+        "url": "https://www.isaac-toast.co.kr/admin/data/bbs/visual/S2611161207481_1.png",
+        "width": 710,
+        "height": 400,
+        "bytes": 1221,
+        "format": "png"
+      },
+      {
+        "url": "https://www.isaac-toast.co.kr/admin/data/bbs/visual/S2607100553503_1.png",
+        "width": 710,
+        "height": 400,
+        "bytes": 1221,
+        "format": "png"
+      },
+      {
+        "url": "https://www.isaac-toast.co.kr/admin/data/bbs/visual/S2604240500104_1.png",
+        "width": 710,
+        "height": 400,
+        "bytes": 1221,
+        "format": "png"
+      },
+      {
+        "url": "https://www.isaac-toast.co.kr/admin/data/bbs/visual/S2603090904034_1.png",
+        "width": 710,
+        "height": 400,
+        "bytes": 1221,
+        "format": "png"
+      },
+      {
+        "url": "https://www.isaac-toast.co.kr/admin/data/bbs/visual/S2504250148496_1.png",
+        "width": 710,
+        "height": 400,
+        "bytes": 1221,
+        "format": "png"
+      },
+      {
+        "url": "https://www.isaac-toast.co.kr/admin/data/bbs/visual/S2404220836243_1.png",
+        "width": 710,
+        "height": 400,
+        "bytes": 20579,
+        "format": "png"
+      },
+      {
+        "url": "https://www.isaac-toast.co.kr/admin/data/bbs/visual/S2402190835396_1.png",
+        "width": 710,
+        "height": 400,
+        "bytes": 55440,
+        "format": "png"
+      },
+      {
         "url": "https://www.isaac-toast.co.kr/admin/data/webedit/2612/20261211123240_ybdfwmbe.jpg",
         "width": 1350,
         "height": 844,
         "bytes": 161839,
         "format": "jpeg"
-      },
-      {
-        "url": "https://www.isaac-toast.co.kr/admin/data/webedit/2612/20261209114815_evzuknts.jpg",
-        "width": 801,
-        "height": 501,
-        "bytes": 252798,
-        "format": "jpeg"
-      }
-    ]
-  },
-  {
-    "table": "drink_posts",
-    "id": "d2026121-1000-4000-8000-000000000003",
-    "title": "국순당 생막걸리",
-    "source": "https://www.ksdb.co.kr/ourbrands/mglinfo.asp",
-    "ids": [
-      "d2026121-1000-4000-8000-000000000003"
-    ],
-    "urls": [],
-    "candidates": [
-      {
-        "url": "https://bekseju.com/images/op/op_2.png",
-        "width": 1200,
-        "height": 630,
-        "bytes": 958422,
-        "format": "png"
       }
     ]
   }
