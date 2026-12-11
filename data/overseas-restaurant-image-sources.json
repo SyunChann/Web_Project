@@ -1,0 +1,62 @@
+[
+  {
+    "id": "gyutan-no-lemon",
+    "title": "新宿焼肉 牛たんの檸檬 総本店",
+    "url": "https://www.gyutan-lemon.com/_img/about_1.jpg",
+    "source": "https://www.gyutan-lemon.com/",
+    "local": "/library-images/overseas-gyutan-no-lemon.jpg",
+    "kind": "official-introduction",
+    "width": 1700,
+    "height": 906,
+    "bytes": 206914,
+    "sha256": "f9d08a207811c912398d5acf749c80de31f7f0a701d387d487e0320f5787523c"
+  },
+  {
+    "id": "review-1783502664233",
+    "title": "텐푸라 히라오 본점",
+    "url": "https://www.hirao-foods.net/wp-content/uploads/2025/03/irodori.jpg",
+    "source": "https://www.hirao-foods.net/",
+    "local": "/library-images/overseas-review-1783502664233.jpg",
+    "kind": "official-introduction",
+    "width": 800,
+    "height": 533,
+    "bytes": 130691,
+    "sha256": "df27060d3046bc2a007eb001b90366a275c2b9f45438802a3b49a76e4c093bd2"
+  },
+  {
+    "id": "review-1783518105600",
+    "title": "야요이켄 타카사고점",
+    "url": "https://www.yayoiken.com/img/home/pict-brandstory-01.jpg?20261028",
+    "source": "https://www.yayoiken.com/",
+    "local": "/library-images/overseas-review-1783518105600.jpg",
+    "kind": "official-introduction",
+    "width": 344,
+    "height": 458,
+    "bytes": 20060,
+    "sha256": "06cff91b6174228bac1766f0ccd3a32784b86978b3c7c446a074061c0bcdb65a"
+  },
+  {
+    "id": "review-1783518419311",
+    "title": "네기시 기타센쥬역점",
+    "url": "https://www.negishi.co.jp/images/home/top_concept_01.png",
+    "source": "https://www.negishi.co.jp/",
+    "local": "/library-images/overseas-review-1783518419311.png",
+    "kind": "official-introduction",
+    "width": 900,
+    "height": 500,
+    "bytes": 850720,
+    "sha256": "a70aa491f726c2ce19e183ca91d1c63e79a413e4875e2b19738bcbef8c44c218"
+  },
+  {
+    "id": "review-1783836233606",
+    "title": "キリンビアファーム",
+    "url": "https://www.kirin.co.jp/experience/factory/fukuoka/restaurant/assets/images/index-img-01_sp.jpg",
+    "source": "https://www.kirin.co.jp/experience/factory/fukuoka/restaurant/",
+    "local": "/library-images/overseas-review-1783836233606.jpg",
+    "kind": "official-introduction",
+    "width": 750,
+    "height": 564,
+    "bytes": 118162,
+    "sha256": "7192efc207cb8656f0693cd96e93476dd90aaea28aa312193646d4077961d47e"
+  }
+]
