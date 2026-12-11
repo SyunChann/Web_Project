@@ -13,5 +13,5 @@ test("plain thumbnails and place selection cannot start Google photo requests",(
  const thumbnail=fs.readFileSync("src/components/ThumbnailImage.tsx","utf8");
  assert.doesNotMatch(thumbnail,/googleMaps|loadGoogleMapsLibrary|IntersectionObserver|fetchFields|getURI/);
  const search=fs.readFileSync("src/components/PlaceSearch.tsx","utf8");
- assert.doesNotMatch(search,/"photos"|\\.getURI\\(/);
+ assert.doesNotMatch(search,/"photos"|\.getURI\(/);
 });

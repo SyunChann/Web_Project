@@ -35,6 +35,8 @@ jobs:
         with:
           node-version: 24.22.2
           cache: npm
+      - name: Read current Supabase changelog
+        run: node --input-type=module -e 'const r=await fetch("https://supabase.com/changelog.md"); const t=await r.text(); console.log("Supabase changelog HTTP",r.status); console.log(t.split("\\n").filter(x=>/breaking-change/i.test(x)).slice(0,6).join("\\n"));'
       - run: npm ci
       - run: npm run build
       - run: node /tmp/measure-optimization.mjs
