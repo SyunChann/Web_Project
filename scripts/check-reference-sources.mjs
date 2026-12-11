@@ -1,4 +1,4 @@
-const sources=[["bag","https://www.ikea.com/jp/en/p/frakta-carrier-bag-large-blue-17228340/"],["rice","https://www.bonif.co.kr/"],["noodle","https://www.phomein.com/"],["market","https://www.isaac-toast.co.kr/"],["pale","https://www.asahibeer.co.jp/products/beer/superdry/"]];
+const sources=[["bag-museum","https://ikeamuseum.com/en/explore/product-stories/frakta-carrier-bag-1996/"],["bag-decathlon","https://www.decathlon.com/products/quechua-hiking-backpack-10l-nh-arpenaz-100-301684"],["bag-osprey","https://www.osprey.com/daylite-daylites21"]];
 function clean(s){return s.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();}
 for(let batch=0;batch<sources.length;batch+=4){
  await Promise.all(sources.slice(batch,batch+4).map(async([id,url])=>{

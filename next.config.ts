@@ -42,6 +42,19 @@ const nextConfig: NextConfig = {
   },
   images: {
     remotePatterns: [
+      { protocol: "https", hostname: "shared.akamai.steamstatic.com", port: "", pathname: "/store_item_assets/steam/apps/**" },
+      { protocol: "https", hostname: "www.keychron.com", port: "", pathname: "/cdn/shop/**" },
+      { protocol: "https", hostname: "www.kleankanteen.com", port: "", pathname: "/cdn/shop/**" },
+      { protocol: "https", hostname: "www.manduka.com", port: "", pathname: "/cdn/shop/**" },
+      { protocol: "https", hostname: "www.ikea.com", port: "", pathname: "/**/images/products/**" },
+      { protocol: "https", hostname: "cdn.shopify.com", port: "", pathname: "/s/files/1/0493/9834/9974/**" },
+      { protocol: "https", hostname: "www.gotokyo.org", port: "", pathname: "/en/spot/**" },
+      { protocol: "https", hostname: "www.osakacastle.net", port: "", pathname: "/sns.jpg" },
+      { protocol: "https", hostname: "www.kiyomizudera.or.jp", port: "", pathname: "/en/img/common/ogp/**" },
+      { protocol: "https", hostname: "www.bonif.co.kr", port: "", pathname: "/static/assets/images/**" },
+      { protocol: "https", hostname: "onionkr.com", port: "", pathname: "/kalogo.png" },
+      { protocol: "https", hostname: "terarosa.com", port: "", pathname: "/common/img/**" },
+      { protocol: "https", hostname: "www.isaac-toast.co.kr", port: "", pathname: "/img/**" },
       ...(supabaseHost
         ? [
             {

@@ -1,0 +1,212 @@
+[
+  {
+    "table": "reviews",
+    "id": "demo-20261211-hades",
+    "url": "https://store.steampowered.com/api/appdetails?appids=1145360&l=koreana",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "reviews",
+    "id": "demo-20261211-stardew",
+    "url": "https://store.steampowered.com/api/appdetails?appids=413150&l=koreana",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "reviews",
+    "id": "demo-20261211-misaeng",
+    "url": "https://www.cjenm.com/en/featured-contents/reply-1988/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "reviews",
+    "id": "demo-20261211-hospital",
+    "url": "https://www.cjenm.com/en/featured-contents/hospital-playlist/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "watchlist_items",
+    "id": "demo-20261211-watch-hollow",
+    "url": "https://store.steampowered.com/api/appdetails?appids=367520&l=koreana",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "watchlist_items",
+    "id": "demo-20261211-watch-celeste",
+    "url": "https://store.steampowered.com/api/appdetails?appids=504230&l=koreana",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "watchlist_items",
+    "id": "demo-20261211-watch-reply",
+    "url": "https://www.cjenm.com/en/featured-contents/reply-1988/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "watchlist_items",
+    "id": "demo-20261211-watch-signal",
+    "url": "https://www.cjenm.com/en/featured-contents/signal/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "merchandise_reviews",
+    "id": "demo-20261211-keyboard",
+    "url": "https://www.keychron.com/products/keychron-k2-wireless-mechanical-keyboard",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "merchandise_reviews",
+    "id": "demo-20261211-bag",
+    "url": "https://www.ikea.com/jp/en/cat/products-products/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "merchandise_reviews",
+    "id": "demo-20261211-cream",
+    "url": "https://www.cerave.com/skincare/moisturizers/moisturizing-cream",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "merchandise_reviews",
+    "id": "demo-20261211-supplement",
+    "url": "https://www.centrum.com/products/multivitamins/centrum-adults/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "merchandise_reviews",
+    "id": "demo-20261211-tumbler",
+    "url": "https://www.kleankanteen.com/products/water-bottle-classic-18-oz",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "merchandise_reviews",
+    "id": "demo-20261211-lamp",
+    "url": "https://www.ikea.com/us/en/p/tertial-work-lamp-dark-gray-20355434/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "merchandise_reviews",
+    "id": "demo-20261211-mat",
+    "url": "https://www.manduka.com/products/manduka-pro-yoga-mat",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "merchandise_reviews",
+    "id": "demo-20261211-pouch",
+    "url": "https://www.anker.com/products/a2147",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "restaurant_reviews",
+    "id": "demo-20261211-rice",
+    "url": "https://www.bonif.co.kr/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "restaurant_reviews",
+    "id": "demo-20261211-soup",
+    "url": "https://www.hadongkwan.com/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "restaurant_reviews",
+    "id": "demo-20261211-coffee",
+    "url": "https://onionkr.com/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "restaurant_reviews",
+    "id": "demo-20261211-dessert",
+    "url": "https://terarosa.com/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "restaurant_reviews",
+    "id": "demo-20261211-noodle",
+    "url": "https://www.phomein.com/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "restaurant_reviews",
+    "id": "demo-20261211-market",
+    "url": "https://www.isaac-toast.co.kr/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "travel",
+    "id": "demo-20261211-trip-tokyo",
+    "url": "https://www.gotokyo.org/en/spot/35/index.html",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "travel",
+    "id": "demo-20261211-trip-osaka",
+    "url": "https://www.osakacastle.net/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "travel",
+    "id": "demo-20261211-trip-kyoto",
+    "url": "https://www.kiyomizudera.or.jp/en/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "travel",
+    "id": "demo-20261211-trip-sapporo",
+    "url": "https://odori-park.jp/en/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "travel",
+    "id": "demo-20261211-trip-naha",
+    "url": "https://naminouegu.jp/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "drink_posts",
+    "id": "d2026121-1000-4000-8000-000000000001",
+    "url": "https://www.makersmark.com/bourbons/makers-mark",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "drink_posts",
+    "id": "d2026121-1000-4000-8000-000000000002",
+    "url": "https://dassai.com/en/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "drink_posts",
+    "id": "d2026121-1000-4000-8000-000000000003",
+    "url": "https://www.ksdb.co.kr/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "drink_posts",
+    "id": "d2026121-1000-4000-8000-000000000004",
+    "url": "https://www.asahibeer.co.jp/products/beer/superdry/superdry.html",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "drink_posts",
+    "id": "d2026121-1000-4000-8000-000000000005",
+    "url": "https://www.guinness.com/en/beers/guinness-draught",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "drink_posts",
+    "id": "d2026121-1000-4000-8000-000000000006",
+    "url": "https://hwayo.com/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "drink_posts",
+    "id": "d2026121-1000-4000-8000-000000000007",
+    "url": "https://www.bombaysapphire.com/",
+    "checkedOn": "2026-12-11"
+  },
+  {
+    "table": "drink_posts",
+    "id": "d2026121-1000-4000-8000-000000000008",
+    "url": "https://www.choya.co.jp/products/",
+    "checkedOn": "2026-12-11"
+  }
+]

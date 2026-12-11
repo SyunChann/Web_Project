@@ -28,7 +28,8 @@ export function homeThumbnail(value?: string | null): string | null {
     const url = new URL(value);
     const storage = supabaseUrl ? new URL(supabaseUrl) : null;
     // Keep the home lightweight: no Maps SDK or on-demand Place Photo requests.
-    return url.protocol === "https:" && !url.username && !url.password && ((storage && url.origin === storage.origin && url.pathname.startsWith("/storage/v1/object/public/")) || (url.hostname === "s4.anilist.co" && !url.port)) ? value : null;
+    const publicSources = new Set(["shared.akamai.steamstatic.com","www.keychron.com","www.kleankanteen.com","www.manduka.com","www.ikea.com","cdn.shopify.com","www.gotokyo.org","www.osakacastle.net","www.kiyomizudera.or.jp","www.bonif.co.kr","onionkr.com","terarosa.com","www.isaac-toast.co.kr"]);
+    return url.protocol === "https:" && !url.username && !url.password && ((storage && url.origin === storage.origin && url.pathname.startsWith("/storage/v1/object/public/")) || ((url.hostname === "s4.anilist.co" || publicSources.has(url.hostname)) && !url.port)) ? value : null;
   } catch { return null; }
 }
 function rowEntry(source: Source, row: Row): HomeEntry {
