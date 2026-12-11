@@ -1,3 +1,5 @@
+import restaurantPhotoSources from "../../data/overseas-restaurant-image-sources.json";
+import { storedRestaurantPhoto } from "@/lib/restaurantPhotos";
 import { unstable_cache } from "next/cache";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { fetchContentPage, type ContentPageOptions } from "@/data/contentPage";
@@ -90,7 +92,7 @@ function mapRestaurantsReviewRow(row: RestaurantsReviewRow): RestaurantsReview {
     hasParking: row.has_parking ?? undefined,
     rating: Number(row.rating),
     visitedAt: row.visited_at,
-    thumbnail: row.thumbnail ?? "/thumbnails/default-food.svg",
+    thumbnail: row.scope === "overseas" ? storedRestaurantPhoto(row.thumbnail) ?? restaurantPhotoSources.find(photo => photo.id === row.id)?.local ?? "" : row.thumbnail ?? "/thumbnails/default-food.svg",
     thumbnailAlt: row.thumbnail_alt ?? `${row.store_name} 리뷰 썸네일`,
     summary: row.summary,
     review: row.review,
@@ -175,7 +177,7 @@ async function getRestaurantsReviewFromSupabase(id: string) {
 
 const getCachedRestaurantsReviews = unstable_cache(
   getRestaurantsReviewsFromSupabase,
-  ["restaurant-review-list"],
+  ["restaurant-review-list-stored-photos-v2"],
   {
     tags: ["restaurants"],
     revalidate: 60,
@@ -190,7 +192,7 @@ export async function getRestaurantsReviews(
 
 export const getRestaurantsReview = unstable_cache(
   getRestaurantsReviewFromSupabase,
-  ["restaurant-reviews"],
+  ["restaurant-reviews-stored-photos-v2"],
   {
     tags: ["restaurant-reviews"],
     revalidate: 60,
@@ -200,7 +202,7 @@ export const getRestaurantsReview = unstable_cache(
 export const getRestaurantsPage = unstable_cache(async (options: ContentPageOptions) => {
   const result = await fetchContentPage<RestaurantsReviewRow>("restaurants", options);
   return { ...result, items: result.rows.map(mapRestaurantsReviewRow), rows: undefined };
-}, ["restaurants-page-v1"], { revalidate: 60, tags: ["restaurants"] });
+}, ["restaurants-page-stored-photos-v2"], { revalidate: 60, tags: ["restaurants"] });
 
 function sortByCreatedAtDesc(a: RestaurantsReview, b: RestaurantsReview) {
   return (

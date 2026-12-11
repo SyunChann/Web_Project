@@ -1,5 +1,7 @@
 "use server";
 
+import { storedRestaurantPhoto } from "@/lib/restaurantPhotos";
+
 import { readUploadedThumbnail } from "@/lib/thumbnailReference";
 import { randomUUID } from "crypto";
 import type { User } from "@supabase/supabase-js";
@@ -112,7 +114,7 @@ function readRestaurantReviewPayload(formData: FormData): RestaurantReviewPayloa
     has_parking: hasParking,
     rating,
     visited_at: visitedAt,
-    thumbnail: thumbnail || null,
+    thumbnail: (isOverseasScope ? storedRestaurantPhoto(thumbnail) : thumbnail) || null,
     thumbnail_alt: `${title} 리뷰 썸네일`,
     summary,
     review,
