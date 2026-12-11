@@ -19,5 +19,5 @@ jobs:
       - run: npm ci
       - name: Search Google Images and inspect source candidates
         run: |
-          node scripts/browser-image-discovery.mjs
           node scripts/image-link-discovery.mjs
+          node scripts/browser-image-discovery.mjs

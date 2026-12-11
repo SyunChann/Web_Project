@@ -7,6 +7,9 @@
     "ids": [
       "demo-20261211-misaeng",
       "demo-20261211-watch-reply"
+    ],
+    "alternates": [
+      "https://en.wikipedia.org/wiki/Reply_1988"
     ]
   },
   {
@@ -16,6 +19,9 @@
     "source": "https://www.cjenm.com/en/featured-contents/hospital-playlist/",
     "ids": [
       "demo-20261211-hospital"
+    ],
+    "alternates": [
+      "https://en.wikipedia.org/wiki/Hospital_Playlist"
     ]
   },
   {
@@ -25,6 +31,9 @@
     "source": "https://www.cjenm.com/en/featured-contents/signal/",
     "ids": [
       "demo-20261211-watch-signal"
+    ],
+    "alternates": [
+      "https://en.wikipedia.org/wiki/Signal_(South_Korean_TV_series)"
     ]
   },
   {

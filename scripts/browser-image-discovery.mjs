@@ -9,7 +9,7 @@ const chrome=spawn("/usr/bin/google-chrome",["--headless=new","--no-sandbox","--
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 let ws,seq=0;const pending=new Map();
 try{
- let target;for(let i=0;i<50;i++){try{target=(await(await fetch("http://127.0.0.1:9434/json/list")).json()).find(x=>x.type==="page");if(target)break;}catch{}await pause(100);}
+ let target;for(let i=0;i<400;i++){try{target=(await(await fetch("http://127.0.0.1:9434/json/list")).json()).find(x=>x.type==="page");if(target)break;}catch{}await pause(100);}
  if(!target)throw Error("Chrome did not start");
  ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener("open",r,{once:true});ws.addEventListener("error",j,{once:true});});
  ws.addEventListener("message",event=>{const m=JSON.parse(event.data),p=pending.get(m.id);if(p){pending.delete(m.id);clearTimeout(p.timer);if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result);}});
