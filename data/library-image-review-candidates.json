@@ -1,5 +1,16 @@
 [
   {
+    "table": "restaurant_reviews",
+    "id": "demo-20261211-soup",
+    "title": "하동관",
+    "source": "https://www.hadongkwan.com/",
+    "ids": [
+      "demo-20261211-soup"
+    ],
+    "urls": [],
+    "candidates": []
+  },
+  {
     "table": "merchandise_reviews",
     "id": "demo-20261211-bag",
     "title": "이케아 FRAKTA 쇼핑백",
@@ -12,80 +23,46 @@
   },
   {
     "table": "restaurant_reviews",
-    "id": "demo-20261211-rice",
-    "title": "본죽",
-    "source": "https://www.bonif.co.kr/brand/intro?brdCd=BF101",
-    "ids": [
-      "demo-20261211-rice"
-    ],
-    "urls": [],
-    "candidates": []
-  },
-  {
-    "table": "restaurant_reviews",
-    "id": "demo-20261211-soup",
-    "title": "하동관",
-    "source": "https://www.hadongkwan.com/",
-    "ids": [
-      "demo-20261211-soup"
-    ],
-    "urls": [
-      "https://www.hadongkwan.com/wp-content/uploads/gallery/gallery_main_01_m.jpg",
-      "https://www.hadongkwan.com/wp-content/uploads/gallery/gallery_main_02_m.jpg",
-      "https://www.hadongkwan.com/wp-content/uploads/2020/02/hadong2.jpeg"
-    ],
-    "candidates": []
-  },
-  {
-    "table": "restaurant_reviews",
-    "id": "demo-20261211-coffee",
-    "title": "카페 어니언",
-    "source": "https://onionkr.com/shopinfo/company.html",
-    "ids": [
-      "demo-20261211-coffee"
-    ],
-    "urls": [
-      "https://onionkr.com/web/upload/about3.png"
-    ],
-    "candidates": []
-  },
-  {
-    "table": "restaurant_reviews",
     "id": "demo-20261211-market",
     "title": "이삭토스트",
-    "source": "https://www.isaac-toast.co.kr/menu/menu.php",
+    "source": "https://www.isaac-toast.co.kr/",
     "ids": [
       "demo-20261211-market"
     ],
-    "urls": [
-      "https://www.isaac-toast.co.kr/admin/data/webedit/2612/20261211123240_ybdfwmbe.jpg",
-      "https://www.isaac-toast.co.kr/admin/data/webedit/2612/20261209114815_evzuknts.jpg"
-    ],
-    "candidates": []
+    "urls": [],
+    "candidates": [
+      {
+        "url": "https://www.isaac-toast.co.kr/admin/data/webedit/2612/20261211123240_ybdfwmbe.jpg",
+        "width": 1350,
+        "height": 844,
+        "bytes": 161839,
+        "format": "jpeg"
+      },
+      {
+        "url": "https://www.isaac-toast.co.kr/admin/data/webedit/2612/20261209114815_evzuknts.jpg",
+        "width": 801,
+        "height": 501,
+        "bytes": 252798,
+        "format": "jpeg"
+      }
+    ]
   },
   {
     "table": "drink_posts",
     "id": "d2026121-1000-4000-8000-000000000003",
     "title": "국순당 생막걸리",
-    "source": "https://www.ksdb.co.kr/ourbrands/mgl.asp",
+    "source": "https://www.ksdb.co.kr/ourbrands/mglinfo.asp",
     "ids": [
       "d2026121-1000-4000-8000-000000000003"
     ],
     "urls": [],
     "candidates": [
       {
-        "url": "https://www.ksdb.co.kr/icing/imsi/main_1.jpg",
-        "width": 1400,
-        "height": 764,
-        "bytes": 271939,
-        "format": "jpeg"
-      },
-      {
-        "url": "https://www.ksdb.co.kr/images/popup/2026_08.jpg",
-        "width": 500,
-        "height": 638,
-        "bytes": 208847,
-        "format": "jpeg"
+        "url": "https://bekseju.com/images/op/op_2.png",
+        "width": 1200,
+        "height": 630,
+        "bytes": 958422,
+        "format": "png"
       }
     ]
   }

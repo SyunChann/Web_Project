@@ -1,24 +1,24 @@
+
 import fs from "node:fs";import sharp from "sharp";
-const items=JSON.parse(fs.readFileSync("data/library-image-review-candidates.json","utf8"));
-const decode=s=>s.replace(/&amp;/g,"&").replace(/\\u002[fF]/g,"/").replace(/\\\//g,"/");
-const results=[],thumbs=new Map();
-async function html(url){const r=await fetch(url,{signal:AbortSignal.timeout(15000)});return {text:await r.text(),url:r.url,status:r.status};}
-for(let offset=0;offset<items.length;offset+=3)await Promise.all(items.slice(offset,offset+3).map(async item=>{
- const urls=[...item.urls];
- if(!urls.length){
- try{const page=await html(item.source),text=decode(page.text);const links=[...text.matchAll(/<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)].map(m=>({href:new URL(m[1],page.url).href,text:m[2].replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim()})).filter(x=>x.href.startsWith("http"));
- console.log("PAGE_LINKS "+JSON.stringify({id:item.id,links:links.filter(x=>/product|about|brand|menu|mak|막걸리|생|本|스토리|소개|커피|매장|매실|CHОYA|제품|상품|bonjuk|brand/i.test(x.text+" "+x.href)).slice(0,45)}));
- console.log("RAW_IMAGES "+JSON.stringify({id:item.id,urls:[...text.matchAll(/(?:src|data-src|content)=["\']([^"\']+\.(?:jpg|jpeg|png|webp)(?:\?[^"\']*)?)["\']/gi)].map(m=>new URL(m[1],page.url).href).filter(u=>!(/logo|icon|social|sprite|header|footer|common\/|mark-|banner_|top1/i).test(u)).slice(0,60)}));
- const relative=[...text.matchAll(/["'(]((?:\/|\.\/|\.\.\/)[^"'<>\s)]+\.(?:jpg|jpeg|png|webp)(?:\?[^"'<>\s)]*)?)/gi)].map(m=>new URL(m[1],page.url).href).filter(u=>!/logo|icon|sprite|header|footer|menu\/|common\/|bg_search/i.test(u));
- const jsRoutes=[...text.matchAll(/location\.href\s*=\s*["']([^"']+)["']/g)].map(m=>new URL(m[1],page.url).href);
- const follow=[...jsRoutes,...links.filter(x=>/^(about|about us|메뉴 소개|본죽|제품소개|생막걸리)$/i.test(x.text)).map(x=>x.href)].slice(0,2);
- for(const pageUrl of follow){try{const child=await html(pageUrl);const imageUrls=[...child.text.matchAll(/(?:src|data-src)=["']([^"']+\.(?:jpg|jpeg|png|webp)(?:\?[^"']*)?)["']/gi)].map(m=>new URL(m[1],child.url).href).filter(u=>!/logo|icon|sprite|header|footer|common\/|menu\//i.test(u));relative.push(...imageUrls);console.log("FOLLOW_PAGE "+JSON.stringify({id:item.id,url:child.url,images:imageUrls.slice(0,30)}));}catch{}}
- const images=[...text.matchAll(/(?:src|data-src|content)=["\']([^"\']+\.(?:jpg|jpeg|png|webp)(?:\?[^"\']*)?)["\']/gi)].map(m=>new URL(m[1],page.url).href).filter(u=>!(/logo|icon|social|sprite|header|footer|common\/|mark-|top1/i).test(u)); urls.push(...new Set([...images,...relative].slice(0,12)));
- }catch(error){console.log("PAGE_LINKS "+JSON.stringify({id:item.id,error:error.name}));}
+const items=JSON.parse(fs.readFileSync("data/library-image-review-candidates.json","utf8")),results=[],thumbs=new Map();
+const decode=s=>s.replace(/&amp;|&quot;|&#39;/g,x=>({"&amp;":"&","&quot;":'"',"&#39;":"'"}[x]));
+async function page(url){try{const r=await fetch(url,{signal:AbortSignal.timeout(20000)});return{url:r.url,status:r.status,text:decode(await r.text())};}catch{return{url,status:0,text:""};}}
+for(const item of items){
+ const pages=[await page(item.source)], urls=[];
+ if(item.id.endsWith("market")){
+ const links=[...pages[0].text.matchAll(/href=["']([^"']+)["']/gi)].map(m=>new URL(m[1],item.source).href).filter(u=>/menu/i.test(u)&&u.startsWith("https://www.isaac-toast.co.kr"));
+ console.log("MENU_PAGES "+JSON.stringify({id:item.id,links:[...new Set(links)]}));for(const u of [...new Set(links)].slice(0,3))pages.push(await page(u));
  }
- const candidates=(await Promise.all([...new Set(urls)].slice(0,12).map(async url=>{try{const r=await fetch(url,{signal:AbortSignal.timeout(15000)});if(!r.ok||!r.headers.get("content-type")?.startsWith("image/"))return null;const bytes=Buffer.from(await r.arrayBuffer());const meta=await sharp(bytes).metadata();if(!meta.width||!meta.height||Math.max(meta.width,meta.height)<450)return null;const thumbnail=await sharp(bytes,{animated:false}).resize(196,174,{fit:"contain",background:"white"}).flatten({background:"white"}).jpeg({quality:72}).toBuffer();return {url:r.url,width:meta.width,height:meta.height,bytes:bytes.length,format:meta.format,thumbnail};}catch{return null;}}))).filter(Boolean).slice(0,4);
- candidates.forEach((c,i)=>thumbs.set(item.id+":"+i,c.thumbnail));
- const entry={...item,candidates:candidates.map(({thumbnail,...c})=>c)};results.push(entry);console.log("CANDIDATES "+JSON.stringify(entry));
-}));
-results.sort((a,b)=>items.findIndex(x=>x.id===a.id)-items.findIndex(x=>x.id===b.id));
-for(let group=0;group<results.length;group+=4){const batch=results.slice(group,group+4),width=880,height=batch.length*218,layers=[];batch.forEach((item,row)=>item.candidates.forEach((c,index)=>{const text=item.id.replace("demo-20261211-","").replace("d2026121-1000-4000-8000-","drink-")+" ["+index+"]";const svg=Buffer.from('<svg width="220" height="40"><rect width="220" height="40" fill="white"/><text x="5" y="14" font-size="11">'+text+'</text><text x="5" y="30" font-size="9">'+c.width+'x'+c.height+'</text></svg>');layers.push({input:thumbs.get(item.id+":"+index),left:index*220+12,top:row*218},{input:svg,left:index*220,top:row*218+175});}));const bytes=await sharp({create:{width,height,channels:3,background:"white"}}).composite(layers).jpeg({quality:72}).toBuffer();console.log("REVIEW_SHEET "+JSON.stringify({group:group/4,ids:batch.map(x=>x.id),data:bytes.toString("base64")}));}
+ if(item.id.endsWith("bag")||item.id.endsWith("soup")){
+ const q=item.id.endsWith("bag")?"IKEA FRAKTA blue bag":"하동관 곰탕";
+ const bing=await page("https://www.bing.com/images/search?q="+encodeURIComponent(q));
+ const found=[...bing.text.matchAll(/"murl"\s*:\s*"([^"]+)"/g)].map(m=>m[1].replace(/\\u002f/gi,"/"));
+ console.log("SEARCH_IMAGES "+JSON.stringify({id:item.id,status:bing.status,urls:found.slice(0,12)}));urls.push(...found.slice(0,8));
+ const commons=await page("https://commons.wikimedia.org/w/api.php?"+new URLSearchParams({action:"query",generator:"search",gsrsearch:item.id.endsWith("bag")?"file:Frakta":"file:Hadongkwan",gsrnamespace:"6",gsrlimit:"4",prop:"imageinfo",iiprop:"url",format:"json"}));
+ try{for(const x of Object.values(JSON.parse(commons.text).query?.pages||{})){const ii=x.imageinfo?.[0];if(ii?.url){urls.push(ii.url);console.log("COMMONS "+JSON.stringify({id:item.id,url:ii.url,source:ii.descriptionurl}));}}}catch{}
+ }
+ for(const p of pages){const imgs=[...p.text.matchAll(/(?:src|data-src|content)=["']([^"']+\.(?:jpg|jpeg|png|webp)(?:\?[^"']*)?)["']/gi)].map(m=>new URL(m[1],p.url).href).filter(u=>!/logo|icon|social|sprite|header|footer|common\/|mark-|\/menu\/|top\d|op_2|blank|button|btn_|banner|_on\./i.test(u));console.log("RAW_IMAGES "+JSON.stringify({id:item.id,page:p.url,urls:imgs.slice(0,100)}));urls.push(...imgs);}
+ const candidates=(await Promise.all([...new Set(urls)].slice(0,20).map(async url=>{try{const r=await fetch(url,{signal:AbortSignal.timeout(12000)});if(!r.ok||!r.headers.get("content-type")?.startsWith("image/"))return null;const bytes=Buffer.from(await r.arrayBuffer());const meta=await sharp(bytes).metadata();if(!meta.width||!meta.height||Math.max(meta.width,meta.height)<450||bytes.length>8e6)return null;const thumbnail=await sharp(bytes).resize(196,174,{fit:"contain",background:"white"}).flatten({background:"white"}).jpeg({quality:70}).toBuffer();return{url:r.url,width:meta.width,height:meta.height,bytes:bytes.length,format:meta.format,thumbnail};}catch{return null;}}))).filter(Boolean).slice(0,8);
+ candidates.forEach((c,i)=>thumbs.set(item.id+":"+i,c.thumbnail));const entry={...item,candidates:candidates.map(({thumbnail,...c})=>c)};results.push(entry);console.log("CANDIDATES "+JSON.stringify(entry));
+}
+for(const item of results){const width=880,height=436,layers=[];item.candidates.forEach((c,index)=>{const col=index%4,row=Math.floor(index/4);const label=item.id.slice(-10)+" ["+index+"]";const svg=Buffer.from('<svg width="220" height="40"><rect width="220" height="40" fill="white"/><text x="5" y="15" font-size="12">'+label+'</text><text x="5" y="30" font-size="10">'+c.width+'x'+c.height+'</text></svg>');layers.push({input:thumbs.get(item.id+":"+index),left:col*220+12,top:row*218},{input:svg,left:col*220,top:row*218+175});});const bytes=await sharp({create:{width,height,channels:3,background:"white"}}).composite(layers).jpeg({quality:70}).toBuffer();console.log("REVIEW_SHEET "+JSON.stringify({ids:[item.id],data:bytes.toString("base64")}));}
