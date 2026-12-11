@@ -2,7 +2,7 @@ name: Library Image Review
 on:
   pull_request:
     branches: [main]
-    paths: ["data/library-image-queries.json", "scripts/discover-library-images.mjs", ".github/workflows/library-image-review.yml"]
+    paths: ["data/library-image-review-candidates.json", "scripts/review-library-image-candidates.mjs", ".github/workflows/library-image-review.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,4 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Search Google Images and inspect source candidates
-        run: |
-          node scripts/image-link-discovery.mjs
-          node scripts/browser-image-discovery.mjs
+        run: node scripts/review-library-image-candidates.mjs

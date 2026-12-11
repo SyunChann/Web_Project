@@ -1,0 +1,207 @@
+[
+  {
+    "table": "reviews",
+    "id": "demo-20261211-misaeng",
+    "title": "응답하라 1988",
+    "source": "https://www.cjenm.com/en/featured-contents/reply-1988/",
+    "ids": [
+      "demo-20261211-misaeng",
+      "demo-20261211-watch-reply"
+    ],
+    "urls": [
+      "https://web2-cf-image.cjenm.com/public/share/metamng/programs/reply1988-drama-poster-ko-001-02_1645678705066.jpg?v=1739891182"
+    ]
+  },
+  {
+    "table": "reviews",
+    "id": "demo-20261211-hospital",
+    "title": "슬기로운 의사생활",
+    "source": "https://www.cjenm.com/en/featured-contents/hospital-playlist/",
+    "ids": [
+      "demo-20261211-hospital"
+    ],
+    "urls": [
+      "https://web2-cf-image.cjenm.com/public/share/metamng/programs/hospitalplaylist-drama-poster-ko-001-06.jpg?v=1739891196"
+    ]
+  },
+  {
+    "table": "watchlist_items",
+    "id": "demo-20261211-watch-signal",
+    "title": "시그널",
+    "source": "https://www.cjenm.com/en/featured-contents/signal/",
+    "ids": [
+      "demo-20261211-watch-signal"
+    ],
+    "urls": [
+      "https://web2-cf-image.cjenm.com/public/share/metamng/programs/signal-drama-poster-ko-001-10.jpg?v=1739891183"
+    ]
+  },
+  {
+    "table": "merchandise_reviews",
+    "id": "demo-20261211-bag",
+    "title": "이케아 FRAKTA 쇼핑백",
+    "source": "https://www.ikea.com/jp/en/cat/products-products/",
+    "ids": [
+      "demo-20261211-bag"
+    ],
+    "urls": [
+      "https://www.ikea.com/us/en/images/products/frakta-shopping-bag-large-blue__0711236_pe728050_s5.jpg"
+    ]
+  },
+  {
+    "table": "merchandise_reviews",
+    "id": "demo-20261211-supplement",
+    "title": "센트룸 어덜트 멀티비타민",
+    "source": "https://www.centrum.com/products/multivitamins/centrum-adults/",
+    "ids": [
+      "demo-20261211-supplement"
+    ],
+    "urls": [
+      "https://i-cf65.ch-static.com/content/dam/cf-consumer-healthcare/bp-wellness-centrum/en_US/sliced-images/global/products/NewLook-Centrum-Adults.jpg?auto=format",
+      "https://i-cf65.ch-static.com/content/dam/cf-consumer-healthcare/bp-wellness-centrum/en_US/products/centrum-adults-thumb-04.jpg?auto=format"
+    ]
+  },
+  {
+    "table": "restaurant_reviews",
+    "id": "demo-20261211-rice",
+    "title": "본죽",
+    "source": "https://www.bonif.co.kr/",
+    "ids": [
+      "demo-20261211-rice"
+    ],
+    "urls": []
+  },
+  {
+    "table": "restaurant_reviews",
+    "id": "demo-20261211-soup",
+    "title": "하동관",
+    "source": "https://www.hadongkwan.com/",
+    "ids": [
+      "demo-20261211-soup"
+    ],
+    "urls": [
+      "https://www.hadongkwan.com/assets/www.hadongkwan.com/wp-content/uploads/gallery/gallery_main_01_m.jpg",
+      "https://www.hadongkwan.com/assets/www.hadongkwan.com/wp-content/uploads/gallery/gallery_main_03_m.jpg",
+      "https://www.hadongkwan.com/assets/www.hadongkwan.com/wp-content/uploads/gallery/gallery_main_04_m.jpg",
+      "https://www.hadongkwan.com/assets/www.hadongkwan.com/wp-content/uploads/gallery/gallery_main_05_m.jpg"
+    ]
+  },
+  {
+    "table": "restaurant_reviews",
+    "id": "demo-20261211-coffee",
+    "title": "카페 어니언",
+    "source": "https://onionkr.com/",
+    "ids": [
+      "demo-20261211-coffee"
+    ],
+    "urls": []
+  },
+  {
+    "table": "restaurant_reviews",
+    "id": "demo-20261211-dessert",
+    "title": "테라로사",
+    "source": "https://terarosa.com/",
+    "ids": [
+      "demo-20261211-dessert"
+    ],
+    "urls": []
+  },
+  {
+    "table": "restaurant_reviews",
+    "id": "demo-20261211-noodle",
+    "title": "포메인",
+    "source": "https://www.phomein.com/",
+    "ids": [
+      "demo-20261211-noodle"
+    ],
+    "urls": []
+  },
+  {
+    "table": "restaurant_reviews",
+    "id": "demo-20261211-market",
+    "title": "이삭토스트",
+    "source": "https://www.isaac-toast.co.kr/",
+    "ids": [
+      "demo-20261211-market"
+    ],
+    "urls": [
+      "https://www.isaac-toast.co.kr/admin/data/bbs/visual/S2611161207481_3.png",
+      "https://www.isaac-toast.co.kr/admin/data/bbs/visual/S2607100553503_3.png",
+      "https://www.isaac-toast.co.kr/admin/data/bbs/visual/S2604240500104_3.png"
+    ]
+  },
+  {
+    "table": "drink_posts",
+    "id": "d2026121-1000-4000-8000-000000000002",
+    "title": "닷사이",
+    "source": "https://dassai.com/en/",
+    "ids": [
+      "d2026121-1000-4000-8000-000000000002"
+    ],
+    "urls": [
+      "https://dassai.com/en/files/23sonosaki_new.jpg",
+      "https://dassai.com/en/files/ss23%20720%20key%20visual.jpg",
+      "https://dassai.com/en/files/dassai45.jpg"
+    ]
+  },
+  {
+    "table": "drink_posts",
+    "id": "d2026121-1000-4000-8000-000000000003",
+    "title": "국순당 생막걸리",
+    "source": "https://www.ksdb.co.kr/",
+    "ids": [
+      "d2026121-1000-4000-8000-000000000003"
+    ],
+    "urls": []
+  },
+  {
+    "table": "drink_posts",
+    "id": "d2026121-1000-4000-8000-000000000004",
+    "title": "아사히 슈퍼드라이",
+    "source": "https://www.asahibeer.co.jp/products/beer/superdry/superdry.html",
+    "ids": [
+      "d2026121-1000-4000-8000-000000000004"
+    ],
+    "urls": [
+      "https://www.asahibeer.co.jp/web-service/common/image_quality.psp.html?CMD=onAspect&PATH=/web-service/common/products/asahibeer/original/beer/20260904_1F105_DB2_001.jpg&DF=0&H=1000"
+    ]
+  },
+  {
+    "table": "drink_posts",
+    "id": "d2026121-1000-4000-8000-000000000005",
+    "title": "기네스 드래프트",
+    "source": "https://www.guinness.com/en/beers/guinness-draught",
+    "ids": [
+      "d2026121-1000-4000-8000-000000000005"
+    ],
+    "urls": [
+      "https://images.ctfassets.net/8nq3bs98o7cv/1eEpQzghEgdxnmbiwmPmx0/424f735877a9eaa12954ebaf458a8ad1/guinness-draft.jpeg"
+    ]
+  },
+  {
+    "table": "drink_posts",
+    "id": "d2026121-1000-4000-8000-000000000007",
+    "title": "봄베이 사파이어",
+    "source": "https://www.bombaysapphire.com/",
+    "ids": [
+      "d2026121-1000-4000-8000-000000000007"
+    ],
+    "urls": [
+      "https://d1y79tpeaemgj5.cloudfront.net/wp-content/uploads/2022/09/01151024/BS-1.png",
+      "https://d1y79tpeaemgj5.cloudfront.net/wp-content/uploads/2025/05/06092800/Bombay_Sapphire_Pool_Shot-1200x548.jpg",
+      "https://d1y79tpeaemgj5.cloudfront.net/wp-content/uploads/2025/05/06092800/Bombay_Sapphire_Pool_Shot-scaled.jpg"
+    ]
+  },
+  {
+    "table": "drink_posts",
+    "id": "d2026121-1000-4000-8000-000000000008",
+    "title": "The CHOYA 숙성 1년",
+    "source": "https://www.choya.co.jp/products/",
+    "ids": [
+      "d2026121-1000-4000-8000-000000000008"
+    ],
+    "urls": [
+      "https://www.choya.co.jp/cms/wp-content/uploads/2016/03/TC_1y_700ml_icon.jpg"
+    ]
+  }
+]
