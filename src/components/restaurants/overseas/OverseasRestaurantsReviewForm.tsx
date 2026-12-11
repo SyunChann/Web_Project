@@ -5,7 +5,9 @@ import { DraftForm } from "@/components/DraftForm";
 import { SubmitButton } from "@/components/SubmitButton";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { ThumbnailImage } from "@/components/ThumbnailImage";
+import { storedRestaurantPhoto } from "@/lib/restaurantPhotos";
 import type { RestaurantsReview } from "@/data/restaurants";
 import { PlaceSearch, type SelectedPlaceData } from "@/components/PlaceSearch";
 
@@ -124,6 +126,10 @@ export function OverseasRestaurantsReviewForm({
   const secondaryButtonClass = "hover:border-[#0284c7] hover:text-[#0284c7]";
   const focusInputClass = "focus:border-[#0284c7]";
   const [isCompressing, setIsCompressing] = useState(false);
+  const currentPhoto = storedRestaurantPhoto(restaurantsReview?.thumbnail) ?? "";
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [photoError, setPhotoError] = useState("");
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
   const [placeData, setPlaceData] = useState< SelectedPlaceData | null >(
     restaurantsReview
@@ -134,7 +140,6 @@ export function OverseasRestaurantsReviewForm({
           longitude: restaurantsReview.longitude ?? 0,
           placeId: restaurantsReview.placeId ?? "",
           mapUrl: restaurantsReview.mapUrl ?? "",
-          photoUrl: restaurantsReview.thumbnail,
       }
       : null,
   )
@@ -170,7 +175,9 @@ export function OverseasRestaurantsReviewForm({
         </label>
       ) : null}
 
+      <input type="hidden" name="thumbnail" value={currentPhoto} />
       <PlaceSearch
+        includePhotos={false}
         onSelectPlace={(data) => setPlaceData(data)}
         label={"일본 맛집 장소 검색"}
         description={
@@ -192,7 +199,6 @@ export function OverseasRestaurantsReviewForm({
           <input type="hidden" name="longitude" value={placeData.longitude} />
           <input type="hidden" name="placeId" value={placeData.placeId} />
           <input type="hidden" name="mapUrl" value={placeData.mapUrl} />
-          <input type="hidden" name="thumbnail" value={placeData.photoUrl} />
         </>
       )}
 
@@ -227,6 +233,30 @@ export function OverseasRestaurantsReviewForm({
         />
       </label>
         
+      <section className="grid gap-3 rounded-lg border border-[var(--line)] p-4">
+        <h2 className="text-sm font-bold">대표 사진 <span className="font-normal text-[var(--muted)]">선택</span></h2>
+        {previewUrl || currentPhoto ? <ThumbnailImage src={previewUrl || currentPhoto} alt="맛집 대표 사진 미리보기" title={placeData?.storeName ?? "해외 맛집"} label="대표 사진" className="max-h-64 w-full rounded-md object-contain" /> : null}
+        <label className="grid gap-2 text-sm font-bold">사진 선택
+          <input name="thumbnail_file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (file && file.size > 10 * 1024 * 1024) {
+              event.currentTarget.value = "";
+              setPhotoError("원본 사진은 10MB 이하로 선택해 주세요.");
+              event.currentTarget.setCustomValidity("원본 사진은 10MB 이하로 선택해 주세요.");
+              event.currentTarget.reportValidity();
+              event.currentTarget.setCustomValidity("");
+              setPreviewUrl("");
+              return;
+            }
+            event.currentTarget.setCustomValidity("");
+            setPhotoError("");
+            setPreviewUrl(file ? URL.createObjectURL(file) : "");
+          }} className="min-h-11 w-full min-w-0 rounded-md border border-[var(--line)] bg-[var(--surface)] p-2 font-normal file:mr-3 file:rounded file:border-0 file:bg-[var(--accent)] file:px-3 file:py-2 file:text-[var(--on-accent)]" />
+        </label>
+        {photoError ? <p role="alert" className="text-sm text-red-600">{photoError}</p> : null}
+        <p className="text-xs leading-6 text-[var(--muted)]">직접 촬영했거나 사용 가능한 사진을 올려 주세요. JPG·PNG·WebP·GIF, 원본 최대 10MB. 저장 시 5MB 이하이며 JPG·PNG·WebP는 자동 압축합니다.</p>
+        <p className="text-xs leading-6 text-[var(--muted)]">사진을 선택하지 않으면 기존 사진을 유지합니다. 사진이 없으면 상호명 카드로 표시합니다.</p>
+      </section>
       <input type="hidden" name="category" value="other" />
       <input type="hidden" name="companion" value="other" />
       <input type="hidden" name="hasParking" value="false" />
