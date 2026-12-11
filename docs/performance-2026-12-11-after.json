@@ -1,0 +1,344 @@
+{
+  "variant": "after",
+  "sourceCommit": "5109541dd1588998de3ee4589c89a87f2305d055",
+  "browserRun": 48739988716,
+  "queryRun": 48741135779,
+  "environment": {
+    "runner": "ubuntu-latest; before and after sequentially on one runner",
+    "node": "24.22.2",
+    "viewport": "390x844",
+    "browserCache": "disabled",
+    "serverCache": "generated fetch cache removed before starting each version",
+    "samples": "1 initial + 5 subsequent page loads"
+  },
+  "pages": [
+    {
+      "label": "home",
+      "path": "/",
+      "samples": [
+        {
+          "ttfb": 55,
+          "fcp": 132,
+          "load": 954.7000000000116,
+          "jsBytes": 166169,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 26
+        },
+        {
+          "ttfb": 21.60000000000582,
+          "fcp": 92,
+          "load": 92.70000000001164,
+          "jsBytes": 166169,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 25
+        },
+        {
+          "ttfb": 18.79999999998836,
+          "fcp": 92,
+          "load": 90.39999999999418,
+          "jsBytes": 166169,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 25
+        },
+        {
+          "ttfb": 16.60000000000582,
+          "fcp": 84,
+          "load": 71.60000000000582,
+          "jsBytes": 166169,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 25
+        },
+        {
+          "ttfb": 17.20000000001164,
+          "fcp": 80,
+          "load": 78,
+          "jsBytes": 166169,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 25
+        },
+        {
+          "ttfb": 19.70000000001164,
+          "fcp": 88,
+          "load": 76.60000000000582,
+          "jsBytes": 166169,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 25
+        }
+      ]
+    },
+    {
+      "label": "reviews-list",
+      "path": "/reviews",
+      "samples": [
+        {
+          "ttfb": 255.5,
+          "fcp": 356,
+          "load": 479.70000000001164,
+          "jsBytes": 164926,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 31
+        },
+        {
+          "ttfb": 17.29999999998836,
+          "fcp": 100,
+          "load": 85.79999999998836,
+          "jsBytes": 164926,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 30
+        },
+        {
+          "ttfb": 13.10000000000582,
+          "fcp": 116,
+          "load": 106.89999999999418,
+          "jsBytes": 164926,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 31
+        },
+        {
+          "ttfb": 15.89999999999418,
+          "fcp": 132,
+          "load": 114.39999999999418,
+          "jsBytes": 164926,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 31
+        },
+        {
+          "ttfb": 14.299999999988358,
+          "fcp": 88,
+          "load": 86.70000000001164,
+          "jsBytes": 164926,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 31
+        },
+        {
+          "ttfb": 11.5,
+          "fcp": 80,
+          "load": 82.10000000000582,
+          "jsBytes": 164926,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 31
+        }
+      ]
+    },
+    {
+      "label": "travel-list",
+      "path": "/travel/items",
+      "samples": [
+        {
+          "ttfb": 228.29999999998836,
+          "fcp": 304,
+          "load": 311.79999999998836,
+          "jsBytes": 164926,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 33
+        },
+        {
+          "ttfb": 12.10000000000582,
+          "fcp": 72,
+          "load": 78.10000000000582,
+          "jsBytes": 164926,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 33
+        },
+        {
+          "ttfb": 11.10000000000582,
+          "fcp": 76,
+          "load": 79.89999999999418,
+          "jsBytes": 164926,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 33
+        },
+        {
+          "ttfb": 14.299999999988358,
+          "fcp": 80,
+          "load": 79.5,
+          "jsBytes": 164926,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 33
+        },
+        {
+          "ttfb": 10.89999999999418,
+          "fcp": 72,
+          "load": 75.39999999999418,
+          "jsBytes": 164926,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 33
+        },
+        {
+          "ttfb": 11.60000000000582,
+          "fcp": 88,
+          "load": 96.10000000000582,
+          "jsBytes": 164926,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 33
+        }
+      ]
+    },
+    {
+      "label": "review-detail",
+      "path": "/reviews/love-generation",
+      "samples": [
+        {
+          "ttfb": 416.20000000001164,
+          "fcp": 476,
+          "load": 886.3999999999942,
+          "jsBytes": 165498,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 29
+        },
+        {
+          "ttfb": 12.10000000000582,
+          "fcp": 92,
+          "load": 402.20000000001164,
+          "jsBytes": 165498,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 29
+        },
+        {
+          "ttfb": 10.89999999999418,
+          "fcp": 80,
+          "load": 261.79999999998836,
+          "jsBytes": 165498,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 29
+        },
+        {
+          "ttfb": 11.400000000023283,
+          "fcp": 84,
+          "load": 259,
+          "jsBytes": 165498,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 29
+        },
+        {
+          "ttfb": 17.20000000001164,
+          "fcp": 88,
+          "load": 290.8999999999942,
+          "jsBytes": 165498,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 29
+        },
+        {
+          "ttfb": 17.10000000000582,
+          "fcp": 92,
+          "load": 276.79999999998836,
+          "jsBytes": 165498,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 29
+        }
+      ]
+    }
+  ],
+  "operationCounts": {
+    "author": {
+      "requests": 10,
+      "profileReads": 1,
+      "signCalls": 1,
+      "signCallsAfterIdle": 1
+    },
+    "homeRates": {
+      "requests": 10,
+      "fetchInvocations": 2,
+      "coldUpstreamRequests": 2,
+      "maxConcurrent": 2
+    }
+  },
+  "neighbors": [
+    {
+      "section": "reviews",
+      "scope": null,
+      "samples": [
+        {
+          "rows": 2,
+          "bytes": 695
+        },
+        {
+          "rows": 2,
+          "bytes": 695
+        },
+        {
+          "rows": 2,
+          "bytes": 695
+        }
+      ]
+    },
+    {
+      "section": "merchandise",
+      "scope": null,
+      "samples": [
+        {
+          "rows": 1,
+          "bytes": 320
+        },
+        {
+          "rows": 1,
+          "bytes": 320
+        },
+        {
+          "rows": 1,
+          "bytes": 320
+        }
+      ]
+    },
+    {
+      "section": "restaurants",
+      "scope": "overseas",
+      "samples": [
+        {
+          "rows": 2,
+          "bytes": 852
+        },
+        {
+          "rows": 2,
+          "bytes": 852
+        },
+        {
+          "rows": 2,
+          "bytes": 852
+        }
+      ]
+    },
+    {
+      "section": "watchlist",
+      "scope": null,
+      "samples": [
+        {
+          "rows": 2,
+          "bytes": 960
+        },
+        {
+          "rows": 2,
+          "bytes": 960
+        },
+        {
+          "rows": 2,
+          "bytes": 960
+        }
+      ]
+    }
+  ]
+}
