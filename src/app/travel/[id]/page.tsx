@@ -1,3 +1,4 @@
+import { getStaticContentIds } from "@/data/contentNeighbors";
 import { isReferenceContent } from "@/lib/referenceContent";
 import { ReferenceContentPage } from "@/components/ReferenceContentPage";
 import { AuthorBadge } from "@/components/AuthorBadge";
@@ -20,7 +21,7 @@ import { AppNav } from "@/components/AppNav";
 import { ListBackLink } from "@/components/ListBackLink";
 import { DeleteReviewButton } from "@/components/travel/DeleteTravelButtom";
 import { ThumbnailImage } from "@/components/ThumbnailImage";
-import { getTravel, getTravels, sortTravelStops, travelToStop } from "@/data/travel";
+import { getTravel, getTravelGroup, sortTravelStops } from "@/data/travel";
 import { canManageContent } from "@/lib/contentPermissions";
 import { getSupabaseServerSession } from "@/lib/supabase/session";
 import { getAirportCode } from "@/lib/airports";
@@ -29,11 +30,7 @@ type TravelDetailPageProps = {
   params: Promise<{ id: string }>;
 };
 
-export async function generateStaticParams() {
-  const items = await getTravels();
-
-  return items.map((item) => ({ id: item.id }));
-}
+export async function generateStaticParams() { return getStaticContentIds("travel"); }
 
 export async function generateMetadata({ params }: TravelDetailPageProps) {
   const { id } = await params;
@@ -52,16 +49,11 @@ export default async function TravelDetailPage({ params }: TravelDetailPageProps
   const { user } = await getSupabaseServerSession();
   const canManageTravel = canManageContent(user, item.authorId);
   const deleteAction = deleteTravel.bind(null, item.id);
-  const legacyTravelItems = item.itinerary.length || !item.tripTitle
-    ? []
-    : (await getTravels()).filter(
-        (travel) =>
-          travel.tripTitle === item.tripTitle && travel.authorId === item.authorId,
-      );
+  const legacyTravelItems = item.itinerary.length || !item.tripTitle ? [] : await getTravelGroup(item.tripTitle,item.authorId ?? null,item.createdAt.slice(0,10));
   const stops = item.itinerary.length
     ? item.itinerary
     : legacyTravelItems.length
-      ? sortTravelStops(legacyTravelItems.map(travelToStop))
+      ? sortTravelStops(legacyTravelItems)
       : [{
           storeName: item.storeName,
           address: item.address,
@@ -142,7 +134,7 @@ export default async function TravelDetailPage({ params }: TravelDetailPageProps
             ) : null}
 
           <header className="mt-8 overflow-hidden rounded-lg border border-[#ddd6cc] bg-white shadow-sm">
-            <ThumbnailImage sizes="(max-width: 767px) calc(100vw - 34px), 768px" src={item.thumbnail} alt={item.thumbnailAlt} title={title} label="해외여행" loading="eager" fetchPriority="high" googlePlaceId={item.placeId} googlePlaceQuery={[item.storeName, item.address].filter(Boolean).join(" ")} />
+            <ThumbnailImage sizes="(max-width: 767px) calc(100vw - 34px), 768px" src={item.thumbnail} alt={item.thumbnailAlt} title={title} label="해외여행" loading="eager" fetchPriority="high" />
             <div className="p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="rounded-md bg-[#f7fee7] px-3 py-1 text-sm font-bold text-[#4d7c0f]">여행 장소 {stops.length}곳</span>

@@ -1,3 +1,4 @@
+import { getContentNeighbors, getStaticContentIds, type WatchNeighbor } from "@/data/contentNeighbors";
 import { AuthorBadge } from "@/components/AuthorBadge";
 import {
   ArrowLeft,
@@ -17,10 +18,8 @@ import { DeleteWatchlistButton } from "@/components/watchlist/DeleteWatchlistBut
 import { ThumbnailImage } from "@/components/ThumbnailImage";
 import {
   getWatchItem,
-  getWatchItems,
   watchStatusLabel,
   watchStatusTheme,
-  type WatchItem,
 } from "@/data/watchlist";
 import { typeLabel, typeTheme } from "@/data/reviews";
 import { canManageContent } from "@/lib/contentPermissions";
@@ -33,13 +32,7 @@ type WatchlistDetailPageProps = {
   }>;
 };
 
-export async function generateStaticParams() {
-  const items = await getWatchItems();
-
-  return items.map((item) => ({
-    id: item.id,
-  }));
-}
+export async function generateStaticParams() { return getStaticContentIds("watchlist_items"); }
 
 export async function generateMetadata({ params }: WatchlistDetailPageProps) {
   const { id } = await params;
@@ -63,12 +56,7 @@ export default async function WatchlistDetailPage({
   const deleteAction = deleteWatchlistItem.bind(null, item.id);
   const canManageItem = canManageContent(user, item.authorId);
   const embedUrl = getYouTubeEmbedUrl(item.youtubeUrl);
-  const orderedItems = await getWatchItems();
-  const currentIndex = orderedItems.findIndex((watchItem) => watchItem.id === item.id);
-  const previousItem =
-    currentIndex >= 0 ? orderedItems[currentIndex + 1] : undefined;
-  const nextItem =
-    currentIndex > 0 ? orderedItems[currentIndex - 1] : undefined;
+  const {previous:previousItem,next:nextItem}=await getContentNeighbors("watchlist",item.id);
 
   return (
     <main className="min-h-screen px-6 py-8 sm:px-10">
@@ -242,7 +230,7 @@ function WatchAdjacentCard({
   label,
   direction,
 }: {
-  item: WatchItem;
+  item: WatchNeighbor;
   label: string;
   direction: "previous" | "next";
 }) {

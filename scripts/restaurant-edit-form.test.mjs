@@ -29,7 +29,7 @@ const {OverseasRestaurantsReviewForm}=loadTsx("src/components/restaurants/overse
  "next/link":{__esModule:true,default:({href,children})=>createElement("a",{href},children)},
  "@/components/ThumbnailImage":{ThumbnailImage:({src,alt})=>createElement("img",{src,alt})},
  "@/lib/restaurantPhotos":{storedRestaurantPhoto},
- "@/components/PlaceSearch":{PlaceSearch:({includePhotos})=>createElement("div",{"data-photo-request":String(includePhotos)})},
+ "@/components/PlaceSearch":{PlaceSearch:()=>createElement("div",{"data-place-search":"true"})},
 });
 const fixture={id:"restaurant-edit",scope:"overseas",title:"Visit",storeName:"Cafe",authorId:"owner",address:"Address",latitude:35,longitude:139,placeId:"place",mapUrl:"https://www.google.com/maps/place",thumbnail:"",summary:"Summary",review:"Review",rating:4,visitedAt:"2026-07-08",updatedAt:"2026-12-11T00:00:00Z"};
 function pageFor(user,item=fixture){
@@ -50,7 +50,7 @@ test("overseas edit renders the actual photo upload for both its owner and an ad
   const page=await pageFor(user)({params:Promise.resolve({id:fixture.id})});
   const html=renderToStaticMarkup(page);
   assert.match(html,/<input[^>]*type="file"[^>]*name="thumbnail_file"|<input[^>]*name="thumbnail_file"[^>]*type="file"/);
-  assert.match(html,/data-photo-request="false"/);
+  assert.match(html,/data-place-search="true"/);
   assert.match(html,/name="visitedAt"[^>]*value="2026-07-08"/);
   assert.match(html,/data-active="overseas-restaurants-map"/);
   assert.equal(html.includes('data-domestic-form="true"'),false);

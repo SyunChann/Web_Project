@@ -1,3 +1,4 @@
+import { getContentNeighbors, getStaticContentIds, type RestaurantNeighbor } from "@/data/contentNeighbors";
 import { ImageCredit } from "@/components/ImageCredit";
 import { isReferenceContent } from "@/lib/referenceContent";
 import { ReferenceContentPage } from "@/components/ReferenceContentPage";
@@ -28,9 +29,6 @@ import {
   categoryLabel,
   categoryTheme,
   getRestaurantsReview,
-  getRestaurantsReviews,
-  sortRestaurantsReviews,
-  type RestaurantsReview,
 } from "@/data/restaurants";
 import { canManageContent } from "@/lib/contentPermissions";
 import { getSupabaseServerSession } from "@/lib/supabase/session";
@@ -58,14 +56,7 @@ function companionLabel(companion?: string) {
   }
 }
 
-export async function generateStaticParams() {
-  const [domesticItems, overseasItems] = await Promise.all([
-    getRestaurantsReviews("domestic"),
-    getRestaurantsReviews("overseas"),
-  ]);
-
-  return [...domesticItems, ...overseasItems].map((item) => ({ id: item.id }));
-}
+export async function generateStaticParams() { return getStaticContentIds("restaurant_reviews"); }
 
 export async function generateMetadata({ params }: RestaurantDetailPageProps) {
   const { id } = await params;
@@ -108,13 +99,7 @@ export default async function RestaurantsDetailPage({
     ? "hover:border-[#0284c7] hover:text-[#0284c7]"
     : "hover:border-[#e57632] hover:text-[#e57632]";
 
-  const orderedItems = sortRestaurantsReviews(
-    await getRestaurantsReviews(item.scope),
-    "created-desc",
-  );
-  const currentIndex = orderedItems.findIndex((review) => review.id === item.id);
-  const previousItem = currentIndex >= 0 ? orderedItems[currentIndex + 1] : undefined;
-  const nextItem = currentIndex > 0 ? orderedItems[currentIndex - 1] : undefined;
+  const {previous:previousItem,next:nextItem}=await getContentNeighbors("restaurants",item.id);
 
   const isParkingAvailable = String(item.hasParking) === "true";
   const isRevisitIntended = String(item.willRevisit) === "true";
@@ -334,11 +319,10 @@ function RestaurantAdjacentCard({
   label,
   direction,
 }: {
-  item: RestaurantsReview;
+  item: RestaurantNeighbor;
   label: string;
   direction: "previous" | "next";
 }) {
-  const theme = categoryTheme(item.category);
   const Icon = direction === "previous" ? ArrowLeft : ArrowRight;
   const title = item.scope === "overseas" ? item.storeName : item.title;
   const isOverseas = item.scope === "overseas";

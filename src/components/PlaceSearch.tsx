@@ -12,7 +12,6 @@ export type SelectedPlaceData = {
   longitude: number;
   placeId: string;
   mapUrl: string;
-  photoUrl?: string;
 };
 
 type PlaceSearchProps = {
@@ -25,7 +24,6 @@ type PlaceSearchProps = {
   includedRegionCodes?: string[];
   allowAllPlaceTypes?: boolean;
   tone?: "overseas" | "travel";
-  includePhotos?: boolean;
 };
 
 type AutocompleteSuggestionItem = {
@@ -65,7 +63,6 @@ export function PlaceSearch({
   includedRegionCodes,
   allowAllPlaceTypes = false,
   tone = "overseas",
-  includePhotos = true,
 }: PlaceSearchProps) {
   const inputId = useId();
   const latestRequestRef = useRef(0);
@@ -170,6 +167,7 @@ export function PlaceSearch({
       window.clearTimeout(timer);
     };
   }, [
+    allowAllPlaceTypes,
     includedRegionCodes,
     language,
     placesLibrary,
@@ -197,7 +195,6 @@ export function PlaceSearch({
           "googleMapsURI",
           "id",
           "location",
-          ...(includePhotos ? ["photos"] : []),
         ],
       });
 
@@ -217,10 +214,6 @@ export function PlaceSearch({
         mapUrl:
           place.googleMapsURI ||
           `https://www.google.com/maps/place/?q=place_id:${place.id}`,
-        photoUrl: includePhotos ? place.photos?.[0]?.getURI({
-          maxWidth: 960,
-          maxHeight: 540,
-        }) : undefined,
       };
 
       setQuery(extractedData.storeName);

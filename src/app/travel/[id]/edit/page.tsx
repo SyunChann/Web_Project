@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { updateTravel } from "@/app/actions/travel";
 import { AppNav } from "@/components/AppNav";
 import { TravelForm } from "@/components/travel/TravelForm";
-import { getTravel, getTravels, sortTravelStops, travelToStop } from "@/data/travel";
+import { getTravel, getTravelGroup, sortTravelStops } from "@/data/travel";
 import { canManageContent } from "@/lib/contentPermissions";
 import { getSupabaseServerSession } from "@/lib/supabase/session";
 
@@ -22,16 +22,9 @@ export default async function TravelEditPage({ params }: TravelEditPageProps) {
 
   if (!canManageContent(user, item.authorId)) redirect(`/travel/${item.id}`);
 
-  const legacyTravelItems = item.itinerary.length || !item.tripTitle
-    ? []
-    : (await getTravels()).filter(
-        (travel) =>
-          travel.tripTitle === item.tripTitle &&
-          travel.authorId === item.authorId &&
-          travel.createdAt.slice(0, 10) === item.createdAt.slice(0, 10),
-      );
+  const legacyTravelItems = item.itinerary.length || !item.tripTitle ? [] : await getTravelGroup(item.tripTitle,item.authorId ?? null,item.createdAt.slice(0,10));
   const editableTravel = legacyTravelItems.length
-    ? { ...item, itinerary: sortTravelStops(legacyTravelItems.map(travelToStop)) }
+    ? { ...item, itinerary: sortTravelStops(legacyTravelItems) }
     : item;
 
   return (

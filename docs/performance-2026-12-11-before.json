@@ -1,0 +1,344 @@
+{
+  "variant": "before",
+  "sourceCommit": "3ff94e7a14e5f1434e589e020c2b8c604eae127e",
+  "browserRun": 48739988716,
+  "queryRun": 48741135779,
+  "environment": {
+    "runner": "ubuntu-latest; before and after sequentially on one runner",
+    "node": "24.22.2",
+    "viewport": "390x844",
+    "browserCache": "disabled",
+    "serverCache": "generated fetch cache removed before starting each version",
+    "samples": "1 initial + 5 subsequent page loads"
+  },
+  "pages": [
+    {
+      "label": "home",
+      "path": "/",
+      "samples": [
+        {
+          "ttfb": 55.69999999999709,
+          "fcp": 192,
+          "load": 806.0999999999913,
+          "jsBytes": 166169,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 26
+        },
+        {
+          "ttfb": 24.60000000000582,
+          "fcp": 96,
+          "load": 91.60000000000582,
+          "jsBytes": 166169,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 25
+        },
+        {
+          "ttfb": 27.29999999998836,
+          "fcp": 92,
+          "load": 81.79999999998836,
+          "jsBytes": 166169,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 25
+        },
+        {
+          "ttfb": 18.30000000000291,
+          "fcp": 92,
+          "load": 76,
+          "jsBytes": 166169,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 25
+        },
+        {
+          "ttfb": 16.80000000000291,
+          "fcp": 80,
+          "load": 81.69999999999709,
+          "jsBytes": 166169,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 25
+        },
+        {
+          "ttfb": 16,
+          "fcp": 76,
+          "load": 80.30000000000291,
+          "jsBytes": 166169,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 25
+        }
+      ]
+    },
+    {
+      "label": "reviews-list",
+      "path": "/reviews",
+      "samples": [
+        {
+          "ttfb": 258,
+          "fcp": 380,
+          "load": 482,
+          "jsBytes": 166510,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 30
+        },
+        {
+          "ttfb": 17.69999999999709,
+          "fcp": 92,
+          "load": 94.39999999999418,
+          "jsBytes": 166510,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 31
+        },
+        {
+          "ttfb": 13.19999999999709,
+          "fcp": 104,
+          "load": 93,
+          "jsBytes": 166510,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 31
+        },
+        {
+          "ttfb": 16.60000000000582,
+          "fcp": 88,
+          "load": 76.80000000000291,
+          "jsBytes": 166510,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 31
+        },
+        {
+          "ttfb": 14.69999999999709,
+          "fcp": 88,
+          "load": 86.39999999999418,
+          "jsBytes": 166510,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 31
+        },
+        {
+          "ttfb": 12.69999999999709,
+          "fcp": 108,
+          "load": 97.60000000000582,
+          "jsBytes": 166510,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 31
+        }
+      ]
+    },
+    {
+      "label": "travel-list",
+      "path": "/travel/items",
+      "samples": [
+        {
+          "ttfb": 264.5,
+          "fcp": 352,
+          "load": 357.59999999999127,
+          "jsBytes": 166510,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 33
+        },
+        {
+          "ttfb": 13.19999999999709,
+          "fcp": 80,
+          "load": 79.39999999999418,
+          "jsBytes": 166510,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 33
+        },
+        {
+          "ttfb": 10.89999999999418,
+          "fcp": 76,
+          "load": 74.30000000000291,
+          "jsBytes": 166510,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 33
+        },
+        {
+          "ttfb": 14.39999999999418,
+          "fcp": 84,
+          "load": 86.89999999999418,
+          "jsBytes": 166510,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 33
+        },
+        {
+          "ttfb": 10.799999999988358,
+          "fcp": 84,
+          "load": 70.09999999999127,
+          "jsBytes": 166510,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 32
+        },
+        {
+          "ttfb": 11,
+          "fcp": 108,
+          "load": 88.29999999998836,
+          "jsBytes": 166510,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 33
+        }
+      ]
+    },
+    {
+      "label": "review-detail",
+      "path": "/reviews/love-generation",
+      "samples": [
+        {
+          "ttfb": 678.7000000000116,
+          "fcp": 744,
+          "load": 1569,
+          "jsBytes": 167082,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 28
+        },
+        {
+          "ttfb": 11.39999999999418,
+          "fcp": 96,
+          "load": 59.39999999999418,
+          "jsBytes": 167082,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 28
+        },
+        {
+          "ttfb": 17.29999999998836,
+          "fcp": 92,
+          "load": 255.39999999999418,
+          "jsBytes": 167082,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 29
+        },
+        {
+          "ttfb": 11.5,
+          "fcp": 76,
+          "load": 233.5,
+          "jsBytes": 167082,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 29
+        },
+        {
+          "ttfb": 16.5,
+          "fcp": 88,
+          "load": 245.89999999999418,
+          "jsBytes": 167082,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 29
+        },
+        {
+          "ttfb": 14.5,
+          "fcp": 84,
+          "load": 281,
+          "jsBytes": 167082,
+          "scriptRequests": 11,
+          "googleRequests": 0,
+          "requests": 29
+        }
+      ]
+    }
+  ],
+  "operationCounts": {
+    "author": {
+      "requests": 10,
+      "profileReads": 1,
+      "signCalls": 10,
+      "signCallsAfterIdle": 1
+    },
+    "homeRates": {
+      "requests": 10,
+      "fetchInvocations": 160,
+      "coldUpstreamRequests": 16,
+      "maxConcurrent": 16
+    }
+  },
+  "neighbors": [
+    {
+      "section": "reviews",
+      "scope": null,
+      "samples": [
+        {
+          "rows": 18,
+          "bytes": 22175
+        },
+        {
+          "rows": 18,
+          "bytes": 22175
+        },
+        {
+          "rows": 18,
+          "bytes": 22175
+        }
+      ]
+    },
+    {
+      "section": "merchandise",
+      "scope": null,
+      "samples": [
+        {
+          "rows": 9,
+          "bytes": 10264
+        },
+        {
+          "rows": 9,
+          "bytes": 10264
+        },
+        {
+          "rows": 9,
+          "bytes": 10264
+        }
+      ]
+    },
+    {
+      "section": "restaurants",
+      "scope": "overseas",
+      "samples": [
+        {
+          "rows": 8,
+          "bytes": 9278
+        },
+        {
+          "rows": 8,
+          "bytes": 9278
+        },
+        {
+          "rows": 8,
+          "bytes": 9278
+        }
+      ]
+    },
+    {
+      "section": "watchlist",
+      "scope": null,
+      "samples": [
+        {
+          "rows": 10,
+          "bytes": 10017
+        },
+        {
+          "rows": 10,
+          "bytes": 10017
+        },
+        {
+          "rows": 10,
+          "bytes": 10017
+        }
+      ]
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getExchangeRateSnapshot, type ExchangeRatePoint } from "@/data/exchangeRates";
 
 export async function ExchangeRateCard() {
-  const snapshot = await getExchangeRateSnapshot();
+  const snapshot = await getExchangeRateSnapshot(true);
   if (!snapshot) return <aside className="w-full shrink-0 sm:max-w-[19rem] sm:self-end" aria-label="환율 안내"><Link href="/exchange-rates" prefetch={false} className="block rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 focus-visible:outline-2 focus-visible:outline-teal-600"><p className="text-sm font-black">환율 안내 →</p><p className="mt-2 text-xs text-[var(--muted)]">현재 조회가 지연되고 있습니다. 상세 페이지에서 다시 확인해 주세요.</p></Link></aside>;
 
   return (

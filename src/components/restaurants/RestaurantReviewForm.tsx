@@ -171,7 +171,6 @@ export function RestaurantsReviewForm({
           longitude: restaurantsReview.longitude ?? 0,
           placeId: restaurantsReview.placeId ?? "",
           mapUrl: restaurantsReview.mapUrl ?? "",
-          photoUrl: restaurantsReview.thumbnail,
       }
       : null,
   )
@@ -242,9 +241,6 @@ export function RestaurantsReviewForm({
           <input type="hidden" name="longitude" value={placeData.longitude} />
           <input type="hidden" name="placeId" value={placeData.placeId} />
           <input type="hidden" name="mapUrl" value={placeData.mapUrl} />
-          {reviewScope === "overseas" && placeData.photoUrl ? (
-            <input type="hidden" name="thumbnail" value={placeData.photoUrl} />
-          ) : null}
         </>
       )}
 
@@ -403,7 +399,6 @@ export function RestaurantsReviewForm({
       </div>
       ) : null}
 
-      {reviewScope === "domestic" ? (
       <>
       <input type="hidden" name="thumbnail" value={restaurantsReview?.thumbnail ?? ""} />
 
@@ -451,7 +446,6 @@ export function RestaurantsReviewForm({
         </div>
       </label>
       </>
-      ) : null}
 
       <label className="grid gap-2 text-sm font-bold">
         <FieldLabel required>요약</FieldLabel>
