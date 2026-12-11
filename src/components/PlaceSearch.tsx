@@ -167,6 +167,7 @@ export function PlaceSearch({
       window.clearTimeout(timer);
     };
   }, [
+    allowAllPlaceTypes,
     includedRegionCodes,
     language,
     placesLibrary,

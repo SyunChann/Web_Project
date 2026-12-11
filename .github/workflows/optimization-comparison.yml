@@ -39,6 +39,8 @@ jobs:
         run: node --input-type=module -e 'const r=await fetch("https://supabase.com/changelog.md"); const t=await r.text(); console.log("Supabase changelog HTTP",r.status); console.log(t.split("\\n").filter(x=>/breaking-change/i.test(x)).slice(0,6).join("\\n"));'
       - run: npm ci
       - run: npm run build
+      - name: Start both revisions with an empty generated data cache
+        run: node -e 'require("node:fs").rmSync(".next/cache/fetch-cache",{recursive:true,force:true})'
       - run: node /tmp/measure-optimization.mjs
       - uses: actions/upload-artifact@v4
         with:

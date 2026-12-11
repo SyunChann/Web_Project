@@ -78,7 +78,7 @@ test("official keys stay server-side and the same cached request supplies all cu
   } });
   const snapshot = await data.getExchangeRateSnapshot();
   assert.equal(calls.length, 8); assert.equal(snapshot.rates.length, 4);
-  assert.ok(calls.every(({ url, options }) => url.searchParams.get("data") === "AP01" && [300,86400].includes(options.next.revalidate)));
+  assert.ok(calls.every(({ url, options }) => url.searchParams.get("data") === "AP01" && [3600,86400].includes(options.next.revalidate)));
   assert.ok(!JSON.stringify(snapshot).includes("private-test-key"));
 });
 test("ECB fallback is a single cached request explicitly scoped to ECB and both providers failing returns null", async () => {

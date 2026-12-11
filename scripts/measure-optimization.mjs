@@ -65,7 +65,7 @@ try {
   });
   for(const route of routes){
     const samples=[];
-    for(let trial=0;trial<3;trial++){
+    for(let trial=0;trial<6;trial++){
       requests.clear();const prior=navigations;
       await send("Page.navigate",{url:"http://127.0.0.1:4300"+route.path});
       await until(()=>navigations>prior,30000);

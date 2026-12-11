@@ -323,7 +323,6 @@ function RestaurantAdjacentCard({
   label: string;
   direction: "previous" | "next";
 }) {
-  const theme = categoryTheme(item.category);
   const Icon = direction === "previous" ? ArrowLeft : ArrowRight;
   const title = item.scope === "overseas" ? item.storeName : item.title;
   const isOverseas = item.scope === "overseas";

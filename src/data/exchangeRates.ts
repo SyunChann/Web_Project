@@ -48,7 +48,7 @@ async function fetchKoreaEximRates(date: string, authKey: string) {
     data: "AP01",
   });
   const response = await fetch(`${koreaEximEndpoint}?${searchParams}`, {
-    next: { revalidate: date === getRecentSeoulDates(1)[0] ? 300 : 60 * 60 * 24 },
+    next: { revalidate: date === getRecentSeoulDates(1)[0] ? 3600 : 60 * 60 * 24 },
     signal: AbortSignal.timeout(5_000),
   });
 
