@@ -67,6 +67,26 @@ try {
   await send("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Game filters overflow desktop");
   console.log(`Steam browser checks passed: initial=${firstCount}, appended=${finalCount}, search/reset and mobile/desktop layout verified.`);
+  const libraryImages=JSON.parse(readFileSync("src/data/libraryImages.json","utf8"));
+  const assetPaths=[...new Set(Object.values(libraryImages))];
+  for(const path of assetPaths){
+    const response=await fetch("http://127.0.0.1:4300"+path);
+    assert.equal(response.status,200,"Missing packaged library image: "+path);
+    assert.ok(response.headers.get("content-type")?.startsWith("image/"));
+  }
+  for(const path of [assetPaths[0],assetPaths.at(-1)]){
+    const response=await fetch("http://127.0.0.1:4300/_next/image?"+new URLSearchParams({url:path,w:"640",q:"75"}));
+    assert.equal(response.status,200,"Image optimization failed: "+path);
+  }
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/drinks"});
+  await until(()=>evaluate('document.querySelectorAll(\'img[src*="library-images"]\').length >= 8'),45000);
+  await evaluate('Array.from(document.querySelectorAll(\'img[src*="library-images"]\')).forEach(img=>img.loading="eager")');
+  await until(()=>evaluate('Array.from(document.querySelectorAll(\'img[src*="library-images"]\')).every(img=>img.complete&&img.naturalWidth>0)'),30000);
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Drink photos overflow desktop");
+  await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Drink photos overflow mobile");
+  console.log("Library image checks passed: "+assetPaths.length+" packaged assets, optimizer and all 8 drink card images.");
+
   console.log("Browser checks passed: LCK mobile summary, deferred match data, detailed analysis, weather city shell.");
 } catch(error) {console.error(serverLog.slice(-3000));throw error;}
 finally {socket?.close();server.kill("SIGTERM");chrome.kill("SIGTERM");await pause(500);rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});}

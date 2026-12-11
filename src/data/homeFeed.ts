@@ -1,3 +1,4 @@
+import { libraryImage } from "@/lib/libraryImages";
 import { isReferenceContent } from "@/lib/referenceContent";
 import "server-only";
 import { unstable_cache } from "next/cache";
@@ -23,6 +24,7 @@ const typeNames: Record<string, string> = { movie: "영화", anime: "애니메�
 
 export function homeThumbnail(value?: string | null): string | null {
   if (!value || value.length > 2048) return null;
+  if (/^\/library-images\/[a-z0-9-]+\.(?:jpe?g|png|webp|avif|gif)$/.test(value)) return value;
   if (value.startsWith("/thumbnails/") && !/[\\\u0000-\u001f]/.test(value)) return value;
   try {
     const url = new URL(value);
@@ -40,7 +42,7 @@ function rowEntry(source: Source, row: Row): HomeEntry {
   return {
     id: `${source}:${row.id}`, href: `${config.path}/${encodeURIComponent(row.id)}`, title: row.title || row.name || "제목 없는 기록",
     label: source === "restaurants" ? (row.scope === "overseas" ? "해외 맛집" : "국내 맛집") : config.label, group: config.group,
-    image: homeThumbnail(drinkImage || row.thumbnail), rating: !isReferenceContent(row) && Number.isFinite(rating) && !(source === "drinks" && row.kind === "curious") ? rating : null,
+    image: homeThumbnail(drinkImage || row.thumbnail || libraryImage(row.id)), rating: !isReferenceContent(row) && Number.isFinite(rating) && !(source === "drinks" && row.kind === "curious") ? rating : null,
     detail: source === "drinks" ? [drinkCategories[row.category as keyof typeof drinkCategories] || "기타", row.kind === "curious" ? "궁금한 술" : "마신 술 리뷰"].join(" · ") : typeNames[row.type || ""] || "",
     createdAt: row.created_at,
   };

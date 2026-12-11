@@ -227,6 +227,7 @@ export default async function MerchandiseReviewsPage({ searchParams }: Merchandi
                     alt={review.thumbnailAlt}
                     title={review.title}
                     label={categoryLabel(review.category)}
+                    className={isReferenceContent(review) ? "aspect-video h-auto w-full bg-white object-contain p-3" : undefined}
                     loading={isAboveFoldImage ? "eager" : "lazy"}
                     fetchPriority={isFirstImage ? "high" : "auto"}
                   />

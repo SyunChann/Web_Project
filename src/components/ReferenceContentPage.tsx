@@ -1,3 +1,4 @@
+import { ImageCredit } from "@/components/ImageCredit";
 import Link from "next/link";
 import { ThumbnailImage } from "@/components/ThumbnailImage";
 export function ReferenceContentPage({ title, summary, body, thumbnail, backHref, backLabel, updatedAt, address, mapUrl }: {
@@ -7,7 +8,8 @@ export function ReferenceContentPage({ title, summary, body, thumbnail, backHref
  return <main className="min-h-screen"><article className="mx-auto max-w-3xl">
  <Link href={backHref} className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent)]">← {backLabel}</Link>
  <header className="mt-5"><p className="text-xs font-bold text-[var(--muted)]">콘텐츠 라이브러리 · 공식 정보</p><h1 className="mt-3 text-3xl font-bold leading-relaxed">{title}</h1><p className="mt-3 text-sm text-[var(--muted)]">자료 정리 {date} · 취향보관소</p><p className="mt-5 whitespace-pre-wrap leading-8">{summary}</p></header>
- {thumbnail ? <div className="mt-6 overflow-hidden rounded-lg border border-[var(--line)]"><ThumbnailImage src={thumbnail} alt={title} title={title} label="콘텐츠 라이브러리" sizes="(max-width: 767px) calc(100vw - 34px), 768px" className="max-h-96 w-full object-contain" loading="eager" /></div> : null}
+ {thumbnail ? <div className="mt-6 overflow-hidden rounded-lg border border-[var(--line)] bg-white"><ThumbnailImage src={thumbnail} alt={title} title={title} label="콘텐츠 라이브러리" sizes="(max-width: 767px) calc(100vw - 34px), 768px" className="max-h-96 w-full object-contain" loading="eager" /></div> : null}
+ <ImageCredit src={thumbnail} />
  {address ? <p className="mt-5 text-sm leading-7 text-[var(--muted)]">{address}</p> : null}
  {mapUrl ? <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent)]">지도에서 위치 보기 ↗</a> : null}
  <section className="mt-7 space-y-5 border-t border-[var(--line)] pt-6">{body.split(/\n\n+/).map((paragraph,index)=><p key={index} className="whitespace-pre-wrap break-words text-sm leading-8">{paragraph.split(/(https?:\/\/[^\s]+)/g).map((part,i)=>/^https?:\/\//.test(part)?<a key={i} href={part} target="_blank" rel="noopener noreferrer" className="break-all text-[var(--accent)] underline underline-offset-4">{part}</a>:part)}</p>)}</section>

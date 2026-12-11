@@ -15,7 +15,6 @@ for(const item of items){
  if(bytes.length>8*1024*1024)throw Error("Image too large: "+item.id);
  const meta=await sharp(bytes).metadata();
  if(!["jpeg","png","webp","avif","gif"].includes(meta.format)||!meta.width||!meta.height||Math.max(meta.width,meta.height)<450)throw Error("Unsupported or undersized image: "+item.id);
- if(item.id==="demo-20261211-bag"){const preview=await sharp(bytes).resize(400,400,{fit:"contain",background:"white"}).flatten({background:"white"}).jpeg({quality:80}).toBuffer();console.log("BAG_PREVIEW "+preview.toString("base64"));}
  const ext=meta.format==="jpeg"?"jpg":meta.format;
  const basename=item.id+"."+ext;
  if(!/^[a-z0-9-]+\.(jpg|png|webp|avif|gif)$/.test(basename))throw Error("Invalid destination");
