@@ -1,3 +1,4 @@
+import { isReferenceContent } from "@/lib/referenceContent";
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
@@ -38,7 +39,7 @@ function rowEntry(source: Source, row: Row): HomeEntry {
   return {
     id: `${source}:${row.id}`, href: `${config.path}/${encodeURIComponent(row.id)}`, title: row.title || row.name || "제목 없는 기록",
     label: source === "restaurants" ? (row.scope === "overseas" ? "해외 맛집" : "국내 맛집") : config.label, group: config.group,
-    image: homeThumbnail(drinkImage || row.thumbnail), rating: Number.isFinite(rating) && !(source === "drinks" && row.kind === "curious") ? rating : null,
+    image: homeThumbnail(drinkImage || row.thumbnail), rating: !isReferenceContent(row) && Number.isFinite(rating) && !(source === "drinks" && row.kind === "curious") ? rating : null,
     detail: source === "drinks" ? [drinkCategories[row.category as keyof typeof drinkCategories] || "기타", row.kind === "curious" ? "궁금한 술" : "마신 술 리뷰"].join(" · ") : typeNames[row.type || ""] || "",
     createdAt: row.created_at,
   };

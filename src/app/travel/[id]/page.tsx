@@ -1,3 +1,5 @@
+import { isReferenceContent } from "@/lib/referenceContent";
+import { ReferenceContentPage } from "@/components/ReferenceContentPage";
 import { AuthorBadge } from "@/components/AuthorBadge";
 import {
   ArrowLeft,
@@ -45,6 +47,7 @@ export default async function TravelDetailPage({ params }: TravelDetailPageProps
   const item = await getTravel(id);
 
   if (!item) notFound();
+  if (isReferenceContent(item)) return <ReferenceContentPage title={item.title} summary={item.summary} body={item.review} thumbnail={item.thumbnail} backHref="/travel/items" backLabel="여행 목록" updatedAt={item.updatedAt} address={item.address} mapUrl={item.mapUrl} />;
 
   const { user } = await getSupabaseServerSession();
   const canManageTravel = canManageContent(user, item.authorId);
@@ -143,7 +146,7 @@ export default async function TravelDetailPage({ params }: TravelDetailPageProps
             <div className="p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="rounded-md bg-[#f7fee7] px-3 py-1 text-sm font-bold text-[#4d7c0f]">여행 장소 {stops.length}곳</span>
-                <span className="inline-flex items-center gap-1 text-sm font-black text-[#17202a]"><Star size={16} fill="#f2b84b" color="#f2b84b" />{item.rating}</span>
+                <span className="inline-flex items-center gap-1 text-sm font-black text-[#17202a]"><Star size={16} fill="#f2b84b" color="#f2b84b" />{isReferenceContent(item) ? "정보" : item.rating}</span>
               </div>
               <h1 className="mt-5 text-3xl font-black leading-tight text-[#17202a] sm:text-4xl">{title}</h1>
               <p className="mt-4 whitespace-pre-wrap text-base leading-8 text-[#52616b]">{item.summary}</p>

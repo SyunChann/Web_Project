@@ -1,3 +1,4 @@
+import { contentRating, isReferenceContent } from "@/lib/referenceContent";
 import { AuthorBadge } from "@/components/AuthorBadge";
 import { MobileFilterDetails } from "@/components/MobileFilterDetails";
 import { Search, Star, X } from "lucide-react";
@@ -233,8 +234,8 @@ export default async function TravelsPage({
                         {isOverseas ? `여행 장소 ${placeCount}곳` : categoryLabel(review.category)}
                       </span>
                       <span className="flex items-center gap-1 text-sm font-bold">
-                        <Star size={15} fill="#f2b84b" color="#f2b84b" />
-                        {review.rating}
+                        {!isReferenceContent(review) && <Star size={15} fill="#f2b84b" color="#f2b84b" />}
+                        {contentRating(review)}
                       </span>
                     </div>
                     <h2 className="mt-5 text-xl font-bold">{title}</h2>

@@ -1,3 +1,5 @@
+import { isReferenceContent } from "@/lib/referenceContent";
+import { ReferenceContentPage } from "@/components/ReferenceContentPage";
 import { AuthorBadge } from "@/components/AuthorBadge";
 import {
   ArrowLeft,
@@ -81,6 +83,7 @@ export default async function RestaurantsDetailPage({
   if (!item) {
     notFound();
   }
+  if (isReferenceContent(item)) return <ReferenceContentPage title={item.title} summary={item.summary} body={item.review} thumbnail={item.thumbnail} backHref="/restaurants/items" backLabel="맛집 목록" updatedAt={item.updatedAt} address={item.address} mapUrl={item.mapUrl} />;
 
   const { user } = await getSupabaseServerSession();
 
@@ -168,7 +171,7 @@ export default async function RestaurantsDetailPage({
                 </span>
                 <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-black text-[#17202a] ${softBorder} ${softBg}`}>
                   <Star size={16} fill="#f2b84b" color="#f2b84b" />
-                  {item.rating}
+                  {isReferenceContent(item) ? "정보" : item.rating}
                   <span className="font-normal text-[#8c9ba5]">/ 5.0</span>
                 </span>
               </div>
@@ -375,7 +378,7 @@ function RestaurantAdjacentCard({
           <span>{formatFullDate(item.createdAt)}</span>
           <span className="flex items-center gap-1">
             <Star size={13} fill="#f2b84b" color="#f2b84b" />
-            {item.rating}
+            {isReferenceContent(item) ? "정보" : item.rating}
           </span>
         </div>
       </div>

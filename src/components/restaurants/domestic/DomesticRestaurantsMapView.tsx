@@ -1,4 +1,5 @@
 "use client";
+import { contentRating, isReferenceContent } from "@/lib/referenceContent";
 
 import { ExternalLink, List, MapPin, Star } from "lucide-react";
 import Link from "next/link";
@@ -191,8 +192,8 @@ export function DomesticRestaurantsMapView({ items }: DomesticRestaurantsMapView
                     </h3>
                   </div>
                   <span className="inline-flex items-center gap-1 text-sm font-black text-[#17202a]">
-                    <Star size={14} fill="#f2b84b" color="#f2b84b" />
-                    {item.rating}
+                    {!isReferenceContent(item) && <Star size={14} fill="#f2b84b" color="#f2b84b" />}
+                    {contentRating(item)}
                   </span>
                 </div>
                 {item.address ? (
@@ -231,8 +232,8 @@ export function DomesticRestaurantsMapView({ items }: DomesticRestaurantsMapView
                 </p>
               </div>
               <span className="inline-flex items-center gap-1 rounded-full border border-[#fdddba] bg-[#fffbf0] px-3 py-1 text-sm font-black text-[#17202a]">
-                <Star size={15} fill="#f2b84b" color="#f2b84b" />
-                {selectedItem.rating}
+                {!isReferenceContent(selectedItem) && <Star size={15} fill="#f2b84b" color="#f2b84b" />}
+                {contentRating(selectedItem)}
               </span>
             </div>
 
