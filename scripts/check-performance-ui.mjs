@@ -53,7 +53,10 @@ try {
   await until(()=>evaluate('document.querySelectorAll("#game-deal-results > li").length > 24'),45000);
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Game filters overflow mobile");
   const firstCount=await evaluate('document.querySelectorAll("#game-deal-results > li").length');
-  await evaluate(`const search=document.querySelector('input[type="search"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(search,"no-game-matches-this-zzzz");search.dispatchEvent(new Event("input",{bubbles:true}));search.dispatchEvent(new Event("change",{bubbles:true}));`);
+  await until(()=>evaluate('Object.keys(document.querySelector(\'input[type="search"]\')).some(key=>key.startsWith("__reactProps"))'));
+  await evaluate('document.querySelector(\'input[type="search"]\').focus()');
+  await send("Input.insertText",{text:"no-game-matches-this-zzzz"});
+  /* Browser input is sent after React has attached its event handlers. */
   await until(()=>evaluate('document.querySelectorAll("#game-deal-results > li").length === 0'));
   await evaluate('Array.from(document.querySelectorAll("button")).find(b=>b.textContent.includes("조건 초기화")).click()');
   await until(()=>evaluate('document.querySelectorAll("#game-deal-results > li").length > 24'));

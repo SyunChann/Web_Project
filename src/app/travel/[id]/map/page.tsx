@@ -1,6 +1,7 @@
+import { isReferenceContent } from "@/lib/referenceContent";
 import { ArrowLeft, MapPinned } from "lucide-react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { AppNav } from "@/components/AppNav";
 import { TravelMapView, type TravelRouteStop } from "@/components/travel/TravelMapView";
 import { getTravel, getTravels, sortTravelStops, travelToStop } from "@/data/travel";
@@ -12,6 +13,7 @@ export default async function TravelRouteMapPage({ params }: TravelRouteMapPageP
   const item = await getTravel(id);
 
   if (!item) notFound();
+  if (isReferenceContent(item)) redirect(`/travel/${item.id}`);
 
   const legacyItems = item.itinerary.length || !item.tripTitle
     ? []

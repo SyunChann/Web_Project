@@ -1,6 +1,6 @@
 /// <reference types="google.maps" />
 "use client";
-
+import { contentRating, isReferenceContent } from "@/lib/referenceContent";
 import { ExternalLink, List, MapPin, Star } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -193,8 +193,8 @@ export function OverseasRestaurantsMapView({ items }: OverseasRestaurantsMapView
                     </h3>
                   </div>
                   <span className="inline-flex items-center gap-1 text-sm font-black text-[#17202a]">
-                    <Star size={14} fill="#f2b84b" color="#f2b84b" />
-                    {item.rating}
+                    {!isReferenceContent(item) && <Star size={14} fill="#f2b84b" color="#f2b84b" />}
+                    {contentRating(item)}
                   </span>
                 </div>
                 {item.address ? (
@@ -233,8 +233,8 @@ export function OverseasRestaurantsMapView({ items }: OverseasRestaurantsMapView
                 </p>
               </div>
               <span className="inline-flex items-center gap-1 rounded-full border border-[#bae6fd] bg-[#f0f9ff] px-3 py-1 text-sm font-black text-[#17202a]">
-                <Star size={15} fill="#f2b84b" color="#f2b84b" />
-                {selectedItem.rating}
+                {!isReferenceContent(selectedItem) && <Star size={15} fill="#f2b84b" color="#f2b84b" />}
+                {contentRating(selectedItem)}
               </span>
             </div>
 

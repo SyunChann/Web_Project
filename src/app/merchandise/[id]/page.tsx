@@ -1,3 +1,5 @@
+import { isReferenceContent } from "@/lib/referenceContent";
+import { ReferenceContentPage } from "@/components/ReferenceContentPage";
 import { AuthorBadge } from "@/components/AuthorBadge";
 import { ArrowLeft, ArrowRight, Calendar, Pencil, Star } from "lucide-react";
 import Link from "next/link";
@@ -49,6 +51,7 @@ export default async function MerchandiseReviewDetailPage({
   if (!review) {
     notFound();
   }
+  if (isReferenceContent(review)) return <ReferenceContentPage title={review.title} summary={review.summary} body={review.review} thumbnail={review.thumbnail} backHref="/merchandise" backLabel="상품 리뷰" updatedAt={review.updatedAt} />;
 
   const { user } = await getSupabaseServerSession();
   const theme = categoryTheme(review.category);
@@ -128,7 +131,7 @@ export default async function MerchandiseReviewDetailPage({
               <span className="flex items-center gap-2">
                 <Star size={17} fill="#f2b84b" color="#f2b84b" />
                 <span className="text-[#6d470c]">별점</span>
-                {review.rating} / 5
+                {isReferenceContent(review) ? "정보" : review.rating} / 5
               </span>
               <span className="flex items-center gap-2">
                 <Calendar size={17} />
@@ -246,7 +249,7 @@ function ReviewAdjacentCard({
           <span>{formatDate(review.createdAt)}</span>
           <span className="flex items-center gap-1">
             <Star size={13} fill="#f2b84b" color="#f2b84b" />
-            {review.rating}
+            {isReferenceContent(review) ? "정보" : review.rating}
           </span>
         </div>
       </div>

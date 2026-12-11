@@ -1,0 +1,19 @@
+name: Reference Source Check
+on:
+  pull_request:
+    branches: [main]
+    paths: ["scripts/check-reference-sources.mjs", ".github/workflows/reference-source-check.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.2
+      - name: Read source pages and report provenance
+        run: node scripts/check-reference-sources.mjs
