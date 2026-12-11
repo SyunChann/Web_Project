@@ -2,7 +2,7 @@ import { ArrowRight, MapPinned, Plus } from "lucide-react";
 import Link from "next/link";
 import { AppNav } from "@/components/AppNav";
 import { OverseasRestaurantsMapView } from "@/components/restaurants/overseas/OverseasRestaurantsMapView";
-import { getRestaurantsReviews } from "@/data/restaurants";
+import { getRestaurantMapItems } from "@/data/restaurants";
 
 export const metadata = {
   title: "해외 맛집리뷰 지도 | 취향보관소",
@@ -10,24 +10,11 @@ export const metadata = {
 };
 
 export default async function RestaurantsMapPage() {
-  const restaurants = await getRestaurantsReviews("overseas");
-  const mappableItems = restaurants
-    .filter(
-      (item) =>
-        typeof item.latitude === "number" && typeof item.longitude === "number",
-    )
-    .map((item) => ({
-      id: item.id,
-      title: item.title,
-      storeName: item.storeName,
-      categoryLabel: "해외 맛집",
-      rating: item.rating,
-      address: item.address,
-      latitude: item.latitude as number,
-      longitude: item.longitude as number,
-      summary: item.summary,
-      mapUrl: item.mapUrl,
-    }));
+  const restaurants = await getRestaurantMapItems("overseas");
+  const mappableItems = restaurants.map((item) => ({
+    ...item,
+    categoryLabel: "해외 맛집",
+  }));
 
   return (
     <main className="min-h-screen px-6 py-8 sm:px-10">

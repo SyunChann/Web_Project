@@ -90,6 +90,8 @@ export function PlaceSearch({
         setIsLoaded(true);
       })
       .catch((error: unknown) => {
+        if (!isMounted) return;
+
         console.error("Google Maps 장소 검색을 불러오지 못했습니다:", error);
         setErrorMessage(
           "Google Maps 장소 검색을 불러오지 못했습니다. API 키 설정을 확인해 주세요.",
@@ -103,8 +105,9 @@ export function PlaceSearch({
 
   useEffect(() => {
     const trimmedQuery = query.trim();
+    const requestId = ++latestRequestRef.current;
 
-    if (!placesLibrary || trimmedQuery.length < 2) {
+    if (!placesLibrary || selectedName !== null || trimmedQuery.length < 2) {
       return;
     }
 
@@ -116,10 +119,8 @@ export function PlaceSearch({
       return;
     }
 
-    const requestId = latestRequestRef.current + 1;
-    latestRequestRef.current = requestId;
-
     const timer = window.setTimeout(() => {
+      if (latestRequestRef.current !== requestId) return;
       setIsSearching(true);
 
       const request: AutocompleteSuggestionRequest = {
@@ -135,8 +136,8 @@ export function PlaceSearch({
         request.region = region;
       }
 
-      if (includedRegionCodes?.length) {
-        request.includedRegionCodes = includedRegionCodes;
+      if (regionCodesKey) {
+        request.includedRegionCodes = regionCodesKey.split(",");
       }
 
       autocompleteSuggestion
@@ -165,15 +166,16 @@ export function PlaceSearch({
 
     return () => {
       window.clearTimeout(timer);
+      latestRequestRef.current += 1;
     };
   }, [
     allowAllPlaceTypes,
-    includedRegionCodes,
     language,
     placesLibrary,
     query,
     region,
     regionCodesKey,
+    selectedName,
   ]);
 
   const handleSelectSuggestion = async (
@@ -182,6 +184,10 @@ export function PlaceSearch({
     const placePrediction = suggestion.placePrediction;
 
     if (!placePrediction) return;
+
+    const requestId = ++latestRequestRef.current;
+    setSuggestions([]);
+    setErrorMessage("");
 
     try {
       setIsSearching(true);
@@ -197,6 +203,8 @@ export function PlaceSearch({
           "location",
         ],
       });
+
+      if (latestRequestRef.current !== requestId) return;
 
       if (!place.location || !place.id) {
         setErrorMessage(
@@ -222,12 +230,15 @@ export function PlaceSearch({
       setSelectedName(extractedData.storeName);
       onSelectPlace(extractedData);
     } catch (error) {
+      if (latestRequestRef.current !== requestId) return;
       console.error("Google Maps 장소 정보를 불러오지 못했습니다:", error);
       setErrorMessage(
         "장소 정보를 불러오지 못했습니다. 다른 검색 결과를 선택해 주세요.",
       );
     } finally {
-      setIsSearching(false);
+      if (latestRequestRef.current === requestId) {
+        setIsSearching(false);
+      }
     }
   };
 
@@ -260,13 +271,12 @@ export function PlaceSearch({
           onChange={(event) => {
             const nextQuery = event.target.value;
 
+            latestRequestRef.current += 1;
             setQuery(nextQuery);
             setSelectedName(null);
-
-            if (nextQuery.trim().length < 2) {
-              setSuggestions([]);
-              setIsSearching(false);
-            }
+            setSuggestions([]);
+            setErrorMessage("");
+            setIsSearching(false);
           }}
           placeholder={
             isLoaded ? placeholder : "Google Maps 장소 검색을 불러오는 중..."

@@ -105,6 +105,71 @@ function mapRestaurantsReviewRow(row: RestaurantsReviewRow): RestaurantsReview {
 
 export type RestaurantsReviewScope = RestaurantsReview["scope"];
 
+
+export type RestaurantMapItem = Pick<
+  RestaurantsReview,
+  "id" | "title" | "storeName" | "rating" | "address" | "summary" | "mapUrl"
+> & { latitude: number; longitude: number };
+
+type RestaurantMapRow = Pick<
+  RestaurantsReviewRow,
+  "id" | "title" | "store_name" | "rating" | "address" | "summary" | "map_url" | "latitude" | "longitude"
+>;
+
+const restaurantMapSelect =
+  "id,title,store_name,rating,address,summary,map_url,latitude,longitude";
+
+async function getRestaurantMapItemsFromSupabase(
+  scope: RestaurantsReviewScope = "domestic",
+): Promise<RestaurantMapItem[]> {
+  const supabase = createSupabasePublicClient();
+  if (!supabase) return [];
+
+  const query = supabase
+    .from("restaurant_reviews")
+    .select(restaurantMapSelect)
+    .not("latitude", "is", null)
+    .not("longitude", "is", null);
+  const scopedQuery = scope === "domestic"
+    ? query.or("scope.eq.domestic,scope.is.null")
+    : query.eq("scope", scope);
+  let { data, error } = await scopedQuery.order("created_at", { ascending: false });
+
+  // Older installations without a scope column contain domestic records only.
+  if (error?.code === "42703" && scope === "domestic") {
+    const legacy = await supabase
+      .from("restaurant_reviews")
+      .select(restaurantMapSelect)
+      .not("latitude", "is", null)
+      .not("longitude", "is", null)
+      .order("created_at", { ascending: false });
+    data = legacy.data;
+    error = legacy.error;
+  }
+  if (error || !data) return [];
+
+  return (data as RestaurantMapRow[])
+    .filter((row): row is RestaurantMapRow & { latitude: number; longitude: number } =>
+      typeof row.latitude === "number" && typeof row.longitude === "number")
+    .map((row) => ({
+      id: row.id,
+      title: row.title,
+      storeName: row.store_name,
+      rating: Number(row.rating),
+      address: row.address ?? undefined,
+      summary: row.summary,
+      mapUrl: row.map_url ?? undefined,
+      latitude: row.latitude,
+      longitude: row.longitude,
+    }));
+}
+
+export const getRestaurantMapItems = unstable_cache(
+  getRestaurantMapItemsFromSupabase,
+  ["restaurant-map-items-v1"],
+  { tags: ["restaurants"], revalidate: 60 },
+);
+
 async function getRestaurantsReviewsFromSupabase(
   scope: RestaurantsReviewScope = "domestic",
 ) {
