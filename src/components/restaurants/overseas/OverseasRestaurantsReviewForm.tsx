@@ -162,6 +162,7 @@ export function OverseasRestaurantsReviewForm({
   return (
     <DraftForm draftKey={`content:v1:${draftOwnerId}:restaurants-overseas:${restaurantsReview?.id ?? "new"}`} revision={restaurantsReview?.updatedAt} action={submitCompressedForm} extra={{ placeData }} onRestoreExtra={(saved) => { setPlaceData(saved.placeData); }} className="grid gap-5">
       <input type="hidden" name="scope" value={reviewScope} />
+      <input type="hidden" name="visitedAt" value={restaurantsReview?.visitedAt ?? ""} />
 
       {showSlugField ? (
         <label className="grid gap-2 text-sm font-bold">
