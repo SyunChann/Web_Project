@@ -12,14 +12,17 @@ const query=`[out:json][timeout:35];(
  node["railway"="station"](${box});
 );out geom;`;
 export async function extract(){
- for(const server of ["overpass-api.de","overpass.kumi.systems","overpass.private.coffee"]){
+ for(const server of ["overpass.kumi.systems","overpass.private.coffee","overpass-api.de"]){
   try{
-   const response=await fetch("https://"+server+"/api/interpreter?data="+encodeURIComponent(query),{
+   const response=await fetch("https://"+server+"/api/interpreter",{
+    method:"POST",body:new URLSearchParams({data:query}),
     headers:{"User-Agent":"SyunArchive-FukuokaMiniature/1.0 (github.com/SyunChann/Web_Project)"},
     signal:AbortSignal.timeout(48000)
    });
    if(!response.ok)throw Error(String(response.status));
-   const {elements}=await response.json();
+   const raw=await response.text();
+   if(!raw.trim().startsWith("{"))throw Error(raw.slice(0,500));
+   const {elements}=JSON.parse(raw);
    const toPoint=p=>[Math.round((p.lon-130.408)*92800),Math.round((33.59-p.lat)*110920)];
    const map={runway:[],terminal:[],river:[],road:[],shops:[],stations:[]};
    for(const el of elements){
