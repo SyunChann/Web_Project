@@ -1,6 +1,21 @@
 // Coordinates and signal phases shared by the model and the moving vehicles.
 // X increases eastward, Z southward. Cars keep left.
 window.fukuokaTraffic={
+ // Use a single local frame for the pier, its gangway and the final approach.
+ landing(naka){
+  const z=175,x=naka(z)+39.6,slope=(naka(z+1)-naka(z-1))/2;
+  const yaw=Math.atan(slope),c=Math.cos(yaw),s=Math.sin(yaw);
+  const half=3.3,beam=3.2,clearance=1.14;
+  const point=(u,v)=>[x+c*u+s*v,z-s*u+c*v];
+  const bank=(49.5-39.6)*c;
+  const berth=x-(half+beam+clearance)/c;
+  function course(at){
+   const d=at-z,t=Math.min(1,Math.max(0,(Math.abs(d)-31)/69));
+   const weight=t*t*(3-2*t);
+   return (berth+d*slope)*(1-weight)+naka(at)*weight;
+  }
+  return {x,z,yaw,point,half,beam,bank,course,top:3.78};
+ },
  stationX:697,platformX:739,laneX:754,halfWidth:5,exitLine:718,
  bays:[{z:292,inlet:261,outlet:327,bus:true},{z:466,inlet:431,outlet:501,bus:false}],
  rails:{first:913,spacing:16,count:7,platformOffset:8,local:2,express:4,center:408,top:12.4},

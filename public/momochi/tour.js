@@ -153,6 +153,8 @@ function revetment(center,w,side,end){
  mesh.receiveShadow=true;scene.add(mesh);
 }
 function riverfront(){
+ const landing=network.landing(naka);
+ const gateZ=landing.point(landing.bank,0)[1];
  for(const [center,w] of [[naka,51],[hakata,19]]){
   for(const side of [-1,1])revetment(center,w,side,center===naka?830:466);
   ribbon(center,-830,830,-w,w,2.51,'#398495');
@@ -167,11 +169,14 @@ function riverfront(){
  }
  for(let z=-47;z<206;z+=3){
   const x=naka(z)+49.5,dx=naka(z+3)-naka(z);
+  if(z>=gateZ-2.2&&z<=gateZ+2.2)continue;
   part(x,2.77,z,.19,1.35,.19,'#394c4e');
+  if(z+3>gateZ-2.2&&z<gateZ+2.2)continue;
   for(const y of [3.25,4.04])part(x+dx/2,y,z+1.5,.15,.12,Math.hypot(dx,3)+.05,'#405458',Math.atan2(dx,3));
  }
  for(let z=-29;z<208;z+=15){
   const x=naka(z);
+  if(Math.abs(z-gateZ)<4)continue;
   streetLamp(x+50.6,z,2.78);
   glow(x+49.65,4.16,z,.47,.32,.47,'#ffdb95');
   tree(x+76,z,7,2.62);
@@ -366,7 +371,6 @@ function gable(){
  const roof=geo.toNonIndexed();roof.computeVertexNormals();return roof;
 }
 shapes.gable=gable();
-shapes.paver=new T.CylinderGeometry(.5,.5,1,10);
 // A hipped copper roof with upturned corners. Each row also defines the tile seams.
 function shrineRoof(x,y,z,w,d,h){
  const coords=[],indices=[],ribs=[];
@@ -482,13 +486,16 @@ function kushida(){
   part(x,2.32,z,.43,2.62,.55,cedar);part(x,4.45,z,.58,.45,5.5,lacquer);
  }
  const walks=[
-  trail([[177,-81],[177,-126],[177,-161]],2.76,10,9,'#c0b9a8'),
+  trail([[177,-83],[177,-126],[177,-152]],2.76,10,9,'#c0b9a8'),
   trail([[177,-126],[121,-126],[104,-117],[97,-136],[97,-184],[118,-202],[134,-202],[139,-238],[175,-257],[222,-251],[258,-216],[264,-167],[262,-126],[177,-126]],2.7,4.6,21),
-  trail([[119,-126],[119,-142]],2.73,6,2),
-  trail([[239,-126],[239,-142]],2.73,6,2),
+  trail([[119,-126],[119,-140]],2.73,6,2),
+  trail([[239,-126],[239,-140]],2.73,6,2),
   trail([[97,-184],[133,-184],[143,-163],[143,-126]],2.71,4,6),
-  trail([[177,-146],[213,-146],[213,-184],[252,-184],[264,-167]],2.72,4,7)
+  trail([[182,-145],[213,-145],[213,-184],[252,-184],[264,-167]],2.72,4,7)
  ];
+ // Keep the centre clear for the first-person approach. Visitors on the
+ // outer paths maintain spacing instead of overtaking at path bends.
+ for(const path of walks)path.shrine=true;
  const beds=halls.map(([x,z,w,d])=>[x-w/2-1,z-d/2-1,x+w/2+1,z+d/2+7]);
  beds.push([155,-163,199,-90],[95,-182,258,-117],[205,-117,223,-98]);
  plantBeds([83,-285,284,-92],920,beds,walks,2.32);
@@ -919,15 +926,11 @@ function trail(points,y,width,count,tint='#d7be9a',bike=false){
  for(let i=1;i<points.length;i++){
   const [x,z]=points[i-1],[u,v]=points[i],dx=u-x,dz=v-z;
   const size=Math.hypot(dx,dz),angle=Math.atan2(dx,dz);
-  if(width){
-   rect((x+u)/2,(z+v)/2,width,size+.32,tint,y-.17,.17,angle);
-   if(i>1)part(x,y-.16,z,width,.16,width,tint,0,'paver');
-  }
   spans.push({x,z,dx,dz,size,angle,start:length});length+=size;
  }
  const loop=Math.hypot(points[0][0]-points.at(-1)[0],points[0][1]-points.at(-1)[1])<.1;
  if(!bike)count=Math.min(count,Math.max(1,Math.floor(length/8)));
- const route={spans,length,y,count,bike,loop,width};
+ const route={spans,length,y,count,bike,loop,width,tint};
  paths.push(route);
  return route;
 }
@@ -1026,8 +1029,12 @@ const walkers=[];
 for(const path of paths)for(let i=0;i<path.count;i++){
  const offset=(i+.2+.6*rand())*path.length/path.count;
  const speed=(i%2?-1:1)*(path.bike?4.8:1+rand()*.67);
- walkers.push({path,offset,speed});
+ walkers.push(path.shrine?{
+  path,offset:(i+.5)*path.length/path.count,speed:Math.sign(speed)*1.18
+ }:{path,offset,speed});
 }
+// Camera stops are off the paths, away from lanterns, stairs and planters.
+const photoSpots=[[188.8,-136.6,3.54],[195,-141,3.76],[163,-131.8,2.69],[161,-141.4,2.5]];
 const crossing=window.createFukuokaCrossing(Math.floor(Math.random()*0xffffffff));
 const crossers=24;
 const crowd=new T.InstancedMesh(shapes.box,new T.MeshLambertMaterial(),(walkers.length*2+seats.length+crossers+260)*9);
@@ -1108,7 +1115,6 @@ function pedestrians(viewer){
     if(!sitting&&!bike)prop(j*.13,.085,-j*Math.sin(stride)*.37+.04,.2,.15,.31,'#322e2c');
    }
    prop(0,1.69-base,lean-.177,.365,.194,.06,index%4?'#392f2b':white);
-   if(index%3)prop(0,1.17-base,-.29,.25,.13,.035,'#603829');
   }
   if(role==='luggage'){
    prop(.42,.36,-.23,.37,.56,.31,index%2?'#b55736':'#467587');
@@ -1125,7 +1131,15 @@ function pedestrians(viewer){
    prop(.58,.53,1.54,.33,.32,.31,'#f9e5c9');
    for(const k of [-1,1])for(const j of [-1,1])prop(.58+k*.1,.16,1.25+j*.22,.09,.31,.11,'#91512d',stride*k*j);
   }
-  if(role==='photo')prop(0,1.61,.27,.36,.23,.22,'#303b47');
+  const photo=role==='photo';
+  const lift=photo?.5+.5*Math.sin(walked*.81+id*1.9):0;
+  const phoneY=1.18+.29*lift,phoneZ=.44+.1*lift;
+  if(photo){
+   // The screen faces the photographer, held between both hands, clear of the face.
+   prop(0,phoneY,phoneZ,.19,.33,.048,'#1d2734');
+   prop(0,phoneY,phoneZ-.028,.161,.282,.014,'#8bc9dc');
+   prop(.042,phoneY+.097,phoneZ+.029,.07,.074,.019,'#91a3ad');
+  }
   if(index%11===0)prop(0,1.31-base,.18,.065,.34,.035,'#a03739');
   if(index%13===0)prop(0,1.84-base,.08,.42,.14,.45,'#dbad40');
   piece(0,0,1.64-base,role==='bow'?.33:0,.35,.36,.35);piece(6,0,1.82-base,role==='bow'?.33:0,.38,.13,.39);
@@ -1133,14 +1147,33 @@ function pedestrians(viewer){
   for(const j of [-1,1]){
    piece(j<0?2:3,j*.13,sitting ? .29:.4,sitting ? .26:0,.19,.8,.21,sitting?-1.15:j*stride);
    if(j===1&&role==='luggage')piece(5,.34,1.17,-.12,.137,.55,.15,.32);
-   else piece(j<0?4:5,j*.31,(role==='photo'?1.43:1.1)-base,role==='photo'||sitting?.22:0,.15,.64,.17,role==='photo'?-1.85:sitting?-.95:-j*stride);
+   else if(photo){
+    const elbowY=1.1+lift*.105;
+    piece(j<0?4:5,j*.273,(1.4+elbowY)/2,.131,.145,.42,.15,-.76);
+    const dy=phoneY-.048-elbowY,dz=phoneZ-.24;
+    prop(j*.224,elbowY+dy/2,.24+dz/2,.123,Math.hypot(dy,dz)+.05,.117,'#e0ad87',Math.atan2(dz,dy));
+    prop(j*.15,phoneY-.048,phoneZ,.15,.13,.122,'#e7b896');
+   }else piece(j<0?4:5,j*.31,1.1-base,sitting?.22:0,.15,.64,.17,sitting?-.95:-j*stride);
   }
-  piece(7,0,1.12-base,-.21,index%3 ? .32:0,.44,.14);
+  piece(7,0,0,0,0,0,0);
+  if(!sitting&&(photo||(!role&&index%5===1))){
+   const bag=['#30485b','#435b50','#794632','#515061'][index%4];
+   prop(0,1.132,-.264,.39,.47,.205,bag);
+   prop(0,1.368,-.245,.31,.066,.16,bag);
+   prop(0,1.058,-.384,.305,.193,.055,bag);
+   prop(0,1.149,-.412,.274,.022,.019,'#acafa7');
+   for(const d of [-1,1]){
+    prop(.166*d,1.457,-.024,.054,.076,.395,bag);
+    prop(.166*d,1.254,.173,.05,.416,.04,bag,-.07);
+   }
+  }
   piece(8,0,0,0,0,0,0);
   visible++;
  }
+ // Separate the handful of visitors at junctions without testing the entire city.
+ const visitors=[];
  for(const [id,{path,offset,speed}] of walkers.entries()){
-  const jog=id%9===0&&path.loop;
+  const jog=!path.shrine&&id%9===0&&path.loop;
   const s=speed*(jog?1.65:1);
   if(hour<6&&id%5||hour>=22&&id%2)continue;
   const period=path.length*(path.loop?1:2);
@@ -1148,14 +1181,26 @@ function pedestrians(viewer){
   const distance=path.loop?phase:path.length-Math.abs(path.length-phase);
   const span=path.spans.find(p=>p.start+p.size>=distance)||path.spans.at(-1);
   const t=(distance-span.start)/span.size,dir=(phase>path.length?-1:1)*Math.sign(s);
-  const lane=dir*(path.bike?.8:Math.min((path.width||4)/2-.46,(path.width>=4||path.y===2.79?1.01:.46)+id%3*.28));
+  const lane=dir*(path.shrine?(path.width===10?2.65:.87):path.bike?.8:Math.min((path.width||4)/2-.46,(path.width>=4||path.y===2.79?1.01:.46)+id%3*.28));
   const a=span.angle+(dir<0?Math.PI:0);
-  const x=span.x+t*span.dx+Math.cos(span.angle)*lane,z=span.z+t*span.dz-Math.sin(span.angle)*lane;
-  const role=path.y===2.33?'inside':id%7===0?'luggage':path.loop&&id%5===0?'dog':'';
+  let x=span.x+t*span.dx+Math.cos(span.angle)*lane,z=span.z+t*span.dz-Math.sin(span.angle)*lane;
+  if(path.shrine){
+   for(const v of visitors){
+    const dx=x-v.x,dz=z-v.z;
+    if(Math.abs(dx)>1.12||Math.abs(dz)>1.12)continue;
+    const d=Math.hypot(dx,dz);
+    if(d<1.12){
+     x+=d?dx*(1.12-d)/d:1.12;
+     z+=d?dz*(1.12-d)/d:0;
+    }
+   }
+   visitors.push({x,z});
+  }
+  const role=path.shrine?'visitor':path.y===2.33?'inside':id%7===0?'luggage':path.loop&&id%5===0?'dog':'';
   const gait=Math.sin(walked*(jog?9:6)+id)*(jog?.68:.43);
   const y=path.y+((path.y===3.89||path.y===3.73)?deck.height(x,z):0);
   person(3*id,x,z,y,a,gait,false,path.bike,role);
-  if(id%7===2&&path.width>=6&&hour>=6&&!path.bike){
+  if(id%7===2&&path.width>=6&&hour>=6&&!path.bike&&!path.shrine){
    person(3*id+1,x+.82*Math.cos(a),z-.82*Math.sin(a),y,a,-gait);
    if(id%3===0&&path.width>=8)person(3*id+2,x+1.54*Math.cos(a),z-1.54*Math.sin(a),y,a,gait);
   }
@@ -1170,15 +1215,16 @@ function pedestrians(viewer){
    const z=-35+j*15;
    if(hour>=17||hour<1)for(let k=0;k<4;k++)person(17100+4*j+k,naka(z)+58-k*.81,z+.52*k,2.79,1.57,0);
   }
-  for(let j=-3;j<=3;j++)person(17200+j,177+j*1.32,-155,2.76,Math.PI,0,false,false,Math.sin(walked*1.7+j)>.46?'bow':'');
-  for(let i=0;i<6;i++)person(17215+i,184+i*1.47,-133,2.6,Math.PI+.31,0,false,false,'photo');
+  for(let j=-2;j<=2;j++)person(17200+j,177+j*1.54,-156+.23*(j%2),2.6,Math.PI,0,false,false,Math.sin(walked*1.7+j)>.46?'bow':'visitor');
+  for(const [i,[x,z,angle]] of photoSpots.entries())
+   person(17215+i,x,z,2.6,angle,0,false,false,'photo');
   if(hour>=11&&hour<14)for(let i=0;i<9;i++)person(17230+i,-733+i*.8,-5.8,2.16,Math.PI,0);
  }else{
   if(hour>=16&&hour<18||hour>=20&&hour<22)for(let i=0;i<60;i++){
    const progress=(walked*.036+i*.151)%1,dir=hour>=20?1:-1;
    person(17300+i,460+i%20*6,38+dir*(progress-.5)*28,6.1,dir>0?0:Math.PI,Math.sin(walked*6+i)*.44);
   }
-  for(let i=0;i<9;i++)person(17400+i,-500+i*4,-482,6,Math.PI,0,false,false,'photo');
+  for(let i=0;i<5;i++)person(17400+i,-498+i*6.3,-482+i%3*1.6,6,Math.PI+(i-2)*.13,0,false,false,i%2?'visitor':'photo');
  }
  const lights=network.lights(walked),green=lights.walk;
  const signal=(prefix,state)=>{
@@ -1226,6 +1272,43 @@ function ground(kind,period){
  return material;
 }
 const surfaces={grass:ground('grass',11),paving:ground('paving',14),water:ground('water',23),sand:ground('sand',7)};
+// A continuous strip with shared mitered edges replaces the overlapping
+// rectangles and discs. Keep paving UVs fixed in world space through bends.
+function drawPaths(){
+ const vertices=[],colors=[],uv=[],indices=[];
+ function vertex(x,y,z,tint){
+  vertices.push(x,y,z);colors.push(tint.r,tint.g,tint.b);uv.push(x/14,z/14);
+ }
+ for(const {spans,width,tint,y,loop} of paths){
+  if(!width||!spans.length)continue;
+  const top=new T.Color(tint),side=top.clone().multiplyScalar(.79);
+  for(let i=0;i<=spans.length;i++){
+   const prev=spans[i-1]||(loop?spans.at(-1):spans[0]);
+   const next=spans[i]||(loop?spans[0]:prev);
+   const x=spans[i]?.x??prev.x+prev.dx,z=spans[i]?.z??prev.z+prev.dz;
+   // Bisect the corner and limit the miter at very tight turns.
+   const dx=prev.dz/prev.size+next.dz/next.size,dz=-prev.dx/prev.size-next.dx/next.size;
+   const len=Math.hypot(dx,dz),scale=width/Math.max(len*len,len*1.3,.01);
+   const ox=dx*scale,oz=dz*scale,k=vertices.length/3;
+   vertex(x+ox,y,z+oz,top);vertex(x-ox,y,z-oz,top);
+   for(const d of [1,-1]){
+    vertex(x+d*ox,y,z+d*oz,side);vertex(x+d*ox,y-.19,z+d*oz,side);
+   }
+   if(i){
+    indices.push(k-6,k-5,k,k-5,k+1,k);
+    indices.push(k-4,k+2,k-3,k-3,k+2,k+3,k-2,k-1,k+4,k-1,k+5,k+4);
+   }
+  }
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ geo.setIndex(indices);geo.computeVertexNormals();
+ const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({map:surfaces.paving.map,vertexColors:true,side:T.DoubleSide,roughness:.94}));
+ mesh.receiveShadow=true;scene.add(mesh);
+}
+drawPaths();
 const canopy=pattern(ctx=>{
  // Small irregular boughs with lit tips and a shaded interior.
  for(let i=0;i<132;i++){
@@ -1460,7 +1543,7 @@ closeups.push(
 );
 if(downtown)closeups.push(
  ['신칸센 승강장',966,14,425,203,.94,.58],
- ['나카강 선착장',naka(175)+40,5,175,94,-.91,.67],
+ ['나카강 선착장',naka(175)+38,4,175,65,-.77,.69],
  ['야마카사 장식',214,9,-106,54,.32,.53],
  ['구시다 신사 참배길',177,10,-148,104,-.12,.7],
  ['텐진 중앙공원',-490,5,-103,144,-.27,.76]

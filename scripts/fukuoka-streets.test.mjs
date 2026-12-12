@@ -102,3 +102,16 @@ test("Hakata terminal opens the east curb and separates turning traffic from thr
     if(walk)assert.equal(crossing,2);
   }
 });
+
+test("the full hull clears the boarding deck and its fenders on arrival and departure",()=>{
+  const dock=window.fukuokaTraffic.landing(z=>-245+.48*z+30*Math.sin(z/145));
+  const {course,beam,half,yaw}=dock;
+  for(let z=dock.z-39;z<=dock.z+39;z+=.25){
+    const angle=Math.atan2(course(z+.5)-course(z-.5),1);
+    const offset=(course(z)-dock.x)*Math.cos(yaw)-(z-dock.z)*Math.sin(yaw);
+    const along=(course(z)-dock.x)*Math.sin(yaw)+(z-dock.z)*Math.cos(yaw);
+    if(Math.abs(along)>14.5+Math.hypot(beam,9))continue;
+    const hullEdge=offset+beam*Math.abs(Math.cos(angle-yaw))+9*Math.abs(Math.sin(angle-yaw));
+    assert.ok(hullEdge< -half-.32);
+  }
+});
