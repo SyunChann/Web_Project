@@ -10,7 +10,10 @@ window.createCityExperience=function({T,scene,city,paths,transit,height,skyAt,ma
   ['캐널시티',x=>x.loop&&x.spans[0].x===178],
   ['나카스 이자카야 거리',x=>x.shops],
   ['나카강 다리',x=>x.bridge],
-  ['텐진 중앙공원',x=>x.spans[0].x===-406]
+  ['텐진 중앙공원',x=>x.spans[0].x===-406],
+  ['하카타역 동쪽',x=>x.airportPath==='east'],
+  ['공항 국제선',x=>x.airportPath==='intl'],
+  ['공항 국내선',x=>x.airportPath==='dom']
  ]:[
   ['해변 데크',x=>x.spans[0].x===-924],
   ['타워 광장',x=>x.loop&&x.spans[0].z===-284],
@@ -24,7 +27,7 @@ window.createCityExperience=function({T,scene,city,paths,transit,height,skyAt,ma
   option.textContent=label;option.value=String(i);$('#footpath').append(option);
   return paths.find(match);
  });
- const labels=city?{train:'신칸센',local:'일반 열차',bus:'시내버스',boat:'나카강 유람선'}:{bus:'해안 버스',boat:'하카타만 요트'};
+ const labels=city?{train:'신칸센',local:'일반 열차',bus:'시내버스',boat:'나카강 유람선',shuttle:'공항 셔틀',plane:'여객기'}:{bus:'해안 버스',boat:'하카타만 요트'};
  let mode='',auto=false,minute=780,condition='clear',clockStep=-1,route,progress=0,look=0,pitch=0,held=0;
  let timer,request,changedAt=0,applied='',lastTag='',music=false,audio,nextBeat=0;
  const rain=new Float32Array(720*6);
@@ -113,10 +116,10 @@ window.createCityExperience=function({T,scene,city,paths,transit,height,skyAt,ma
   if(!p)return;
   const v=view();
   if(Math.abs(target.z-p.z)>1200||Math.abs(target.x-p.x)>1750){v.x=p.x;v.z=p.z}
-  const rail=mode==='train'||mode==='local';
-  const width=(rail?157:mode==='boat'?90:68)*Math.max(1,innerWidth/innerHeight*.64);
-  Object.assign(target,{x:p.x,y:rail?15:5+(p.lift||0),z:p.z,width,a:rail?-1.2:mode==='boat'?-.95:-.87,p:rail?.91:.79});
-  const label=labels[mode]+(p.held?' · 신호 대기':p.bridge?' · 다리 아래 통과 중':p.waiting?(mode==='boat'?' · 선착장':' · 정차 중'):' · 이동 중');
+  const flight=mode==='plane',rail=mode==='train'||mode==='local';
+  const width=(flight?196:rail?157:mode==='boat'?90:68)*Math.max(1,innerWidth/innerHeight*.64);
+  Object.assign(target,{x:p.x,y:flight?p.y:rail?15:5+(p.lift||0),z:p.z,width,a:flight?-1.84:rail?-1.2:mode==='boat'?-.95:-.87,p:rail?.91:.79});
+  const label=labels[mode]+(flight?(p.waiting?' · 이륙 대기':p.y>3?' · 상승 중':' · 활주 중'):p.held?' · 신호 대기':p.bridge?' · 다리 아래 통과 중':p.waiting?(mode==='boat'?' · 선착장':' · 정차 중'):' · 이동 중');
   if(name.textContent!==label)name.textContent=label;
  }
  function clock(){

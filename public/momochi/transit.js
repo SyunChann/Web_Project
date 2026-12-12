@@ -1,5 +1,5 @@
 // Distances in model metres, durations in simulation seconds. All services are illustrative.
-window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,upload,height=()=>0}){
+window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,upload,height=()=>0,airport}){
  const network=window.fukuokaTraffic,rail=network.rails;
  const pi=Math.PI,white='#faf5e9',blue='#1b649b',ink='#173a50',tire='#253138';
  // Reuse geometry across cars, trains and vessels. Only submit trim near the viewer.
@@ -10,8 +10,8 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
   scene.add(mesh);
   return mesh;
  }
- const boxes=pool(new T.BoxGeometry(),3200),rounds=pool(new T.SphereGeometry(.5,9,6),850);
- const lamps=pool(new T.BoxGeometry(),920,true),obj=new T.Object3D(),color=new T.Color();
+ const boxes=pool(new T.BoxGeometry(),city?5000:3200),rounds=pool(new T.SphereGeometry(.5,9,6),850);
+ const lamps=pool(new T.BoxGeometry(),city?1800:920,true),obj=new T.Object3D(),color=new T.Color();
  // One reusable, tapered shell for both ends of the express.
  const noseVertices=[],faces=[];
  const sections=[[0,3.37,5.08],[.16,3.36,4.99],[.32,3.26,4.61],[.56,3.09,3.5],[.8,2.73,2.36],[.94,1.94,1.86],[1,.56,1.56]];
@@ -339,20 +339,73 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
    }
   }
  }
- function aircraft(){
-  const t=(time+14)%66;
-  if(t>42)return;
-  const y=314-t*4.4;
-  root(-1070+t*51,-650+t*29,1.05);
-  part(0,y,0,6,6,48,white,rounds);
-  part(0,y+1,19,5,2.2,5,ink,rounds);
-  part(0,y+5,-19,.76,11,6,blue);
-  part(0,y+2,-17,17,.57,4,white);
-  for(const s of [-1,1]){
-   part(11*s,y,-1,21,1,6,white,boxes,s*.32);
-   part(8*s,y-2,2,3.2,3.2,7,blue,rounds);
-   part(s*20,y,-4,1,.6,1,s<0?'#ff4640':'#69ff94',lamps);
-   if(t>24)part(s*1.7,y-3.6,0,1.3,2,2,tire);
+ function aircraft(u,v,y,heading,livery,detail=true,climb=0){
+  const [x,z]=window.fukuokaAirport.point(u,v);
+  root(x,z,window.fukuokaAirport.angle+heading);
+  lift=y;pitch=-climb;
+  part(0,3.41,0,4.66,4.83,38,white,rounds);
+  part(0,4.04,15.3,3.47,1.39,3.76,ink,rounds);
+  part(0,6.77,-14,.46,6.87,4.61,livery);
+  part(0,9.6,-15.9,.48,3.15,2.85,livery);
+  for(const side of [-1,1]){
+   part(side*9.64,3.38,-1,17.5,.58,4.5,white,boxes,side*.32);
+   part(side*16.8,3.97,-3.55,.52,1.68,2.48,livery);
+   part(side*4.36,4.67,-14.8,8,.39,1.95,white,boxes,side*.31);
+   part(side*6.55,2.05,2,2.3,2.3,4.71,livery,rounds);
+   if(night)part(side*17,4.79,-3.6,.63,.49,.53,side>0?'#00ff97':'#ff3e37',lamps);
+   if(!detail)continue;
+   part(side*6.55,2.05,4.01,1.89,1.89,.46,ink,rounds);
+   if(y<22){
+    part(side*2.34,1,-1.9,.3,1.74,.41,steelGray);
+    part(side*2.34,.54,-1.9,.74,1.1,1.1,tire,rounds);
+   }
+   for(let j=-10;j<=11;j+=1.42)
+    part(side*2.19*Math.sqrt(1-j*j/361),3.99,j,.27,.51,.58,night?'#ffd595':ink,night?lamps:boxes);
+  }
+  if(y<22)part(0,.81,11.34,.54,1.59,.98,tire);
+ }
+ const steelGray='#7b888c';
+ function airportTraffic(close){
+  const {runways,point,angle}=window.fukuokaAirport;
+  for(const [i,run] of runways.entries()){
+   const t=i===0?time%71:70-(time+34)%71,half=run.length/2;
+   const d=t<12?0:t<53?(t-12)**2/1681*.77:.77+(t-53)*.0376;
+   const airborne=Math.max(0,d-.64);
+   const takeoff=i===0;
+   const v=run.v-half+(takeoff?d:1-d)*(run.length-110)+55;
+   const y=2.43+airborne*235;
+   const [x,z]=point(run.u,v);
+   if(!i)targets.plane={x,z,y,a:angle,waiting:t<12};
+   if(d<1.5)aircraft(run.u,v,y,0,takeoff?blue:redTail,close(x,z),airborne?(takeoff?.089:-.073):0);
+  }
+  for(const [u,v,heading,c] of airport.planes){
+   const [x,z]=point(u,v);
+   aircraft(u,v,2.4,heading,c,close(x,z));
+  }
+  for(const path of airport.traffic){
+   const {at,length}=path.route;
+   const count=path.shuttle?2:night?3:6;
+   for(let j=0;j<count;j++){
+    const p=path.shuttle?path.timetable(time+j*path.period/count):at((time*path.speed+j*length/count)%length);
+    if(p.waiting&&close(p.x,p.z)){
+     for(let k=0;k<4;k++){
+      const q=clamp(p.phase*1.72-k*.19,0,1);
+      if(q>=1)continue;
+      const dx=-1.8-(1-q)*8,dz=3.5-k*.94;
+      passengers.push([p.x+dx*Math.cos(p.a)+dz*Math.sin(p.a),p.z-dx*Math.sin(p.a)+dz*Math.cos(p.a),3.88,p.a+pi/2,q,360+k+j*4]);
+     }
+    }
+    if(!j&&path.shuttle)targets.shuttle=p;
+    vehicle(p,path.shuttle?'bus':j%3?'car':'taxi',path.shuttle?'#b0d7d5':j%2?'#fff5e5':'#596c79',close(p.x,p.z));
+   }
+  }
+ }
+ const redTail='#c93442';
+ if(airport)for(const p of airport.traffic){
+  p.route=service(p.points,10);
+  if(p.shuttle){
+   p.timetable=schedule(p.route,p.platforms,p.speed,9);
+   p.period=p.timetable(0).period;
   }
  }
  let railTime=0,roadTime=0;
@@ -391,7 +444,7 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
     vehicle(taxi,'taxi',i%2?tire:white,close(taxi.x,taxi.z));
     if(taxi.waiting)passengers.push([laneX-7+5*taxi.phase,cabBay.z+8,3.95,pi/2,taxi.phase,140+i]);
    }
-   aircraft();
+   if(airport)airportTraffic(close);
   }else seafront();
   cruise(close);
   for(const mesh of pools)upload(mesh);

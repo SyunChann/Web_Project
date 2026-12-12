@@ -12,6 +12,11 @@ button.on,.switch a[aria-current]{background:var(--accent);color:var(--on)}
 .brand h1{font-size:21px}.brand svg{color:var(--accent)}
 #street{width:113px;padding:9px 5px;min-height:36px}
 #scale{background:var(--surface);color:var(--fg)!important;text-shadow:none;text-align:center;border-radius:3px 3px 0 0;padding-top:3px}
+#places button{flex-shrink:0;white-space:nowrap}
+@media(max-width:730px){
+ body[data-area="city"] #places button:nth-child(-n+2){order:-2}
+ body[data-area="city"] #places button:nth-child(7){order:-1}
+}
 #places{max-width:calc(100vw - 390px);overflow-x:auto;scrollbar-width:none}
 @media(max-width:1100px){#places{bottom:56px;max-width:96vw;width:max-content}#scale{bottom:112px}#tip{bottom:162px}}
 @media(max-width:730px){#street{width:105px;top:103px}#guide{margin:0}header>.row{margin-top:14px}.switch{top:123px}.brand{padding:6px 8px}}
@@ -58,3 +63,7 @@ body[data-foot] #trip{bottom:138px}
  body[data-foot] #walkKeys{left:65px;bottom:70px}
  body[data-foot] #trip{bottom:65px}
 }
+
+#actual-map{font-size:11px;white-space:nowrap}
+dialog a{display:inline;padding:0;background:none;box-shadow:none;border:0;color:var(--accent);text-decoration:underline}
+@media(max-width:380px){#actual-map{font-size:10px;padding-inline:6px}}
