@@ -38,29 +38,31 @@ const trim=(x,y,z,w,h,d,c)=>part(x,y,z,w,h,d,c,0,'box','trim');
 const rect=(x,z,w,d,c,y=1,h=1,r=0)=>part(x,y,z,w,h,d,c,r);
 const circle=(x,y,z,w,h,d,c)=>part(x,y,z,w,h,d,c,0,'round');
 const white='#faf2df',glass='#427788',metal='#cdd6d0',sand='#efd5a1';
-part(0,-91,0,2200,30,1660,'#293f46');part(0,-61,0,2200,9,1660,'#a18768');part(0,-52,0,2200,43,1660,'#c49b74');
-part(0,-9,0,2200,9,1660,'#429ead');
-const downtown=document.body.dataset.area==='city';
-const extent=downtown?{right:5400,top:-1400,bottom:2300}:{right:1100,top:-830,bottom:830};
-if(downtown){
+const area=document.body.dataset.area;
+const downtown=area==='city',east=area==='airport',coast=!downtown&&!east;
+const extent=east?{left:1100,right:5400,top:-1400,bottom:2300}:{left:-1100,right:1100,top:-830,bottom:830};
+if(east){
  for(const [y,h,tint] of [[-91,30,'#293f46'],[-61,9,'#a18768'],[-52,43,'#c49b74'],[-9,11,'#c7c5b7']])
   part(3250,y,450,4300,h,3700,tint);
- Object.assign(sun.shadow.camera,{left:-3710,right:3710,top:3640,bottom:-3640,far:15000});
+ Object.assign(sun.shadow.camera,{left:-2930,right:2930,top:2900,bottom:-2900,far:12000});
  sun.shadow.camera.updateProjectionMatrix();
- sun.target.position.set(2150,0,450);scene.add(sun.target);
+ sun.target.position.set(3250,0,450);scene.add(sun.target);
+}else{
+ part(0,-91,0,2200,30,1660,'#293f46');part(0,-61,0,2200,9,1660,'#a18768');part(0,-52,0,2200,43,1660,'#c49b74');
+ part(0,-9,0,2200,9,1660,'#429ead');
 }
 const network=window.fukuokaTraffic;
 const paths=[],seats=[],glassPanels=[],frontages=[],poolsOfLight=[],clerks=[];
 const poolLight=(x,y,z,w,d,shade,kind='street')=>poolsOfLight.push({x,y,z,w,d,shade,kind});
-const streets=downtown?[-672,-447,-321,-64,227,610,757]:[-321,105,299,545,761];
-const roadCenters=downtown?[-1020,-815,-616,334,522,697,1059]:[-1000,-800,-645,-302,-110,72,290,718,952];
+const streets=east?[]:downtown?[-672,-447,-321,-64,227,610,757]:[-321,105,299,545,761];
+const roadCenters=east?[]:downtown?[-1020,-815,-616,334,522,697,1059]:[-1000,-800,-645,-302,-110,72,290,718,952];
 function roadClear(x,z,pad){
  return streets.every(b=>Math.abs(b-z)>(b===105?18:downtown?13:11)+pad)
   && (z< -335&&!downtown||roadCenters.every(a=>Math.abs(a-x)>11+pad));
 }
 const leaves=['#54874a','#93af4d','#387449','#78a647','#2f6640','#628e40'];
 function tree(x,z,h=9+rand()*10,y=2){
- if(x<1100&&y<5&&(!roadClear(x,z,h*.46)||(!downtown&&(x>-61&&x<10||z< -308&&(x< -965||x> -135&&x<20||x>619)))||(downtown&&(Math.abs(x-naka(z))<52||Math.abs(x-hakata(z))<20))))return;
+ if(!east&&y<5&&(!roadClear(x,z,h*.46)||(!downtown&&(x>-61&&x<10||z< -308&&(x< -965||x> -135&&x<20||x>619)))||(downtown&&(Math.abs(x-naka(z))<52||Math.abs(x-hakata(z))<20))))return;
  const c=rand()<.115?'#ffbfd1':pick(leaves),angle=rand()*Math.PI*2;
  part(x,y,z,h*.046,h*.64,h*.046,'#70543d');
  for(let k=0;k<3;k++){
@@ -680,9 +682,9 @@ function buildDowntown(){
 }
 
 const {x:crossX,z:crossZ}=network.crossing(downtown);
-const deck=window.buildFukuokaRoads({city:downtown,streets,roads:roadCenters,naka,hakata,part,trail,crossX,crossZ});
+const deck=east?{height:()=>0}:window.buildFukuokaRoads({city:downtown,streets,roads:roadCenters,naka,hakata,part,trail,crossX,crossZ});
 if(downtown)buildDowntown();
-else {
+else if(coast){
 for(let i=0;i<1500;i++){
  let x=rand()*2170-1085,z=rand()*620-819;
  rect(x,z,rand()*22+2,.8,pick(['#8ccfca','#73babb','#a7dada']),.1,.1);
@@ -864,7 +866,7 @@ if(downtown)for(const bay of network.bays){
  mast(network.exitLine-3.6,bay.outlet+6.15,0,-6.15,'exit');
  if(!bay.bus)mainSignals(network.stationX,bay.inlet,7.35,'ns');
 }
-mainSignals(crossX,crossZ,5.7,'crossing');
+if(!east)mainSignals(crossX,crossZ,5.7,'crossing');
 const labels=[];
 const shutters=[];
 const mountedSign=window.createFukuokaSigns({T,scene,labels});
@@ -921,9 +923,10 @@ function promenade(x,z,y,n){
  vending(x+37,z,y);trail([[x-37,z+4],[x+37,z+4]],y+.06,5,n);
 }
 // The cherry avenue below uses one crown per sapling.
-const airport=downtown?window.buildAirportDistrict({part,rect,tree,trail,sign:shopSign,poolLight,frontages,streetLamp,bench}):null;
+const airport=east?window.buildAirportDistrict({part,rect,tree,trail,sign:shopSign,poolLight,frontages,streetLamp,bench}):null;
 const treeCrowns=batches['trees-leaf'].length;
 const signals=[];
+if(!east){
 for(let j=-6;j<=6;j++)rect(crossX+j*1.65,crossZ,1,6,white,3.77,.06);
 for(const d of [-1,1])rect(crossX-d*5.45,crossZ+d*6,10.5,.7,white,3.77,.06);
 for(const side of [-1,1]){
@@ -935,6 +938,7 @@ for(const side of [-1,1]){
   lamp.position.set(x-side*.32,6.55+i*.9,postZ);lamp.scale.set(.22,.68,.77);
   signals.push(lamp);scene.add(lamp);
  }
+}
 }
 if(downtown){
  terminal();
@@ -1008,7 +1012,7 @@ if(downtown){
  }
  const ring=Array.from({length:33},(_,i)=>[178+45*Math.sin(i*Math.PI/16),76+45*Math.cos(i*Math.PI/16)]);
  trail(ring,3.7,5,34,'#eacdb0');
-}else{
+}else if(coast){
  promenade(-475,-131,3.3,28);promenade(-480,-492,6,9);promenade(-473,335,3,23);
  trail([[-494,-122],[-494,-52],[-479,-33],[-451,-33],[-451,-113]],3.5,5,38);
  trail([[-924,-353],[-735,-353],[-568,-353],[-423,-353],[-180,-353]],3.4,9,82,'#ba9165');
@@ -1035,8 +1039,8 @@ if(downtown){
  }
  trail([[457,39],[580,39]],6.1,4,27);
 }
-const shopViews=window.addFukuokaShops({city:downtown,frontages,part,fine,sign:shopSign,trail,poolLight,clerks,labels});
-window.addFukuokaStreets({city:downtown,roads:roadCenters,streets,naka,height:deck.height,part,fine,glow,rect,trail,sign:shopSign,bench,tree});
+const shopViews=window.addFukuokaShops({city:downtown,east,frontages,part,fine,sign:shopSign,trail,poolLight,clerks,labels});
+if(!east)window.addFukuokaStreets({city:downtown,roads:roadCenters,streets,naka,height:deck.height,part,fine,glow,rect,trail,sign:shopSign,bench,tree});
 const walkers=[];
 for(const path of paths)for(let i=0;i<path.count;i++){
  const offset=(i+.2+.6*rand())*path.length/path.count;
@@ -1047,7 +1051,7 @@ for(const path of paths)for(let i=0;i<path.count;i++){
 }
 // Camera stops are off the paths, away from lanterns, stairs and planters.
 const photoSpots=[[188.8,-136.6,3.54],[195,-141,3.76],[163,-131.8,2.69],[161,-141.4,2.5]];
-const crossing=window.createFukuokaCrossing(Math.floor(Math.random()*0xffffffff));
+const crossing=east?null:window.createFukuokaCrossing(Math.floor(Math.random()*0xffffffff));
 const crossers=24;
 const crowd=new T.InstancedMesh(shapes.box,new T.MeshLambertMaterial(),(walkers.length*2+seats.length+crossers+260)*9);
 crowd.frustumCulled=false;scene.add(crowd);
@@ -1245,7 +1249,7 @@ function pedestrians(viewer){
   for(const [i,[x,z,angle]] of photoSpots.entries())
    person(17215+i,x,z,2.6,angle,0,false,false,'photo');
   if(hour>=11&&hour<14)for(let i=0;i<9;i++)person(17230+i,-733+i*.8,-5.8,2.16,Math.PI,0);
- }else{
+ }else if(coast){
   if(hour>=16&&hour<18||hour>=20&&hour<22)for(let i=0;i<60;i++){
    const progress=(walked*.036+i*.151)%1,dir=hour>=20?1:-1;
    person(17300+i,460+i%20*6,38+dir*(progress-.5)*28,6.1,dir>0?0:Math.PI,Math.sin(walked*6+i)*.44);
@@ -1260,7 +1264,7 @@ function pedestrians(viewer){
  };
  for(const channel of lightChannels)signal(channel,lights[channel]);
  signals.forEach((lamp,i)=>lamp.material.color.set(i%2?(green?'#362a2a':'#ff4333'):(green?'#35ff9d':'#163433')));
- crossing(walked,(p,x,z,a,stride)=>{
+ crossing?.(walked,(p,x,z,a,stride)=>{
   person(p.id+21000,crossX+x,crossZ+z,3.87,a,stride,false,false,p.bag?'luggage':'');
  });
  crowd.count=visible*9;wheels.count=wheel;
@@ -1485,17 +1489,23 @@ function upload(mesh){
 const transit=window.createFukuokaTransit({T,scene,city:downtown,airport,streets,roads:roadCenters,naka,clamp,upload,height:deck.height});
 let sky=0,active=0,running=true,speed=1,walk=false,clock=0,stamp=0;
 let target={},v={};
-const stops=downtown?[
+const stops=east?[
+ ['전경',3250,0,450,5350,-.22,.83],
+ ['하카타역 동쪽',1370,12,226,460,-.41,.69],
+ ['후쿠오카공항',3943,0,449,3760,-1.05,.91],
+ ...airport.views.filter(([name])=>name==='공항 국제선'||name==='공항 국내선'),
+ ['위에서',3250,0,450,4650,0,1.566]
+]:downtown?[
  ['전경',0,0,0,2810,-.44,.74],['하카타역',806,25,418,458,-1.31,.74],
  ['캐널시티',181,20,76,375,-1,.74],['구시다 신사',177,8,-159,210,-.25,.64],
  ['나카스',-238,14,16,420,.34,.74],['텐진',-511,22,-151,455,-.3,.57],
- ['후쿠오카공항',3943,0,449,3420,-1.05,.91],
- ['전체 지도',2150,0,450,7750,-.19,.93],
- ['위에서',2150,0,450,6930,0,1.566]
+ ['위에서',0,0,0,2390,0,1.566]
 ]:[['전경',0,0,0,2700,-.46,.71],['타워',-475,106,18,356,-.65,.37],['모모치 해변',-485,15,-510,348,2.65,.58],['돔',519,28,-137,544,.64,.62],['박물관',-474,12,421,324,2.77,.5],['위에서',0,0,0,2390,0,1.566]];
 function fit(){
  const ratio=innerWidth/innerHeight;
- if(downtown&&active>=6)return Math.max(1,ratio*(active===6?.45:active===7?.58:.61));
+ if(east&&active===0)return Math.max(1,ratio*.78);
+ if(east&&active===2)return Math.max(1,ratio*.46);
+ if(east&&active===stops.length-1)return Math.max(1,ratio*.88);
  return Math.max(1,(active===0? .84 : active===stops.length-1?.8: .85)*ratio)*(innerWidth<730&&active===0?1.05:1)
 }
 function resize(){resolution();renderer.setSize(innerWidth,innerHeight);if(active>=0)target.width=stops[active][4]*fit()}
@@ -1507,9 +1517,9 @@ function focus(i){
  active=i;mark('#places',i);const [,x,y,z,width,a,p]=stops[i];
  target={x,y,z,width:width*fit(),a,p};
  $('#places').children[i].scrollIntoView?.({block:'nearest',inline:'nearest'});
- if(downtown)$('#actual-map').href='https://www.openstreetmap.org/#map='+(i>=7?13:i?16:15)+'/'+(33.59-z/110920).toFixed(5)+'/'+(130.408+x/92800).toFixed(5);
+ if(!coast)$('#actual-map').href='https://www.openstreetmap.org/#map='+(i===0||i===stops.length-1?east?13:15:east&&i===2?14:16)+'/'+(33.59-z/110920).toFixed(5)+'/'+(130.408+x/92800).toFixed(5);
  if(v.a!==undefined)target.a=v.a+Math.atan2(Math.sin(a-v.a),Math.cos(a-v.a));
- clock=0;tip.textContent=walk?stops[i][0]+'　·　'+(downtown?['','역 광장과 철도 승강장','운하를 감싸는 상업 지구','하카타의 신사와 도리이','나카강 포장마차 거리','아크로스 후쿠오카와 중앙공원','국제선과 국내선 · 두 활주로','텐진에서 하카타역을 지나 후쿠오카공항까지']:['','높이 234m의 삼각형 전망 타워','바다 위의 마리존','개폐식 지붕의 야구장','후쿠오카시 박물관과 수공간'])[i]:'';
+ clock=0;tip.textContent=walk?stops[i][0]+'　·　'+(east?['','미카사강으로 향하는 동쪽 거리','두 활주로와 관제탑','국제선 출발·도착층','국내선 출발·도착층']:downtown?['','역 광장과 철도 승강장','운하를 감싸는 상업 지구','하카타의 신사와 도리이','나카강 포장마차 거리','아크로스 후쿠오카와 중앙공원']:['','높이 234m의 삼각형 전망 타워','바다 위의 마리존','개폐식 지붕의 야구장','후쿠오카시 박물관과 수공간'])[i]:'';
 }
 function stop(){experience.exit();walk=false;$('#guide').textContent='건축 산책　›';tip.textContent=''}
 group('#places',stops.map(s=>s[0]),i=>{stop();focus(i)});
@@ -1579,7 +1589,7 @@ function lighting(hour){
 function skyAt(i,condition){
  sky=i;previousLevel=-1;mark('#sky',i);
  sun.position.set(...[[-900,1800,-700],[-1900,680,500],[550,1200,-1700]][i]);sun.color.set([0xfff3df,0xffad68,0x98c5ff][i]);sun.intensity=[2.05,1.75,.2][i];ambient.intensity=[1.65,.93,.26][i];ambient.color.set([0xf2fbff,0xffcfa4,0x789cdf][i]);
- if(downtown)sun.position.multiplyScalar(3).add(sun.target.position);
+ if(east)sun.position.multiplyScalar(2).add(sun.target.position);
  ambient.groundColor.set(i===2?0x263246:0xffe3d5);
  materials['homes-box'].emissive.set(0xffdbac);
  materials['windows-box'].emissive.set(0xffe3c5);
@@ -1588,8 +1598,8 @@ function skyAt(i,condition){
   const m=materials[kind+'-box'];
   if(m)m.emissive.set(kind==='market'?0xe7f8ff:kind==='taxiway'?0x568aff:0xffad55);
  }
- if(downtown)materials['beacons-box'].emissive.set([0,0x766331,0xffdc8c][i]);
- if(!downtown)meshes['windows-tri'].material.emissive.set([0,0x452630,0x173557][i]);
+ if(east)materials['beacons-box'].emissive.set([0,0x766331,0xffdc8c][i]);
+ if(coast)meshes['windows-tri'].material.emissive.set([0,0x452630,0x173557][i]);
  document.body.style.background=['','radial-gradient(ellipse at 40% 70%,#ffdeaa,#d5a396 60%,#868ba1)','radial-gradient(ellipse,#14233a,#050b15)'][i];
  if(condition!=='clear'){
   sun.intensity*=condition==='rain'?.34:.61;
@@ -1600,9 +1610,9 @@ function skyAt(i,condition){
  renderer.shadowMap.needsUpdate=true;
 }
 function play(){running=true;$('#play').textContent='Ⅱ'}
-const experience=window.createCityExperience({T,scene,city:downtown,paths,transit,height:deck.height,skyAt,manual,focus,play,wake,clamp,view:()=>v});
+const experience=window.createCityExperience({T,scene,city:downtown,east,paths,transit,height:deck.height,skyAt,manual,focus,play,wake,clamp,view:()=>v});
 group('#sky',['☀ 낮','☼ 노을','☾ 밤'],i=>experience.choose([780,1080,1260][i]));
-experience.clock();mark('#season',0);focus(downtown&&window.location?.hash==='#airport'?6:0);v={...target};resize();addEventListener('resize',resize);
+experience.clock();mark('#season',0);focus(east&&window.location?.hash==='#airport'?2:0);v={...target};resize();addEventListener('resize',resize);
 $('#guide').onclick=()=>{if(walk){stop();return}experience.exit();play();walk=true;$('#guide').textContent='산책 종료　×';focus(1)};
 const quality=$('#quality');
 function syncQuality(){
@@ -1619,7 +1629,7 @@ quality.onclick=()=>{
 $('#info').onclick=()=>$('dialog').showModal();
 $('#play').onclick=()=>{running=!running;$('#play').textContent=running?'Ⅱ':'▶'};
 $('#speed').onclick=()=>{speed=speed===4?1:speed*2;$('#speed').textContent=speed+'×'};
-const closeups=downtown?[
+const closeups=east?[...airport.views]:downtown?[
  ['텐진 상점가',-711,5,-9,112,.03,.4],
  ['나카스 야타이',naka(10)+64,4.12,10,34,-1.3,.23],
  ['하카타역 광장',739,4,358,104,-.44,.87],
@@ -1631,12 +1641,12 @@ const closeups=downtown?[
  ['타워 광장',-475,4,-42,109,-.8,.62],
  ['횡단보도',crossX,4,crossZ,79,.35,.8]
 ];
-if(downtown)shopTypes.forEach((name,i)=>{
+if(!coast)shopTypes.forEach((name,i)=>{
  const lot=shopViews.get(6+i);
  if(lot)closeups.push([name,lot.x,4.48,lot.z+lot.side*2.3,26,lot.side>0?.1:Math.PI+.1,.21]);
 });
 const picker=$('#street');
-closeups.push(
+if(!east)closeups.push(
  [downtown?'나카강 다리':'해안 다리',deck.main.x,8,deck.main.z,downtown?184:137,.21,.33],
  [downtown?'나카스 이자카야 거리':'모모치 식당가',downtown?-188:-904,7,downtown?-120:-195,105,.055,.59]
 );
@@ -1647,9 +1657,8 @@ if(downtown)closeups.push(
  ['구시다 신사 참배길',177,10,-148,104,-.12,.7],
  ['텐진 중앙공원',-490,5,-103,144,-.27,.76]
 );
-else closeups.push(['해양 스포츠',257,3,-548,380,.3,.67],['해변 예식장',-484,16,-526,128,-.1,.56],['박물관 산책로',-475,6,204,308,.13,.89]);
+else if(coast)closeups.push(['해양 스포츠',257,3,-548,380,.3,.67],['해변 예식장',-484,16,-526,128,-.1,.56],['박물관 산책로',-475,6,204,308,.13,.89]);
 if(downtown)closeups.push(
- ...airport.views,
  ['야타이 보행로',naka(42)+55,4,42,88,-.95,.83],
  ['버스 승강장',724,6,network.bays[0].z,147,-1.38,.99],
  ['택시 승강장',724,6,network.bays[1].z,143,-1.38,.99],
@@ -1666,7 +1675,7 @@ picker.onchange=()=>{
  picker.value='';wake();
 };
 function manual(){stop();active=-1;mark('#places',-1)}
-function zoom(f){manual();target.width=clamp(target.width*f,26,downtown?Math.max(9900,8200*innerWidth/innerHeight):6500)}
+function zoom(f){manual();target.width=clamp(target.width*f,26,east?Math.max(7050,5600*innerWidth/innerHeight):6500)}
 $('#plus').onclick=()=>zoom(.65);$('#minus').onclick=()=>zoom(1.54);
 $('#north').onclick=()=>{manual();target.a=Math.round(v.a/(Math.PI*2))*Math.PI*2};
 canvas.onwheel=e=>{e.preventDefault();if(experience.walking)return;zoom(Math.exp(clamp(e.deltaY,-220,220)*.0018))};
@@ -1682,17 +1691,17 @@ canvas.onpointermove=e=>{
  if(pts.size>1||e.buttons===2||e.shiftKey){
  if(pts.size>1){const other=[...pts.values()].find(p=>p.pointerId!==e.pointerId),dist=p=>Math.max(1,Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY));zoom(dist(prev)/dist(e));dx/=2;dy/=2}
  const unit=v.width/innerWidth,c=Math.cos(v.a),s=Math.sin(v.a);dy/=Math.sin(v.p);
- target.x=clamp(target.x-unit*(dx*c+dy*s),-1100,extent.right);target.z=clamp(target.z-unit*(dy*c-dx*s),extent.top,extent.bottom);
+ target.x=clamp(target.x-unit*(dx*c+dy*s),extent.left,extent.right);target.z=clamp(target.z-unit*(dy*c-dx*s),extent.top,extent.bottom);
  }else{target.a-=dx*.006;target.p=clamp(target.p+dy*.005,.18,1.566)}
 };
 $('#photo').onclick=()=>{
  const out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height;
  const ctx=out.getContext('2d');ctx.fillStyle=['#e6ebea','#efc4a4','#172440'][sky];ctx.fillRect(0,0,out.width,out.height);ctx.drawImage(canvas,0,0);
- if(downtown){
+ if(!coast){
   ctx.font='14px system-ui';ctx.fillStyle='#081727be';ctx.fillRect(0,out.height-25,248,25);
   ctx.fillStyle='#fff';ctx.fillText('© OpenStreetMap contributors · ODbL',6,out.height-7,235);
  }
- const a=document.createElement('a');a.download=downtown?'Fukuoka-Hakata-Tenjin.png':'Fukuoka-Momochi.png';a.href=out.toDataURL();a.click()
+ const a=document.createElement('a');a.download=east?'Fukuoka-Hakata-East-Airport.png':downtown?'Fukuoka-Hakata-Tenjin.png':'Fukuoka-Momochi.png';a.href=out.toDataURL();a.click()
 };
 const reduceMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 let pending=false;
@@ -1725,7 +1734,7 @@ function frame(now){
  }
  details(street?90:v.width);
  lighting(experience.hour);
- if(!downtown&&sky===2)materials['windows-tri'].emissive.setHSL((transit.clock*.05)%1,.8,.26);
+ if(coast&&sky===2)materials['windows-tri'].emissive.setHSL((transit.clock*.05)%1,.8,.26);
  if(downtown&&sky===2)materials['reflection-box'].emissive.setHSL(.06+.05*Math.sin(transit.clock),.88,.19);
  shadow.visible=!lightMode;
  const {x,y,z,a,p,width}=v,h=width*innerHeight/innerWidth;
