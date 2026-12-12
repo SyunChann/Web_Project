@@ -99,10 +99,11 @@ function buildDowntown(){
  for(let z=-800;z<805;z+=15){
   const x=naka(z);
   if(streets.every(b=>Math.abs(b-z)>18)){
-   tree(x-60,z,10);if(z<325)tree(x+60,z,8);
-   if(z>-58&&z<136){
+   tree(x-60,z,10);if(z<325&&(z< -35||z>130))tree(x+60,z,8);
+   if(z>=-35&&z<=130){
     rect(x+68,z,12,8,'#b73f29',6,1);
-    part(x+68,2,z,10,4,7,'#ca9654');
+    fine(x+72,2,z,1,4,7,'#ca9654');
+    for(const end of [-3,3])fine(x+64,2,z+end,.28,4,.28,'#7a4630');
     for(let i=-1;i<=1;i++)part(x+62,5,z+i*2,1,2,1,'#ffaf45',0,'box','signs');
    }
   }
@@ -135,7 +136,7 @@ function buildDowntown(){
   for(let y=8;y<43;y+=6)part(x-4*Math.cos(a),y,z-4*Math.sin(a),49,2,17,white,-a);
  }
  for(const z of [2,150]){circle(116,3,z,58,49,70,'#ad493a');for(let y=7;y<51;y+=6)circle(116,y,z,60,2,72,'#f4ae62')}
- for(let i=0;i<16;i++)circle(178+19*Math.sin(i*.393),4,76+19*Math.cos(i*.393),1,8+i%4,1,'#ddffff');
+ 
  // Kushida shrine courtyard.
  grove(190,-179,188,87,155);
  for(let i=0;i<3;i++){
@@ -235,7 +236,6 @@ for(let i=0;i<13;i++){
 }
 grove(177,-45,125,95,154);grove(837,-344,364,46,141);
 for(let i=0;i<70;i++)tree(-787+i*10,-327,10);
-for(let i=0;i<100;i++){let x=-475+(rand()-.5)*48,z=-20-rand()*235;part(x,3.4,z,1,1.8,1,pick(['#cc593d',glass,white,'#28374a']))}
 
 }
 
@@ -281,12 +281,68 @@ function shopSign(x,y,z,word,tint,angle=0,width=9){
  const mesh=new T.Mesh(new T.PlaneGeometry(width,width*.3125),new T.MeshBasicMaterial({map,side:T.DoubleSide}));
  mesh.position.set(x,y,z);mesh.rotation.y=angle;labels.push(mesh);scene.add(mesh);
 }
-const paths=[];
+const paths=[],seats=[],glassPanels=[];
+const shopTypes=[
+ ['LAWSON','#1671bc',[white,'#1671bc',white]],
+ ['7-ELEVEN','#147652',['#ee8228','#168553','#ce3725']],
+ ['FamilyMart','#1974ac',['#14aa6a',white,'#1687cc']]
+];
+function convenience(x,index){
+ const [name,brand,bands]=shopTypes[index];
+ // Open-front shell with a recessed entrance, glazed shop windows and lit shelves.
+ rect(x,-15,18,13,white,2,.28);
+ part(x,2,-21,18,6,.4,'#d7d6ce');
+ rect(x,-15,19,14,white,8,.6);
+ for(const sign of [-1,1]){
+  part(x+sign*8.8,2,-15,.4,6,12,metal);
+  fine(x+sign*1.6,2,-9,.18,4.4,.2,metal);
+  fine(x+sign*5.2,2,-9,7.2,.4,.25,brand);
+  for(let i=0;i<3;i++){
+   const a=x+sign*5.2;
+   fine(a,2.5+i*.77,-10.6,6.2,.12,1,white);
+   for(let j=0;j<10;j++)fine(a-2.7+j*.6,2.6+i*.77,-10.5,.43,.4+j%3*.08,.54,[brand,'#d59735','#be4230',white,'#73a450'][(i+j)%5]);
+  }
+  glow(x+sign*4.6,6,-12,7,.12,.4,'#fff3cc');
+  const pane=new T.Mesh(new T.PlaneGeometry(7,3.5),new T.MeshBasicMaterial({color:0x93dcee,transparent:true,opacity:.24,depthWrite:false}));
+  pane.position.set(x+sign*5.2,4.2,-8.95);glassPanels.push(pane);scene.add(pane);
+  for(let k=1;k<4;k++)fine(x+sign*(1.6+k*1.8),2.4,-8.9,.095,3.7,.12,metal);
+ }
+ fine(x,6,-8.6,18.5,2,.6,white);
+ bands.forEach((c,i)=>fine(x,7.65-i*.62,-8.21,18.5,.61,.16,c));
+ shopSign(x,7.28,-8,name,brand,0,8);
+ fine(x-8,2,-6,.24,8,.24,metal);
+ shopSign(x-8,10,-6,name,brand,0,5);
+ vending(x+8,-6,2);
+}
+function trail(points,y,width,count,tint='#d7be9a',bike=false){
+ const spans=[];let length=0;
+ for(let i=1;i<points.length;i++){
+  const [x,z]=points[i-1],[u,v]=points[i],dx=u-x,dz=v-z;
+  const size=Math.hypot(dx,dz),angle=Math.atan2(dx,dz);
+  if(width)rect((x+u)/2,(z+v)/2,width,size+.32,tint,y-.17,.17,angle);
+  spans.push({x,z,dx,dz,size,angle,start:length});length+=size;
+ }
+ paths.push({spans,length,y,count,bike});
+}
 function promenade(x,z,y,n){
  for(let i=-3;i<=3;i++){
   bench(x+i*11,z,y);streetLamp(x+i*11-4,z,y);
+  if(i%2===0)seats.push([x+i*11,z+.24,y+.58,0]);
  }
- vending(x+37,z,y);paths.push([x,z+4,y,n]);
+ vending(x+37,z,y);trail([[x-37,z+4],[x+37,z+4]],y+.06,5,n);
+}
+const crossX=downtown?697:-645,crossZ=downtown?368:15;
+const signals=[];
+for(let j=-6;j<=6;j++)rect(crossX+j*1.73,crossZ,1,6,white,3.9,.12);
+for(const side of [-1,1]){
+ const x=crossX+side*13;
+ fine(x,3.3,crossZ+4,.3,4,.3,'#293742');
+ fine(x,6,crossZ+4,1.4,2,.5,'#172b35');
+ for(const i of [0,1]){
+  const lamp=new T.Mesh(shapes.box,new T.MeshBasicMaterial());
+  lamp.position.set(x,6.55+i*.9,crossZ+4);lamp.scale.set(.73,.68,.65);
+  signals.push(lamp);scene.add(lamp);
+ }
 }
 if(downtown){
  promenade(757,339,3,30);promenade(-482,-39,2.7,24);promenade(179,-124,2,16);
@@ -294,7 +350,7 @@ if(downtown){
  shopSign(176,17,-132,'櫛田神社','#904939',0,17);
  shopSign(201,31,181,'CANAL CITY','#913735',0,32);
  for(let i=0;i<12;i++){
-  const z=-45+i*15,x=naka(z)+68;
+  const z=-35+i*15,x=naka(z)+68;
   fine(x-5.2,2.4,z,1,1.3,7,'#b78959');
   for(let j=-2;j<=2;j++){
    fine(x-6.4,2.3,z+j*1.35,.6,.85,.6,'#a34832');
@@ -305,21 +361,43 @@ if(downtown){
   fine(x-10,3.65,z,.28,.16,7.5,'#35424a');
   for(let k=0;k<3;k++)part(x-20-k*4,2.55,z,1.9,.1,4-k,'#e8a956',0,'box','reflection');
  }
- for(let i=0;i<7;i++){
-  const x=-756+i*16;
-  fine(x,2,-15,15,8,12,'#e1d5bf');fine(x,3,-8.8,14,4,.5,glass);
-  for(let j=0;j<7;j++)fine(x+j*2-6,7,-8,2,.45,3,j%2?white:'#c64c39');
-  shopSign(x,9,-8,['喫茶','本屋','酒店','コンビニ','珈琲','茶屋','食堂'][i],i===3?'#198767':'#433f42');
-  vending(x+5,-6,2);
+ for(let i=0;i<3;i++)convenience(-758+i*47,i);
+ for(const x of [-734,-687]){
+  fine(x,2,-15,19,7,13,'#ac6d50');fine(x,2,-8.3,16,4,.6,glass);
+  for(let j=0;j<9;j++)fine(x+j*2-8,6,-8,2,.45,3,j%2?white:'#c64c39');
+  shopSign(x,8,-7,x===-734?'喫茶':'本屋','#433f42');
  }
- paths.push([-707,-3,2,20]);
+ trail([[-771,-2],[-710,-2],[-649,-2]],2.16,6,23);
+ trail([[739,352],[739,405],[776,405],[788,414]],3.2,6,32);
+ trail([[738,425],[754,442],[754,534]],3.2,5,20);
+ const bank=Array.from({length:18},(_,i)=>{const z=-34+i*10;return [naka(z)+55,z]});
+ trail(bank,2.82,5,27,'#bc9067');
+ for(let j=0;j<12;j++){
+  const z=-35+j*15,x=naka(z)+68;
+  seats.push([x-6.4,z,3.15,Math.PI/2],[x-6.4,z+1.35,3.15,Math.PI/2]);
+  fine(x-4,3.2,z,2,.25,6,metal);
+  for(let i=-1;i<=1;i++)fine(x-4,3.5,z+i*1.4,1,.32,1,'#384345');
+ }
+ const ring=Array.from({length:33},(_,i)=>[178+45*Math.sin(i*Math.PI/16),76+45*Math.cos(i*Math.PI/16)]);
+ trail(ring,3.7,5,34,'#eacdb0');
 }else{
- promenade(-475,-131,3.3,28);promenade(-480,-486,6,9);promenade(-473,335,3,23);
+ promenade(-475,-131,3.3,28);promenade(-480,-492,6,9);promenade(-473,335,3,23);
+ trail([[-494,-122],[-494,-52],[-479,-33],[-451,-33],[-451,-113]],3.5,5,38);
+ trail([[-924,-353],[-735,-353],[-568,-353],[-423,-353],[-180,-353]],3.4,9,82,'#ba9165');
+ trail([[-920,-343],[-185,-343]],3.45,4,12,'#96a59c',true);
+ for(let i=0;i<120;i++)fine(-923+i*6,3.41,-353,.1,.03,9,'#876b50');
+ for(let j=0;j<2;j++)for(let i=0;i<20;i++){
+  const x=-505+j*60,z=-248+i*5.6;
+  part(x,3,z,.42,4,.42,'#604231');
+  part(x,6,z,6,5,6,'#ffc4d5',0,'leaf','trees');
+ }
+ trail([[-475,-251],[-475,-145]],3.55,8,20);
  shopSign(-475,10,49.5,'FUKUOKA TOWER','#23546e',0,24);
  shopSign(-473,21,403,'福岡市博物館','#69574c',Math.PI,25);
  for(let i=0;i<32;i++){
   const x=-918+i*24,z=-380+Math.sin(i)*7;
   fine(x,2.4,z,.18,3,.18,white);part(x,5.4,z,6,1.8,6,i%2?'#e25f45':white,0,'cone','fine');
+  if(i%2===0)seats.push([x+2,z,2.75,0]);
   fine(x+2,2.5,z,1,.25,3,'#58acae');
  }
  for(let i=0;i<72;i++){
@@ -327,27 +405,74 @@ if(downtown){
   fine(519+165*Math.sin(a),6,-137+165*Math.cos(a),1,15,1,metal);
   glow(519+165*Math.sin(a),21,-137+165*Math.cos(a),2,1,2,'#ffdf98');
  }
- paths.push([519,39,6,30]);
+ trail([[457,39],[580,39]],6.1,4,27);
 }
 const walkers=[];
-for(const [x,z,y,n] of paths)for(let i=0;i<n;i++)walkers.push([x,z+(i%4)*1.4,y,i*31%76,(i%2?1:-1)*(1+i%5*.14)]);
-const crowd=new T.InstancedMesh(shapes.box,new T.MeshLambertMaterial(),walkers.length*4);
+for(const path of paths)for(let i=0;i<path.count;i++)walkers.push({path,offset:(i+.5)*path.length/path.count,speed:(i%2?-1:1)*(path.bike?4.8:1.05+i%5*.15)});
+const crossers=10;
+const crowd=new T.InstancedMesh(shapes.box,new T.MeshLambertMaterial(),(walkers.length+seats.length+crossers)*9);
 crowd.frustumCulled=false;scene.add(crowd);
-const clothes=['#284858','#be5341','#eab047','#f3ecd9','#466973'];
-walkers.forEach((_,i)=>['#deb28c',clothes[i%5],'#394152','#394152'].forEach((c,k)=>crowd.setColorAt(i*4+k,color.set(c))));
+const wheels=new T.InstancedMesh(new T.TorusGeometry(.37,.055,5,16),new T.MeshLambertMaterial({color:0x293842}),24);
+wheels.frustumCulled=false;scene.add(wheels);
+const clothes=['#284858','#be5341','#eab047','#f3ecd9','#466973','#647bbb','#d887a1'];
+for(let i=0;i<crowd.count/9;i++){
+ const shirt=clothes[i%7],pants=i%3?'#304055':'#a58469';
+ ['#e7b896',shirt,pants,pants,shirt,shirt,i%4?'#392f2b':white,'#854428','#277890'].forEach((c,k)=>crowd.setColorAt(i*9+k,color.set(c)));
+}
+const fountain=new T.InstancedMesh(shapes.box,new T.MeshBasicMaterial({color:0xbffbff}),24);
+fountain.frustumCulled=false;scene.add(fountain);
 let walked=0;
 function pedestrians(dt){
  walked+=dt;
- if(!crowd.visible)return;
- walkers.forEach(([cx,z,y,offset,s],i)=>{
-  const x=cx+((offset+walked*s)%76+76)%76-38;
-  const stride=Math.sin(walked*6+i)*.2;
-  function limb(k,dx,dy,w,h,d){
-   obj.position.set(x+dx,y+dy,z);obj.scale.set(w,h,d);obj.rotation.y=0;obj.updateMatrix();crowd.setMatrixAt(i*4+k,obj.matrix);
+ fountain.visible=downtown&&crowd.visible;
+ if(fountain.visible){
+  for(let i=0;i<24;i++){
+   const a=i*Math.PI/12,h=6+4*Math.cos(a*3+walked*2);
+   obj.position.set(178+19*Math.sin(a),4+h/2,76+19*Math.cos(a));obj.rotation.set(0,0,0);
+   obj.scale.set(.5,h,.5);obj.updateMatrix();fountain.setMatrixAt(i,obj.matrix);
   }
-  limb(0,0,1.68,.37,.39,.37);limb(1,0,1.12,.44,.8,.52);limb(2,stride,.4,.2,.8,.2);limb(3,-stride,.4,.2,.8,.2);
- });
- crowd.instanceMatrix.needsUpdate=true;
+  fountain.instanceMatrix.needsUpdate=true;
+ }
+ wheels.visible=crowd.visible&&!downtown;
+ for(const lamp of signals)lamp.visible=crowd.visible;
+ if(!crowd.visible)return;
+ let index=0,wheel=0;
+ function person(x,z,y,a,stride,sitting=false,bike=false){
+  const sin=Math.sin(a),cos=Math.cos(a);
+  function piece(k,side,height,forward,w,h,d,tilt=0){
+   obj.position.set(x+cos*side+sin*forward,y+height,z-sin*side+cos*forward);
+   obj.scale.set(w,h,d);obj.rotation.set(tilt,a,0,'YXZ');obj.updateMatrix();crowd.setMatrixAt(index*9+k,obj.matrix);
+  }
+  const base=sitting ? .35:0;
+  piece(0,0,1.64-base,0,.35,.36,.35);piece(6,0,1.82-base,0,.38,.13,.39);
+  piece(1,0,1.12-base,0,.46,.73,.34);
+  for(const j of [-1,1]){
+   piece(j<0?2:3,j*.13,sitting ? .29:.4,sitting ? .26:0,.19,.8,.21,sitting?-1.15:j*stride);
+   piece(j<0?4:5,j*.31,1.1-base,bike ? .21:0,.15,.64,.17,bike?-.95:-j*stride);
+  }
+  piece(7,0,1.12-base,-.21,index%3 ? .32:0,.44,.14);
+  piece(8,0,.55,0,bike ? .12:0,.18,1.4);
+  if(bike)for(const j of [-1,1]){
+   obj.position.set(x+j*.62*sin,y+.38,z+j*.62*cos);obj.rotation.set(0,a+Math.PI/2,0);obj.scale.setScalar(1);obj.updateMatrix();wheels.setMatrixAt(wheel++,obj.matrix);
+  }
+  index++;
+ }
+ for(const {path,offset,speed:s} of walkers){
+  const phase=((offset+walked*s)%(path.length*2)+path.length*2)%(path.length*2);
+  const distance=path.length-Math.abs(path.length-phase);
+  const span=path.spans.find(p=>p.start+p.size>=distance)||path.spans.at(-1);
+  const t=(distance-span.start)/span.size,dir=(phase>path.length?-1:1)*Math.sign(s);
+  const lane=dir*(.53+index%3*.29);
+  person(span.x+t*span.dx+Math.cos(span.angle)*lane,span.z+t*span.dz-Math.sin(span.angle)*lane,path.y,span.angle+(dir<0?Math.PI:0),Math.sin(walked*6+index)*.43,false,path.bike);
+ }
+ for(const [x,z,y,a] of seats)person(x,z,y-.43,a,0,true);
+ const phase=walked%32,green=phase<21;
+ signals.forEach((lamp,i)=>lamp.material.color.set(i%2?(green?'#362a2a':'#ff4333'):(green?'#35ff9d':'#163433')));
+ for(let i=0;i<crossers;i++){
+  const t=clamp((phase-i*.24)/17,0,1),dir=(i%2?1:-1)*(Math.floor(walked/32)%2?-1:1);
+  person(crossX+dir*(t-.5)*27,crossZ+(i-4.5)*.52,3.99,dir*Math.PI/2,t>0&&t<1 ? .42*Math.sin(walked*7+i):0);
+ }
+ crowd.instanceMatrix.needsUpdate=true;wheels.instanceMatrix.needsUpdate=true;
 }
 const meshes={},levels=[],materials={};
 for(const [key,items] of Object.entries(batches)){
@@ -378,6 +503,7 @@ function details(width){
  if(level===previousLevel)return;
  previousLevel=level;
  for(const [mesh,min,kind] of levels)mesh.visible=level>=min&&(kind!=='reflection'||sky===2);
+ for(const pane of glassPanels)pane.visible=level===2;
  for(const label of labels)label.visible=level===2;
  crowd.visible=level===2;
  for(const vehicle of vehicleExtras)vehicle.visible=level===2;
@@ -494,15 +620,40 @@ function syncQuality(){
 }
 syncQuality();
 quality.onclick=()=>{
+ if(!walk)tip.textContent="";
  lightMode=!lightMode;previousLevel=-1;resolution();syncQuality();
  try{localStorage.setItem("city-light",String(Number(lightMode)))}catch{/* session only */}
 };
 $('#info').onclick=()=>$('dialog').showModal();
 $('#play').onclick=()=>{running=!running;$('#play').textContent=running?'Ⅱ':'▶'};
 $('#speed').onclick=()=>{speed=speed===4?1:speed*2;$('#speed').textContent=speed+'×'};
+const closeups=downtown?[
+ ['편의점 거리',-711,5,-9,120,.03,.46],
+ ['나카스 야타이',naka(15)+66,5,15,85,-1.1,.49],
+ ['하카타역 광장',739,4,358,104,-.44,.87],
+ ['캐널시티 분수',178,5,76,157,-1,.86],
+ ['횡단보도',crossX,4,crossZ,79,.3,.76]
+]:[
+ ['해변 데크',-718,4,-354,121,2.96,.56],
+ ['벚꽃길',-475,5,-189,104,.55,.72],
+ ['타워 광장',-475,4,-42,109,-.8,.62],
+ ['횡단보도',crossX,4,crossZ,79,.35,.8]
+];
+if(downtown)shopTypes.forEach(([name],i)=>closeups.push([name,-758+i*47,5,-9,32,.09,.28]));
+const picker=$('#street');
+closeups.forEach(([label],i)=>{
+ const option=document.createElement('option');option.value=String(i);option.textContent=label;picker.append(option);
+});
+picker.onchange=()=>{
+ if(picker.value==='')return;
+ const [,x,y,z,width,a,p]=closeups[Number(picker.value)];
+ manual();target={x,y,z,width:width*Math.max(1,innerWidth/innerHeight*.72),a,p};
+ if(lightMode)tip.textContent="보행자와 상점은 경량 모드를 끄면 보여요.";
+ picker.value='';wake();
+};
 function manual(){stop();active=-1;mark('#places',-1)}
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
-function zoom(f){manual();target.width=clamp(target.width*f,74,6500)}
+function zoom(f){manual();target.width=clamp(target.width*f,26,6500)}
 $('#plus').onclick=()=>zoom(.65);$('#minus').onclick=()=>zoom(1.54);
 $('#north').onclick=()=>{manual();target.a=Math.round(v.a/(Math.PI*2))*Math.PI*2};
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-220,220)*.0018))};

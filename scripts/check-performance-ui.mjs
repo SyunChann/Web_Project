@@ -126,6 +126,11 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="0"'));
     await evaluate('document.querySelector("#quality").click()');
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
+    await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?5:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
+    await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'));
+    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?9:5);
+    await evaluate('document.querySelector("#play").click()');
+    await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="false"'));
     console.log("Detail, pause, lightweight mode and wake passed",name);
   }
   await checkDetail("coast");
