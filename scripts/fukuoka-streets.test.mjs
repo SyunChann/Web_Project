@@ -81,3 +81,24 @@ test("Hankyu retains its name if the browser has no Japanese font",()=>{
   sign(0,0,0,"HAKATA HANKYU","#333",0,53);
   assert.deepEqual(words,["HAKATA HANKYU","DEPARTMENT STORE"]);
 });
+
+test("Hakata terminal opens the east curb and separates turning traffic from through traffic",()=>{
+  const network=window.fukuokaTraffic;
+  const gates=network.entrances(network.stationX,1,240,597);
+  assert.equal(gates.length,4);
+  const curb=[];
+  window.buildFukuokaRoads({
+    city:true,streets:[-64,227,610],roads:[network.stationX],naka:()=>-240,hakata:()=>20,
+    crossX:network.stationX,crossZ:368,trail:()=>({}),
+    part(x,y,z,w,h,d){
+      if(x>708&&x<713&&y+h>3.8)curb.push([z-d/2,z+d/2]);
+    }
+  });
+  assert.ok(curb.length>0);
+  for(const gate of gates)assert.ok(curb.every(([a,b])=>a>=gate+5||b<=gate-5));
+  for(let t=0;t<32;t+=.5){
+    const {exit,ns,walk,crossing}=network.lights(t);
+    if(exit!==2)assert.equal(ns,2);
+    if(walk)assert.equal(crossing,2);
+  }
+});
