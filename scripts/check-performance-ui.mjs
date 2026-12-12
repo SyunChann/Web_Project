@@ -8,7 +8,7 @@ assert.ok(chromePath,"Chrome is required for the UI regression check");
 const profile=mkdtempSync(join(tmpdir(),"archive-ui-"));
 const server=spawn(process.execPath,["node_modules/next/dist/bin/next","start","--port","4300","--hostname","127.0.0.1"],{stdio:["ignore","pipe","pipe"]});
 let serverLog="";server.stdout.on("data",d=>serverLog+=d);server.stderr.on("data",d=>serverLog+=d);
-const chrome=spawn(chromePath,["--headless=new","--no-sandbox","--disable-dev-shm-usage","--remote-debugging-address=127.0.0.1","--remote-debugging-port=9433","--remote-allow-origins=*","--user-data-dir="+profile,"about:blank"],{stdio:"ignore"});
+const chrome=spawn(chromePath,["--enable-unsafe-swiftshader","--headless=new","--no-sandbox","--disable-dev-shm-usage","--remote-debugging-address=127.0.0.1","--remote-debugging-port=9433","--remote-allow-origins=*","--user-data-dir="+profile,"about:blank"],{stdio:"ignore"});
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(check,timeout=30000){
   const start=Date.now();while(Date.now()-start<timeout){try{const value=await check();if(value)return value;}catch{}await pause(150);}
@@ -114,5 +114,18 @@ try {
   socket.removeEventListener("message",recordRestaurantRequest);
   console.log("Overseas restaurant checks passed: stored official images, mobile/desktop, detail and zero Google API/photo requests.");
   console.log("Browser checks passed: LCK mobile summary, deferred match data, detailed analysis, weather city shell.");
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/fukuoka.html"});
+  await until(()=>evaluate('document.querySelectorAll("#places button").length===6'));
+  await pause(1200);
+  const sceneCheck=await evaluate(`(()=>{
+    const canvas=document.querySelector("canvas"),gl=canvas.getContext("webgl2")||canvas.getContext("webgl");
+    const data=new Uint8Array(4);gl.readPixels(canvas.width>>1,canvas.height>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,data);
+    document.querySelector("#places button:nth-child(2)").click();
+    document.querySelector("#sky button:last-child").click();
+    document.querySelector("#season button:nth-child(3)").click();
+    return [data[3],document.querySelectorAll("button.on").length];
+  })()`);
+  assert.deepEqual(sceneCheck,[255,3]);
+  console.log("Fukuoka WebGL scene, landmark, sky and season controls passed.");
 } catch(error) {console.error(serverLog.slice(-3000));throw error;}
 finally {socket?.close();server.kill("SIGTERM");chrome.kill("SIGTERM");await pause(500);rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});}

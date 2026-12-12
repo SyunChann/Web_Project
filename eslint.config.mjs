@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     // Prebuilt Pixel Agents vendor bundle.
+    "public/momochi/three.min.js",
     "public/pixel-agents/assets/*.js",
   ]),
 ]);
