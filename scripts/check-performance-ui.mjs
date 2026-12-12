@@ -140,7 +140,7 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
     await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?8:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'),90000);
-    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?20:10);
+    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?27:10);
     const walks=await evaluate(`Array.from(document.querySelector('#street').options).map(o=>o.text)`);
     for(const walk of name==="city"?["구시다 신사 참배길","텐진 중앙공원"]:["박물관 산책로"]){
       assert.ok(walks.includes(walk));
@@ -152,7 +152,7 @@ try {
       })()`);
       await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && document.querySelector("canvas").dataset.detail==="2"'));
     }
-    for(const walk of name==="city"?["나카강 다리","나카스 이자카야 거리"]:["해안 다리","모모치 식당가"]){
+    for(const walk of name==="city"?["나카강 다리","나카스 이자카야 거리","하카타역 동쪽","공항 국제선","공항 국내선","활주로 · 관제탑","착륙 지점","미카사강","산노 공원"]:["해안 다리","모모치 식당가"]){
       assert.ok(walks.includes(walk));
     }
     if(name==="city"){
@@ -161,14 +161,14 @@ try {
     }
     await evaluate(`document.querySelector('#experience').click()`);
     assert.equal(await evaluate('document.querySelector("#explore").hidden'),false);
-    assert.equal(await evaluate('document.querySelector("#footpath").options.length'),name==="city"?8:6);
+    assert.equal(await evaluate('document.querySelector("#footpath").options.length'),name==="city"?11:6);
     // A weather change must update lighting even with the simulation clock paused.
     await evaluate(`(()=>{
       const weather=document.querySelector("#weather");
       weather.value="cloud";weather.dispatchEvent(new Event("change"));
     })()`);
     assert.equal(await evaluate("document.body.dataset.weather"),"cloud");
-    for (const ride of name==="city"?["train","local","boat","bus"]:["bus","boat"]){
+    for (const ride of name==="city"?["train","local","boat","bus","plane","shuttle"]:["bus","boat"]){
       await evaluate(`document.querySelector('#ride-${ride}').click()`);
       await until(()=>evaluate(`document.querySelector("canvas").dataset.ride==="${ride}" && document.querySelector("#tripName").textContent.includes("·")`));
       await evaluate(`document.querySelector('#play').click()`);
@@ -212,7 +212,7 @@ try {
   assert.deepEqual(sceneCheck,[255,3]);
   await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await evaluate('document.querySelector(".switch a:first-child").click()');
-  await until(()=>evaluate('document.querySelectorAll("#places button").length===7'));
+  await until(()=>evaluate('document.querySelectorAll("#places button").length===9'));
   assert.equal(await evaluate(`(()=>{
     const canvas=document.querySelector("canvas"),gl=canvas.getContext("webgl2")||canvas.getContext("webgl");
     const data=new Uint8Array(4);gl.readPixels(canvas.width>>1,canvas.height>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,data);
