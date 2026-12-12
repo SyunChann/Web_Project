@@ -1,5 +1,40 @@
+// Coordinates and signal phases shared by the model and the moving vehicles.
+// X increases eastward, Z southward. Cars keep left.
+window.fukuokaTraffic={
+ stationX:697,platformX:739,laneX:754,halfWidth:5,exitLine:718,
+ bays:[{z:292,inlet:261,outlet:327,bus:true},{z:466,inlet:431,outlet:501,bus:false}],
+ rails:{first:913,spacing:16,count:7,platformOffset:8,local:2,express:4,center:408,top:12.4},
+ lights(seconds){
+  const t=seconds%32;
+  // 0 green, 1 amber, 2 red. Keep clearance time after turning and crossing.
+  return {
+   ew:t<13?0:t<15?1:2,
+   ns:t<17?2:t<29?0:t<31?1:2,
+   exit:t<2?2:t<9?0:t<11?1:2,
+   walk:t<21,
+   crossing:t<23?2:t<29?0:t<31?1:2
+  };
+ },
+ crossing(city){return city?{x:this.stationX,z:368}:{x:-645,z:15}},
+ entrances(x,side,from,to){
+  if(x!==this.stationX||side!==1)return [];
+  return this.bays.flatMap(b=>[b.inlet,b.outlet]).filter(z=>z>from&&z<to);
+ },
+ segments(start,end,breaks){
+  const sections=[];
+  let a=start;
+  for(const [lo,hi] of breaks.sort((a,b)=>a[0]-b[0])){
+   if(a<lo)sections.push([a,Math.min(lo,end)]);
+   a=Math.max(a,hi);
+  }
+  if(a<end)sections.push([a,end]);
+  return sections.filter(([a,b])=>b>a);
+ }
+};
+
 // Section heights are shared by the bridge meshes, traffic, cycling and footpaths.
 window.buildFukuokaRoads=function({city,streets,roads,naka,hakata,part,trail,crossX,crossZ}){
+ const network=window.fukuokaTraffic;
  const paint='#f8f4e4',pavement='#d8d3c6',steel='#39686d',asphalt='#60696c';
  const edge=z=>z===105?18:city?13:11.5;
  const spans=[];
@@ -82,13 +117,32 @@ window.buildFukuokaRoads=function({city,streets,roads,naka,hakata,part,trail,cro
    const mid=(from+to)/2,len=to-from;
    part(x,1.95,mid,22,1.7,len,asphalt);
    if(len>9)for(const s of [-1,1]){
-    part(x+13.25*s,1.95,mid,4.5,1.91,len-9,pavement);
+    const cuts=network.entrances(x,s,from,to).map(z=>[z-network.halfWidth,z+network.halfWidth]);
+    if(x===crossX&&crossZ>from&&crossZ<to)cuts.push([crossZ-3.3,crossZ+3.3]);
+    for(const [a,b] of network.segments(from+4.5,to-4.5,cuts)){
+     const center=(a+b)/2;
+     part(x+13.25*s,1.95,center,4.5,1.91,b-a,pavement);
+     part(x+13.45*s,3.86,center,.52,.06,b-a,'#d6b960',0,'box','fine');
+     part(x+11.2*s,3.86,center,.4,.12,b-a,'#aaa89e',0,'box','fine');
+    }
+    if(x===crossX&&crossZ>from&&crossZ<to)
+     part(x+13.25*s,1.95,crossZ,4.5,1.72,6.6,pavement);
    }
    if(len<=22)continue;
    // Break the paint before each stop line, including the mid-block crossing.
    const start=from+11,end=to-11;
-   const ranges=x===crossX&&crossZ>start&&crossZ<end
-    ?[[start,crossZ-8],[crossZ+8,end]]:[[start,end]];
+   const cuts=[];
+   if(x===crossX&&crossZ>start&&crossZ<end)cuts.push([crossZ-8,crossZ+8]);
+   if(city&&x===network.stationX)for(const b of network.bays){
+    if(b.bus&&b.inlet>start&&b.inlet<end)cuts.push([b.inlet-6,b.inlet+6]);
+    for(const z of b.bus?[b.outlet]:[b.inlet,b.outlet]){
+     if(z<=start||z>=end)continue;
+     cuts.push([z-12,z+12]);
+     for(const dir of [-1,1])
+      part(x+dir*5.45,3.71,z-dir*10,10.5,.05,.65,paint,0,'box','trim');
+    }
+   }
+   const ranges=network.segments(start,end,cuts);
    for(const [a,b] of ranges){
     if(b<=a)continue;
     part(x,3.67,(a+b)/2,.3,.042,b-a,'#edbb64',0,'box','trim');

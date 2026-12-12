@@ -41,6 +41,7 @@ const white='#faf2df',glass='#427788',metal='#cdd6d0',sand='#efd5a1';
 part(0,-91,0,2200,30,1660,'#293f46');part(0,-61,0,2200,9,1660,'#a18768');part(0,-52,0,2200,43,1660,'#c49b74');
 part(0,-9,0,2200,9,1660,'#429ead');
 const downtown=document.body.dataset.area==='city';
+const network=window.fukuokaTraffic;
 const paths=[],seats=[],glassPanels=[],frontages=[];
 const streets=downtown?[-672,-447,-321,-64,227,610,757]:[-321,105,299,545,761];
 const roadCenters=downtown?[-1020,-815,-616,334,522,697,1059]:[-1000,-800,-645,-302,-110,72,290,718,952];
@@ -180,33 +181,46 @@ function riverfront(){
 // Hakata west exit. The station mall shares the concourse, KITTE stands across the south plaza.
 function terminal(){
  const west=-Math.PI/2;
- function stop(x,z,bus){
-  const shade=bus?'#256b76':'#285242';
-  rect(x,z,37,80,'#646f73',3,.28);
-  rect(x,z,22,58,'#d3ccbb',3.29,.36);
-  for(const side of [-1,1]){
-   for(let i=-2;i<=2;i++)rect(x+side*15,z+i*9,.26,5,white,3.31,.05);
-   for(let i=-2;i<=2;i++)part(x+side*4,3.65,z+i*11,.45,4.4,.45,metal);
+ function stop({z,inlet,outlet,bus}){
+  const {platformX:x,laneX:lane,stationX,halfWidth:w,exitLine}=network;
+  const shade=bus?'#256b76':'#285242',asphalt='#60696c',edge=stationX+11;
+  const north=inlet+w,south=outlet-w,mid=(north+south)/2;
+  // Both driveways meet the through road at exactly the same elevation.
+  for(const d of [inlet,outlet]){
+   rect((edge+lane+w)/2,d,lane+w-edge,2*w,asphalt,1.95,1.7);
+   for(let i=-3;i<=3;i++)rect(stationX+13.25,d+i*1.35,4,.72,white,3.68,.05);
+   for(const s of [-1,1])fine(stationX+13.45,3.88,d+s*(w+.73),1.55,.06,1.4,'#deb259');
   }
+  rect(lane,mid,2*w,south-north,asphalt,1.95,1.7);
+  rect((edge+lane-w)/2,mid,lane-w-edge,south-north,'#d8d3c6',2.1,1.72);
+  rect(x,mid,20,south-north,'#d3ccbb',3.83,.07);
+  for(const side of [-1,1]){
+   fine(lane+side*(w-.45),3.66,mid,.24,.05,south-north-7,white);
+   for(let i=-2;i<=2;i++)part(x+side*4,3.89,z+i*11,.45,4.16,.45,metal);
+   fine(lane-w-.7,3.91,z+side*12,.48,.055,22,'#dbb959');
+  }
+  function arrow(px,pz,dir){
+   fine(px,3.68,pz,5.3,.05,.38,white);
+   for(const d of [-1,1])part(px+dir*1.62,3.68,pz+d*.67,2.72,.05,.4,white,d*dir*.55,'box','fine');
+  }
+  arrow(732,inlet,1);arrow(732,outlet,-1);
+  rect(exitLine,outlet,.66,2*w-.8,white,3.69,.05);
+  for(const side of [-1,1])for(let i=-3;i<=3;i++)rect(lane,z+side*21+i*.88,9,.48,white,3.69,.05);
+  fine(lane,3.7,z+16,8.75,.055,.58,white);
   rect(x,z,12,53,shade,8,.55);
   for(const side of [-1,1])glow(x+side*6,8,z,.32,.42,53,'#fdefc5');
   for(let i=-4;i<=4;i++)rect(x,z+i*5,11,4.55,'#a7c9ca',8.56,.13);
   for(let i=-2;i<=2;i++){
-   bench(x,z+i*10,3.65);
+   bench(x,z+i*10,3.9);
    glow(x+3,7.72,z+i*10,1,.22,7,'#fff2cc');
   }
   for(const s of [-1,1]){
    part(x+s*6.28,8.52,z,.46,3.53,13.5,shade);
    shopSign(x+s*6.57,10.27,z,bus?'BUS':'TAXI',shade,-s*west,13);
   }
-  // Keep the curb lane open for moving services.
-  for(const side of [-1,1]){
-   rect(718,z+side*35,23,10,'#646f73',3.32,.34);
-   for(let j=-3;j<=3;j++)rect(x+14.74,z+side*30+j*.88,6.96,.49,white,3.4,.09);
-  }
-  trail([[x+8,z-25],[x+8,z+25]],3.7,0,9);
+  trail([[x+8,z-20],[x+8,z+20]],3.98,0,7);
  }
- stop(739,292,true);stop(739,466,false);
+ network.bays.forEach(stop);
  // South wing of JR Hakata City
  part(848,3,503,98,61,88,'#ded1bb');
  for(let y=7;y<62;y+=6)part(848,y,503,99,3.9,89,glass,0,'box','windows');
@@ -229,7 +243,8 @@ function terminal(){
  rect(749,509,60,7,metal,9,1);
  for(let x=732;x<=768;x+=4)fine(x,3,512,3.6,5.9,1.81,glass);
  trail([[768,258],[768,381],[768,443],[768,499],[790,499],[790,576]],3.25,5,44);
- trail([[724,357],[748,363],[785,363]],3.26,5,18);
+ rect(715,368,8,7,'#d8d3c6',2,1.42);
+ trail([[717,368],[747,368],[768,368],[786,381]],3.29,5,18);
  for(let z=267;z<458;z+=14)if(z<380||z>438)tree(777,z,8,3);
 }
 // Each main block is split into uneven lots. Keep the quay and landmark footprints open.
@@ -331,7 +346,11 @@ function buildNeighborhoods(){
  for(const x of roadCenters)for(let i=1;i<streets.length;i++){
   const a=streets[i-1]+(streets[i-1]===105?23:18),b=streets[i]-(streets[i]===105?23:18);
   const side=i%2?1:-1;
-  if(i%3!==0)trail([[x+side*13.3,a],[x+side*13.3,b]],3.89,0,Math.ceil((b-a)/81));
+  if(i%3!==0){
+   const cuts=network.entrances(x,side,a,b).map(z=>[z-6,z+6]);
+   for(const [lo,hi] of network.segments(a,b,cuts))
+    if(hi-lo>8)trail([[x+side*13.3,lo],[x+side*13.3,hi]],3.89,0,Math.ceil((hi-lo)/81));
+  }
   for(let z=a+10;z<b-6;z+=13+rand()*12){
    const u=x-side*16.5;
    if(free(u,z,5,5)&&roadClear(u,z,4.5))tree(u,z,6+rand()*2,2);
@@ -514,16 +533,23 @@ function buildDowntown(){
   for(const x of [905,960,1015])part(x,2,z,3.5,8,4.5,'#a59f94');
   part(960,9,z,120,1,5,metal);
  }
- for(let x=913;x<=1010;x+=16){
-  for(const d of [-2,2])rect(x+d,0,1,1660,metal,12,.4);
-  rect(x+6,413,5,450,white,12,3);
-  // Partial canopies leave clear views of trains from either side.
-  for(const z of [252,568]){
-   rect(x+6,z,5.6,88,'#91a6ab',19,.92);
-   for(const j of [-39,0,39])fine(x+6,15,z+j,.45,4,.45,'#b4bdbf');
-   glow(x+4,18.72,z,.67,.23,86,'#fff1d8');
+ const rail=network.rails;
+ for(let lane=0;lane<rail.count;lane++){
+  const x=rail.first+lane*rail.spacing,platform=x+rail.platformOffset;
+  rect(x,0,7.4,1660,'#787675',12,.09);
+  for(let z=-824;z<830;z+=4)fine(x,12.09,z,5.55,.11,.6,'#65635d');
+  for(const d of [-2,2])rect(x+d,0,.37,1660,metal,12.2,rail.top-12.2);
+  if(lane===rail.count-1)continue;
+  rect(platform,rail.center,7.9,450,white,12,3);
+  for(const z of [238,578]){
+   rect(platform,z,7.78,88,'#91a6ab',20,.72);
+   for(const j of [-39,0,39])fine(platform,15,z+j,.45,5,.45,'#b4bdbf');
+   glow(platform-2,19.77,z,.67,.23,86,'#fff1d8');
   }
-  for(const s of [-2,2])fine(x+6+s,15,413,.6,.06,448,'#e1b94e');
+  for(const s of [-1,1]){
+   fine(platform+s*3.25,15,rail.center,.52,.06,448,'#e1b94e');
+   fine(platform+s*3.85,15,rail.center,.15,.07,448,'#dad8cc');
+  }
  }
  rect(815,414,196,330,'#dad6ca',2,1);
  part(853,3,415,98,54,255,'#eae6dc');
@@ -637,7 +663,7 @@ function buildDowntown(){
  }
 }
 
-const crossX=downtown?697:-645,crossZ=downtown?368:15;
+const {x:crossX,z:crossZ}=network.crossing(downtown);
 const deck=window.buildFukuokaRoads({city:downtown,streets,roads:roadCenters,naka,hakata,part,trail,crossX,crossZ});
 if(downtown)buildDowntown();
 else {
@@ -793,22 +819,35 @@ for(const z of streets)for(let x=-1060;x<1080;x+=46){
  streetLamp(x,z+side,3.86);
  if((x+1060)%92===0)bench(x+6,z+side,3.86);
 }
-const intersections=downtown?[-1020,-815,-616,334,522,697,1059]:[-1000,-800,-645,-302,-110,72,290,718,952];
-for(const x of intersections)for(const z of streets){
- const edge=z===105?21:15;
- for(const side of [-1,1]){
-  const a=x+14*side,b=z+edge*side;
-  fine(a,3.3,b,.35,6,.35,'#34404a');fine(a-3*side,9,b,6,.32,.32,metal);
-  fine(a-5*side,8,b,3.2,1,.5,'#24343d');
-  fine(a,9,b-3*side,.32,.32,6,metal);
-  fine(a,8,b-5*side,.5,1,3.2,'#24343d');
-  for(let i=-1;i<=1;i++){
-   const lamp=['green','amber','red'][i+1];
-   part(a-5*side+i,8.22,b,.55,.55,.65,'#282629',0,'box','ns'+lamp);
-   part(a,8.22,b-5*side+i,.65,.55,.55,'#282629',0,'box','ew'+lamp);
-  }
+// The same channel controls each signal face and its approaching vehicles.
+const lightChannels=new Set();
+function mast(x,z,dx,dz,channel){
+ const horizontal=dx!==0;
+ const px=x+dx,pz=z+dz;
+ fine(x,3.65,z,.3,6.07,.3,'#34404a');
+ fine(x+dx/2,9.44,z+dz/2,Math.abs(dx)+.31,.26,Math.abs(dz)+.31,metal);
+ fine(px,8.27,pz,horizontal?3.68:.62,1.23,horizontal?.62:3.68,'#24343d');
+ lightChannels.add(channel);
+ for(const [i,lamp] of ['green','amber','red'].entries()){
+  const offset=(i-1)*1.14;
+  part(px+(horizontal?offset:0),8.54,pz+(horizontal?0:offset),
+   horizontal?.72:.79,.72,horizontal?.79:.72,'#252528',0,'box',channel+lamp);
  }
 }
+function mainSignals(x,z,offset,channel){
+ for(const side of [-1,1])mast(x+side*14.76,z+side*offset,-side*9.45,0,channel);
+}
+for(const x of roadCenters)for(const z of streets){
+ const radius=z===105?18:downtown?13:11.5;
+ mainSignals(x,z,radius+2.5,'ns');
+ for(const s of [-1,1])mast(x+14.75*s,z-s*(radius+2.5),0,s*(radius/2+2.5),'ew');
+}
+if(downtown)for(const bay of network.bays){
+ mainSignals(network.stationX,bay.outlet,7.35,'ns');
+ mast(network.exitLine-3.6,bay.outlet+6.15,0,-6.15,'exit');
+ if(!bay.bus)mainSignals(network.stationX,bay.inlet,7.35,'ns');
+}
+mainSignals(crossX,crossZ,5.7,'crossing');
 const labels=[];
 const shutters=[];
 const mountedSign=window.createFukuokaSigns({T,scene,labels});
@@ -905,12 +944,12 @@ const signals=[];
 for(let j=-6;j<=6;j++)rect(crossX+j*1.65,crossZ,1,6,white,3.77,.06);
 for(const d of [-1,1])rect(crossX-d*5.45,crossZ+d*6,10.5,.7,white,3.77,.06);
 for(const side of [-1,1]){
- const x=crossX+side*13;
- fine(x,3.3,crossZ+4,.3,4,.3,'#293742');
- fine(x,6,crossZ+4,1.4,2,.5,'#172b35');
+ const x=crossX+side*12.4,postZ=crossZ-side*4.18;
+ fine(x,3.68,postZ,.3,4,.3,'#293742');
+ fine(x,6,postZ,.52,2,1.34,'#172b35');
  for(const i of [0,1]){
   const lamp=new T.Mesh(shapes.box,new T.MeshBasicMaterial());
-  lamp.position.set(x,6.55+i*.9,crossZ+4);lamp.scale.set(.73,.68,.65);
+  lamp.position.set(x-side*.32,6.55+i*.9,postZ);lamp.scale.set(.22,.68,.77);
   signals.push(lamp);scene.add(lamp);
  }
 }
@@ -1141,14 +1180,13 @@ function pedestrians(viewer){
   }
   for(let i=0;i<9;i++)person(17400+i,-500+i*4,-482,6,Math.PI,0,false,false,'photo');
  }
- const phase=walked%32,green=phase<21;
+ const lights=network.lights(walked),green=lights.walk;
  const signal=(prefix,state)=>{
   for(const [i,lamp] of ['green','amber','red'].entries()){
    materials[prefix+lamp+'-box'].emissive.set(i===state?[0x31efa4,0xffad16,0xff3c20][i]:0);
   }
  };
- signal('ew',phase<14?0:phase<16?1:2);
- signal('ns',phase<17?2:phase<30?0:phase<31?1:2);
+ for(const channel of lightChannels)signal(channel,lights[channel]);
  signals.forEach((lamp,i)=>lamp.material.color.set(i%2?(green?'#362a2a':'#ff4333'):(green?'#35ff9d':'#163433')));
  crossing(walked,(p,x,z,a,stride)=>{
   person(p.id+21000,crossX+x,crossZ+z,3.87,a,stride,false,false,p.bag?'luggage':'');
@@ -1264,7 +1302,7 @@ const bays=pattern(ctx=>{
 const meshes={},levels=[],materials={};
 for(const [key,items] of Object.entries(batches)){
  const [kind,shape]=key.split('-');
- const level=(['fine','lights','reflection','shutter'].includes(kind)||/^(ns|ew)/.test(kind))?2:kind==='trim'?1:0;
+ const level=(['fine','lights','reflection','shutter'].includes(kind)||/^(ns|ew|exit|crossing)(red|green|amber)$/.test(kind))?2:kind==='trim'?1:0;
  const mat=materials[key]=surfaces[kind] || new T.MeshStandardMaterial({roughness:.83});
  if(kind==='homes'){
   mat.map=bays;
@@ -1421,7 +1459,7 @@ closeups.push(
  [downtown?'나카스 이자카야 거리':'모모치 식당가',downtown?-188:-904,7,downtown?-120:-195,105,.055,.59]
 );
 if(downtown)closeups.push(
- ['신칸센 승강장',973,13,408,186,.94,.58],
+ ['신칸센 승강장',966,14,425,203,.94,.58],
  ['나카강 선착장',naka(175)+40,5,175,94,-.91,.67],
  ['야마카사 장식',214,9,-106,54,.32,.53],
  ['구시다 신사 참배길',177,10,-148,104,-.12,.7],
@@ -1430,8 +1468,8 @@ if(downtown)closeups.push(
 else closeups.push(['해양 스포츠',257,3,-548,380,.3,.67],['해변 예식장',-484,16,-526,128,-.1,.56],['박물관 산책로',-475,6,204,308,.13,.89]);
 if(downtown)closeups.push(
  ['야타이 보행로',naka(42)+55,4,42,88,-.95,.83],
- ['버스 승강장',739,6,292,129,-1.24,.78],
- ['택시 승강장',739,6,466,123,-1.37,.83],
+ ['버스 승강장',724,6,network.bays[0].z,147,-1.38,.99],
+ ['택시 승강장',724,6,network.bays[1].z,143,-1.38,.99],
  ['하카타 한큐 · KITTE',771,27,519,208,-2.14,.68]
 );
 closeups.forEach(([label],i)=>{

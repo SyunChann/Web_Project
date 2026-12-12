@@ -40,13 +40,6 @@ window.addFukuokaStreets=function({city,roads,streets,naka,height,part,fine,glow
    fine(l+10,4.3,poleZ+.45,.68,.21,.03,ink);
   }
  }
- for(const x of roads)for(let i=1;i<streets.length;i++){
-  const a=streets[i-1]+(streets[i-1]===105?23:18),b=streets[i]-(streets[i]===105?23:18);
-  for(const side of [-1,1]){
-   fine(x+13.45*side,3.89,(a+b)/2,.52,.06,b-a,'#d6b960');
-   fine(x+11.31*side,3.89,(a+b)/2,.45,.32,b-a,'#aaa89e');
-  }
- }
  // Link the shops, bicycle racks and transit entrances to the wider pavement.
  const left=city?-778:-614,front=city?5:62;
  for(let i=0;i<9;i++){
@@ -103,7 +96,11 @@ window.addFukuokaStreets=function({city,roads,streets,naka,height,part,fine,glow
   for(let i=-12;i<=12;i++)fine(quay,2.89,175+i,5.9,.05,.92,'#c9a276');
   sign(quay,5.3,183,'RIVER CRUISE','#295870',-Math.PI/2,9);
   trail([[quay,164],[quay,185]],2.98,0,2);
-  for(const x of [919,951,983])trail([[x,227],[x,578]],15.12,0,17);
+  const rail=window.fukuokaTraffic.rails;
+  for(const i of [0,rail.local,rail.express]){
+   const x=rail.first+i*rail.spacing+rail.platformOffset;
+   trail([[x,220],[x,589]],15.04,0,17);
+  }
  }else{
   // Chapel steps, flower boxes and glazed windows at Marizon.
   for(let k=-3;k<=3;k++){
@@ -121,11 +118,12 @@ window.addFukuokaStreets=function({city,roads,streets,naka,height,part,fine,glow
   }
   trail([[50,-434],[286,-434],[564,-434]],2.58,5,41);
  }
- // Curved drop-off lane and diagonal access road in an otherwise empty plaza.
- const lane=city?[[707,347],[720,347],[738,352],[756,347],[770,338],[787,338]]:[[324,72],[355,66],[419,61],[576,61],[646,72],[706,72]];
+ // The Hakata forecourt is pedestrian-only between the two terminal loops.
+ if(city)return;
+ const lane=[[324,72],[355,66],[419,61],[576,61],[646,72],[706,72]];
  for(let i=1;i<lane.length;i++){
-  stripe(lane[i-1],lane[i],8,city?3.1:2.15,'#777e7e','city',2.5);
-  stripe(lane[i-1],lane[i],.25,city?3.18:2.23,white);
+  stripe(lane[i-1],lane[i],8,2.15,'#777e7e','city',2.5);
+  stripe(lane[i-1],lane[i],.25,2.23,white);
  }
 
 };

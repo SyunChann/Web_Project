@@ -116,7 +116,7 @@ window.createCityExperience=function({T,scene,city,paths,transit,height,skyAt,ma
   const rail=mode==='train'||mode==='local';
   const width=(rail?157:mode==='boat'?90:68)*Math.max(1,innerWidth/innerHeight*.64);
   Object.assign(target,{x:p.x,y:rail?15:5+(p.lift||0),z:p.z,width,a:rail?-1.2:mode==='boat'?-.95:-.87,p:rail?.91:.79});
-  const label=labels[mode]+(p.bridge?' · 다리 아래 통과 중':p.waiting?(mode==='boat'?' · 선착장':' · 정차 중'):' · 이동 중');
+  const label=labels[mode]+(p.held?' · 신호 대기':p.bridge?' · 다리 아래 통과 중':p.waiting?(mode==='boat'?' · 선착장':' · 정차 중'):' · 이동 중');
   if(name.textContent!==label)name.textContent=label;
  }
  function clock(){
