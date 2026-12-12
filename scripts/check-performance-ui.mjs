@@ -114,6 +114,7 @@ try {
   socket.removeEventListener("message",recordRestaurantRequest);
   console.log("Overseas restaurant checks passed: stored official images, mobile/desktop, detail and zero Google API/photo requests.");
   console.log("Browser checks passed: LCK mobile summary, deferred match data, detailed analysis, weather city shell.");
+  await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
   await send("Page.navigate",{url:"http://127.0.0.1:4300/fukuoka.html"});
   await until(()=>evaluate('document.querySelectorAll("#places button").length===6'));
   await pause(1200);
@@ -134,7 +135,18 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
     await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?8:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'),90000);
-    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?13:5);
+    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?15:6);
+    const walks=await evaluate(`Array.from(document.querySelector('#street').options).map(o=>o.text)`);
+    for(const walk of name==="city"?["구시다 신사 참배길","텐진 중앙공원"]:["박물관 산책로"]){
+      assert.ok(walks.includes(walk));
+      await evaluate(`(()=>{
+        const select=document.querySelector('#street');
+        document.querySelector('canvas').dataset.idle='false';
+        select.selectedIndex=${walks.indexOf(walk)};
+        select.dispatchEvent(new Event('change'));
+      })()`);
+      await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && document.querySelector("canvas").dataset.detail==="2"'));
+    }
     if(name==="city"){
       const destinations=await evaluate(`Array.from(document.querySelector('#street').options).slice(-4).map(o=>o.text)`);
       assert.deepEqual(destinations,["야타이 보행로","버스 승강장","택시 승강장","하카타 한큐 · KITTE"]);
