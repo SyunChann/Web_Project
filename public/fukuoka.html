@@ -12,8 +12,24 @@ syncTheme();addEventListener('storage',syncTheme);addEventListener('pageshow',sy
 <canvas aria-label="후쿠오카 모모치 해안 입체 모형"></canvas>
 <header><div><a class="brand card" href="/" aria-label="취향보관소 홈으로 돌아가기" title="취향보관소 홈으로 돌아가기"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-7v-7h-4v7H3Z"/></svg><h1>후쿠오카</h1><small>FUKUOKA<br>MOMOCHI · 福岡</small></a><button id="guide">건축 산책　›</button> <select id="street" aria-label="거리 가까이 보기"><option value="" disabled selected>거리 산책</option></select></div>
 <div class="row"><nav id="season"></nav><nav id="sky"></nav><button id="info" aria-label="이용 안내">ⓘ</button></div></header><nav class="switch" aria-label="지역 선택"><a href="/fukuoka.html" aria-current="page">모모치</a><a href="/hakata.html">하카타 · 텐진</a></nav>
+<button id="experience" title="도시 체험" aria-controls="explore" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6Z"/></svg>도시 체험</button>
+<section id="explore" class="card" hidden aria-label="도시 체험">
+  <div class="line"><strong>도시 체험</strong><button id="dismiss" aria-label="체험 메뉴 닫기">✕</button></div>
+  <div class="line"><label for="hours">도시 시각　<output id="dial">13:00</output></label><button id="cycle" aria-pressed="false">하루 자동 재생</button></div>
+  <input type="range" id="hours" min="0" max="1439" value="780" aria-label="도시 시각">
+  <div class="line ticks" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+  <div class="line"><label for="weather">후쿠오카 날씨</label><select id="weather"><option value="clear">맑음</option><option value="cloud">흐림</option><option value="rain">비</option><option value="live">실제 날씨 연동</option></select></div>
+  <p id="weatherNote" role="status">일본기상청 관측과 예보를 연동할 수 있어요.</p>
+  <strong>따라가기</strong>
+  <div id="rides"></div>
+  <div class="line"><label for="footpath">눈높이 산책</label><select id="footpath"></select></div>
+  <button id="walkIn">1인칭 도보 시작</button>
+  <p>교통과 행사는 모의 연출입니다. 1배속으로 자동 재생하면 2분에 하루가 흐릅니다.</p>
+</section>
+<div id="trip" class="card" hidden><span id="tripName"></span><button id="leave">종료</button></div>
+<div id="walkKeys" hidden><button id="back" aria-label="뒤로 걷기">▼</button><button id="ahead" aria-label="앞으로 걷기">▲</button></div>
 <div class="side"><button id="quality" aria-pressed="false" title="그림자와 세부 묘사를 줄여 부하를 낮춥니다">경량</button><button id="north" aria-label="북쪽 정렬"><i>▲</i></button><nav><button id="plus" aria-label="확대">＋</button><button id="minus" aria-label="축소">−</button></nav></div>
 <div id="tip" class="card" role="status">후쿠오카 해안을 만드는 중…</div>
 <footer><span id="scale"></span><nav><button id="play" aria-label="재생 또는 정지">Ⅱ</button><button id="speed">1×</button></nav><nav id="places"></nav><div class="row"><a href="https://www.openstreetmap.org/#map=15/33.5935/130.3565" target="_blank" rel="noopener">⌖ 실제 지도 ↗</a><button id="photo" aria-label="사진 저장"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h5l2-3h4l2 3h5v15H3z"/><circle cx="12" cy="13" r="4"/></svg></button></div></footer>
-<dialog><button onclick="this.parentNode.close()">닫기</button><h2>모모치 해안 산책</h2>하카타만을 따라 후쿠오카 타워와 돔, 시립박물관을 둘러보세요. 주요 명소의 위치를 기준으로 해안선과 시가지를 재구성한 미니어처입니다. 건물과 도로, 계절 표현은 실제 모습과 다를 수 있어요.<p>드래그로 회전하고 휠이나 두 손가락으로 확대하세요. 오른쪽 버튼으로 끌거나 두 손가락을 함께 움직이면 지도를 옮길 수 있습니다.</p>거리 산책에서 원하는 장소를 선택하면 가까이 이동합니다. 경량 모드에서는 그림자와 작은 장식, 보행자를 생략합니다. 선택은 두 지역에 함께 적용됩니다.<p>건축 산책을 누르면 명소를 차례대로 방문합니다. 카메라 버튼으로 현재 풍경을 저장하세요.</p></dialog>
-<script src="/momochi/three.min.js"></script><script src="/momochi/tour.js"></script></body></html>
+<dialog><button onclick="this.parentNode.close()">닫기</button><h2>모모치 해안 산책</h2>하카타만을 따라 후쿠오카 타워와 돔, 시립박물관을 둘러보세요. 주요 명소의 위치를 기준으로 해안선과 시가지를 재구성한 미니어처입니다. 건물과 도로, 계절 표현은 실제 모습과 다를 수 있어요.<p>드래그로 회전하고 휠이나 두 손가락으로 확대하세요. 오른쪽 버튼으로 끌거나 두 손가락을 함께 움직이면 지도를 옮길 수 있습니다.</p>거리 산책에서 원하는 장소를 선택하면 가까이 이동합니다. 경량 모드에서는 그림자와 작은 장식, 보행자를 생략합니다. 선택은 두 지역에 함께 적용됩니다.<p>건축 산책을 누르면 명소를 차례대로 방문합니다. 카메라 버튼으로 현재 풍경을 저장하세요.</p><p>도시 체험에서 시간과 날씨를 바꾸고 교통수단을 따라가 보세요. 도보 모드에서 ▲·▼ 또는 W·S를 누르면 산책로를 따라 이동하고 드래그하면 주위를 둘러볼 수 있습니다. Esc로 종료합니다.</p>교통과 행사는 실제 운행 정보가 아닙니다.</dialog>
+<script src="/momochi/three.min.js"></script><script src="/momochi/streets.js"></script><script src="/momochi/transit.js"></script><script src="/momochi/experience.js"></script><script src="/momochi/tour.js"></script></body></html>

@@ -135,7 +135,7 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
     await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?8:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'),90000);
-    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?15:6);
+    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?18:8);
     const walks=await evaluate(`Array.from(document.querySelector('#street').options).map(o=>o.text)`);
     for(const walk of name==="city"?["구시다 신사 참배길","텐진 중앙공원"]:["박물관 산책로"]){
       assert.ok(walks.includes(walk));
@@ -151,7 +151,44 @@ try {
       const destinations=await evaluate(`Array.from(document.querySelector('#street').options).slice(-4).map(o=>o.text)`);
       assert.deepEqual(destinations,["야타이 보행로","버스 승강장","택시 승강장","하카타 한큐 · KITTE"]);
     }
-    await evaluate('document.querySelector("#play").click()');
+    await evaluate(`document.querySelector('#experience').click()`);
+    assert.equal(await evaluate('document.querySelector("#explore").hidden'),false);
+    assert.equal(await evaluate('document.querySelector("#footpath").options.length'),name==="city"?6:4);
+    // A weather change must update lighting even with the simulation clock paused.
+    await evaluate(`(()=>{
+      const weather=document.querySelector("#weather");
+      weather.value="cloud";weather.dispatchEvent(new Event("change"));
+    })()`);
+    assert.equal(await evaluate("document.body.dataset.weather"),"cloud");
+    for (const ride of name==="city"?["train","local","boat","bus"]:["bus","boat"]){
+      await evaluate(`document.querySelector('#ride-${ride}').click()`);
+      await until(()=>evaluate(`document.querySelector("canvas").dataset.ride==="${ride}" && document.querySelector("#tripName").textContent.includes("·")`));
+      await evaluate(`document.querySelector('#play').click()`);
+      await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true"'));
+      await evaluate('document.querySelector("#leave").click()');
+    }
+    await evaluate(`(()=>{
+      const weather=document.querySelector('#weather');
+      weather.value='rain';weather.dispatchEvent(new Event('change'));
+      const slider=document.querySelector('#hours');
+      slider.value='780';slider.dispatchEvent(new Event('input'));
+      document.querySelector('#walkIn').click();
+    })()`);
+    await until(()=>evaluate('document.body.hasAttribute("data-foot") && document.querySelector("canvas").dataset.detail==="2"'));
+    assert.equal(await evaluate('document.querySelector("#dial").textContent'),"13:00");
+    assert.equal(await evaluate("document.body.dataset.weather"),"rain");
+    await evaluate('document.querySelector("#ahead").click()');
+    await pause(400);
+    await evaluate('document.querySelector("#leave").click()');
+    assert.equal(await evaluate('document.body.hasAttribute("data-foot")'),false);
+    await evaluate(`(()=>{
+      const weather=document.querySelector('#weather');weather.value='clear';weather.dispatchEvent(new Event('change'));
+      document.querySelector('#cycle').click();
+    })()`);
+    assert.equal(await evaluate("document.body.dataset.weather"),"clear");
+    await until(()=>evaluate('document.querySelector("#dial").textContent!=="13:00"'));
+    await evaluate('document.querySelector("#cycle").click()');
+    console.log("Transit tracking, walking, time controls and weather passed",name);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="false"'));
     console.log("Detail, pause, lightweight mode and wake passed",name);
   }
@@ -179,6 +216,8 @@ try {
   await checkDetail("city");
   await evaluate('document.querySelector("a.brand").click()');
   await until(()=>evaluate(`location.pathname==="/" && !!document.querySelector('main a[href="/fukuoka.html"]')`));
+  // The CSS background can finish after navigation, especially on the mobile viewport.
+  await until(()=>evaluate(`performance.getEntriesByType("resource").some(entry=>entry.name.endsWith("/thumbnails/momochi.webp"))`));
   for (const width of [390,1280]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height:844,deviceScaleFactor:1,mobile:width===390});
     await pause(500);

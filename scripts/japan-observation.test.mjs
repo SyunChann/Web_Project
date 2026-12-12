@@ -52,3 +52,33 @@ test("observation requests are restricted to registered cities and upstream fail
   assert.equal(await h.api.getJapanObservation("tokyo"),null);assert.equal(h.calls.length,1);
   assert.equal(new URL(h.calls[0].url).hostname,"www.jma.go.jp");assert.ok(h.calls[0].init.signal);
 });
+
+test("city rainfall preserves a dry reading and ignores invalid measurements",()=>{
+  for(const [rain,expected] of [[[0,0],0],[[2.5,0],2.5],[[2.5,8],null],[[-1,0],null],[["0",0],null],[undefined,null]]){
+    assert.equal(model.parseJapanObservation(payload({precipitation10m:rain}),city,now).rain10m,expected);
+  }
+});
+
+test("Fukuoka map uses current rainfall first and reports unavailable weather without caching",async()=>{
+  const issuedAt="2026-12-07T05:00:00Z",observedAt="2026-12-07T07:00:00Z";
+  for(const [rain,code,expected] of [[0,"300","cloud"],[1,"100","rain"],[0,"100","clear"],
+    [null,"300","rain"],[null,"200","cloud"],[null,"100","clear"],[2,null,"rain"],[null,null,null]]){
+    const {GET}=loadDiscovery("src/app/api/fukuoka/weather/route.ts",{
+      "@/data/japanObservation":{getJapanObservation:async slug=>{
+        assert.equal(slug,"fukuoka");return rain===null?null:{rain10m:rain,observedAt};
+      }},
+      "@/data/discovery":{getJapanWeather:async slug=>{
+        assert.equal(slug,"fukuoka");
+        return code?{state:"ready",data:{issuedAt,days:[{date:"2026-12-08",code:"300"},{date:"2026-12-07",code}]}}:{state:"unavailable"};
+      }},
+      "@/lib/japanWeather":{japanDate:()=>"2026-12-07"},
+    },{Response});
+    const response=await GET(),data=await response.json();
+    assert.equal(response.status,expected?200:503);
+    assert.equal(data.condition,expected);
+    if(expected){
+      assert.equal(data.rain10m,rain);
+      assert.equal(data.observedAt,rain===null?null:observedAt);
+    }else assert.equal(response.headers.get("Cache-Control"),"no-store");
+  }
+});

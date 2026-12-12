@@ -99,3 +99,16 @@ test("nickname docs cover actual validation, duplicate, malformed JSON and servi
     assert.equal(invalidJson.status, 400);
   }
 });
+
+test("Fukuoka weather distinguishes observed rain from the daily outlook and handles outage",async()=>{
+  for(const [rain,code,expected] of [[0,"300","cloud"],[2,"100","rain"],[null,"300","rain"],[null,"100","clear"],[null,null,null]]){
+    const {GET}=load("src/app/api/fukuoka/weather/route.ts",{
+      "@/data/japanObservation":{getJapanObservation:async()=>rain==null?null:{rain10m:rain,observedAt:"2026-12-12T13:00:00+09:00"}},
+      "@/data/discovery":{getJapanWeather:async()=>code?{state:"ready",data:{days:[{date:"today",code}]}}:{state:"unavailable"}},
+      "@/lib/japanWeather":{japanDate:()=>"today"},
+    });
+    const response=await GET();
+    assert.equal(response.status,expected?200:503);
+    assert.equal((await response.json()).condition,expected);
+  }
+});

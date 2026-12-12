@@ -11,7 +11,7 @@ const observation = unstable_cache(async (slug: string, bucket: string) => {
   const city = findJapanCity(slug);
   if (!city || !/^\d{8}_(00|03|06|09|12|15|18|21)$/.test(bucket)) throw Error("INVALID_OBSERVATION_REQUEST");
   return requestUpstream(`https://www.jma.go.jp/bosai/amedas/data/point/${city.station}/${bucket}.json`, async response => parseJapanObservation(await response.json(), city), 6000);
-}, ["japan-observation-point-v1"], { revalidate: 300 });
+}, ["japan-observation-point-v2"], { revalidate: 300 });
 export async function getJapanObservation(slug: string): Promise<JapanObservation | null> {
   if (!findJapanCity(slug)) return null;
   try {
