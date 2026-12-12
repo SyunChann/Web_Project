@@ -773,6 +773,7 @@ for(const x of intersections)for(const z of streets){
  }
 }
 const labels=[];
+const shutters=[];
 function shopSign(x,y,z,word,tint,angle=0,width=9){
  const board=document.createElement('canvas');board.width=256;board.height=80;
  const ctx=board.getContext('2d');ctx.fillStyle=tint;ctx.fillRect(0,0,256,80);
@@ -888,6 +889,7 @@ if(downtown){
  for(let i=0;i<12;i++){
   const z=-35+i*15,x=naka(z)+68;
   fine(x-5.2,2.4,z,1,1.3,7,'#b78959');
+  for(let j=0;j<8;j++)part(x-4.65,3.68+j*.282,z,.12,.26,7.14,j%2?'#c5af8b':'#dbc4a4',0,'box','shutter');
   for(let j=-2;j<=2;j++){
    fine(x-6.4,2.63,z+j*1.35,.6,.85,.6,'#a34832');
    glow(x-6,5.1,z+j*1.35,.62,1,.6,'#ff7141');
@@ -981,13 +983,15 @@ function pedestrians(viewer){
  }
  wheels.visible=crowd.visible;
  for(const lamp of signals)lamp.visible=crowd.visible;
+ for(const mesh of shutters)mesh.visible=crowd.visible&&hour>=1&&hour<17;
  if(!crowd.visible)return;
  let index=0,wheel=0,visible=0;
  props.count=umbrellas.count=0;
  clip.multiplyMatrices(viewer.projectionMatrix,viewer.matrixWorldInverse);
  function person(x,z,y,a,stride,sitting=false,bike=false,role=''){
   screen.set(x,y+1,z).applyMatrix4(clip);
-  if(Math.abs(screen.z)>1||Math.abs(screen.x)>1.09||Math.abs(screen.y)>1.15){index++;return}
+  if(Math.abs(screen.z)>1||Math.abs(screen.x)>1.09||Math.abs(screen.y)>1.15||
+     (viewer.isPerspectiveCamera&&(viewer.position.x-x)**2+(viewer.position.z-z)**2<.84)){index++;return}
   const sin=Math.sin(a),cos=Math.cos(a);
   crowd.instanceColor.array.set(wardrobe.subarray(index*27,index*27+27),visible*27);
   function piece(k,side,height,forward,w,h,d,tilt=0){
@@ -1007,6 +1011,15 @@ function pedestrians(viewer){
   if(experience.rain&&!bike&&!sitting&&role!=='inside'){
    prop(.28,1.82,0,.042,1.19,.042,'#463b32');
    prop(.06,2.29,0,1,1,1,['#f6decd','#6486ac','#b4524d','#4a685d'][index%4],0,umbrellas);
+  }
+  if(viewer.isPerspectiveCamera&&(viewer.position.x-x)**2+(viewer.position.z-z)**2<900){
+   const lean=role==='bow'?.33:0;
+   for(const j of [-1,1]){
+    prop(j*.084,1.66-base,.18+lean,.037,.045,.02,'#493e39');
+    if(!sitting&&!bike)prop(j*.13,.085,-j*Math.sin(stride)*.37+.04,.2,.15,.31,'#322e2c');
+   }
+   prop(0,1.69-base,lean-.177,.365,.194,.06,index%4?'#392f2b':white);
+   if(index%3)prop(0,1.17-base,-.29,.25,.13,.035,'#603829');
   }
   if(role==='luggage'){
    prop(.44,.37,-.37,.45,.65,.39,index%2?'#b55736':'#467587');
@@ -1048,15 +1061,15 @@ function pedestrians(viewer){
   const distance=path.loop?phase:path.length-Math.abs(path.length-phase);
   const span=path.spans.find(p=>p.start+p.size>=distance)||path.spans.at(-1);
   const t=(distance-span.start)/span.size,dir=(phase>path.length?-1:1)*Math.sign(s);
-  const lane=dir*Math.min((path.width||4)/2-.46,.46+index%3*.28);
+  const lane=dir*Math.min((path.width||4)/2-.46,(path.width>=4||path.y===2.79?1.01:.46)+index%3*.28);
   const a=span.angle+(dir<0?Math.PI:0);
   const x=span.x+t*span.dx+Math.cos(span.angle)*lane,z=span.z+t*span.dz-Math.sin(span.angle)*lane;
   const role=path.y===2.33?'inside':id%7===0?'luggage':path.loop&&id%5===0?'dog':'';
   const gait=Math.sin(walked*(jog?9:6)+id)*(jog?.68:.43);
   person(x,z,path.y,a,gait,false,path.bike,role);
-  if(id%7===2&&path.width>=4&&hour>=6&&!path.bike){
+  if(id%7===2&&path.width>=6&&hour>=6&&!path.bike){
    person(x+.82*Math.cos(a),z-.82*Math.sin(a),path.y,a,-gait);
-   if(id%3===0&&path.width>=6)person(x+1.54*Math.cos(a),z-1.54*Math.sin(a),path.y,a,gait);
+   if(id%3===0&&path.width>=8)person(x+1.54*Math.cos(a),z-1.54*Math.sin(a),path.y,a,gait);
   }
  }
  for(const [x,z,y,a] of seats){
@@ -1203,7 +1216,7 @@ const bays=pattern(ctx=>{
 const meshes={},levels=[],materials={};
 for(const [key,items] of Object.entries(batches)){
  const [kind,shape]=key.split('-');
- const level=(['fine','lights','reflection'].includes(kind)||/^(ns|ew)/.test(kind))?2:kind==='trim'?1:0;
+ const level=(['fine','lights','reflection','shutter'].includes(kind)||/^(ns|ew)/.test(kind))?2:kind==='trim'?1:0;
  const mat=materials[key]=surfaces[kind] || new T.MeshStandardMaterial({roughness:.83});
  if(kind==='homes'){
   mat.map=bays;
@@ -1234,6 +1247,7 @@ for(const [key,items] of Object.entries(batches)){
   });
   mesh.castShadow=!level&&kind!=='windows';mesh.receiveShadow=true;scene.add(mesh);meshes[key]=mesh;
   if(level)levels.push([mesh,level,kind]);
+  if(kind==='shutter')shutters.push(mesh);
  }
 }
 let previousLevel=-1;

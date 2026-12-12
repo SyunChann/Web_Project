@@ -70,7 +70,18 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
   [[-475,96],[64,96],[516,96],[726,96],[726,307],[232,307],[-475,307],[-808,307],[-808,96]],12);
  const busStops=city?[0,4,5,8,9]:[0,2,5,6];
  const taxis=service([[753,490],[753,501],[689,501],[689,431],[753,431]],6);
- const busAt=schedule(busRoute,busStops,14,9),taxiAt=schedule(taxis,[0],9,6);
+ const busAt=schedule(busRoute,busStops,14,9);
+ // Advance the taxi rank one space after each pickup. Keep all queued cabs on the curb.
+ const taxiCycle=36,interval=9,rankSpace=8;
+ function taxiAt(seconds){
+  const t=seconds%taxiCycle,slot=Math.floor(t/interval);
+  if(slot===0&&t<6)return {...taxis.at(taxis.stations[0]),waiting:true,phase:t/6};
+  if(slot===3){
+   const step=travel(t-33,3);
+   return taxis.at(taxis.stations[0]-rankSpace*(1-step));
+  }
+  return taxis.at(taxis.stations[0]+(taxis.length-rankSpace)*travel(t-6,21));
+ }
  const cars=[];
  for(const [vertical,lines] of [[false,streets],[true,roads]]){
   const start=vertical?(city?-815:-300):-1086,span=(vertical?815:1086)-start;
@@ -185,9 +196,9 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
    const z=city?(t<65?-765+940*travel(t,65):175+595*travel(t-78,81)):-634-32*i;
    const x=city?naka(z)+33*Math.exp(-(((z-175)/58)**2)):(time*8+425*i)%2070-1035;
    const a=city?Math.atan2(naka(z+1)-naka(z)-66*(z-175)/3364*Math.exp(-(((z-175)/58)**2)),1):pi/2;
-   if(!i)targets.boat={x,z,a,waiting:city&&t>=65&&t<78};
-   // A vessel disappears only while its entire length is under a bridge.
+   // Avoid drawing the cabin through the bridge deck.
    const bridge=city&&streets.some(line=>Math.abs(line-z)<13);
+   if(!i)targets.boat={x,z,a,bridge,waiting:city&&t>=65&&t<78};
    if(bridge)continue;
    root(x,z,a);
    const y=(city?2.7:.42)+Math.sin(time*1.3+i)*.16;
@@ -267,9 +278,8 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
     const q=clamp((t-5-i*.6)/19,0,1);
     if(q<1)passengers.push([790-23*q,407+(i%4-1.5)*1.6+q*(i%2?40:-51),3.33,i%2?-0.55:-2.6,q]);
    }
-   const lead=taxiAt(time);
    for(let i=0;i<4;i++){
-    const taxi=taxiAt(time+lead.period*i/4);
+    const taxi=taxiAt(time+interval*i);
     vehicle(taxi,'taxi',i%2?tire:white,close(taxi.x,taxi.z));
     if(taxi.waiting)passengers.push([747+4.7*taxi.phase,489.3,3.69,pi/2,taxi.phase]);
    }

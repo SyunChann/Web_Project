@@ -118,11 +118,6 @@ try {
   await send("Page.navigate",{url:"http://127.0.0.1:4300/fukuoka.html"});
   await until(()=>evaluate('document.querySelectorAll("#places button").length===6'));
   await pause(1200);
-  async function inspect(tag){
-    await pause(450);
-    const jpg=(await send("Page.captureScreenshot",{format:"jpeg",quality:76})).data;
-    for(let i=0;i<jpg.length;i+=3000)console.log(tag+"_"+jpg.slice(i,i+3000));
-  }
   async function checkDetail(name){
     await until(()=>evaluate('!!document.querySelector("canvas")?.dataset.overview'));
     assert.equal(await evaluate(`(async()=>{
@@ -158,12 +153,18 @@ try {
     }
     await evaluate(`document.querySelector('#experience').click()`);
     assert.equal(await evaluate('document.querySelector("#explore").hidden'),false);
+    assert.equal(await evaluate('document.querySelector("#footpath").options.length'),name==="city"?6:4);
+    // A weather change must update lighting even with the simulation clock paused.
+    await evaluate(`(()=>{
+      const weather=document.querySelector("#weather");
+      weather.value="cloud";weather.dispatchEvent(new Event("change"));
+    })()`);
+    assert.equal(await evaluate("document.body.dataset.weather"),"cloud");
     for (const ride of name==="city"?["train","local","boat","bus"]:["bus","boat"]){
       await evaluate(`document.querySelector('#ride-${ride}').click()`);
       await until(()=>evaluate(`document.querySelector("canvas").dataset.ride==="${ride}" && document.querySelector("#tripName").textContent.includes("·")`));
       await evaluate(`document.querySelector('#play').click()`);
       await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true"'));
-      if(name==="city")await inspect(ride.toUpperCase());
       await evaluate('document.querySelector("#leave").click()');
     }
     await evaluate(`(()=>{
@@ -175,15 +176,16 @@ try {
     })()`);
     await until(()=>evaluate('document.body.hasAttribute("data-foot") && document.querySelector("canvas").dataset.detail==="2"'));
     assert.equal(await evaluate('document.querySelector("#dial").textContent'),"13:00");
+    assert.equal(await evaluate("document.body.dataset.weather"),"rain");
     await evaluate('document.querySelector("#ahead").click()');
     await pause(400);
-    if(name==="city")await inspect("CITYWALK");
     await evaluate('document.querySelector("#leave").click()');
     assert.equal(await evaluate('document.body.hasAttribute("data-foot")'),false);
     await evaluate(`(()=>{
       const weather=document.querySelector('#weather');weather.value='clear';weather.dispatchEvent(new Event('change'));
       document.querySelector('#cycle').click();
     })()`);
+    assert.equal(await evaluate("document.body.dataset.weather"),"clear");
     await until(()=>evaluate('document.querySelector("#dial").textContent!=="13:00"'));
     await evaluate('document.querySelector("#cycle").click()');
     console.log("Transit tracking, walking, time controls and weather passed",name);
@@ -214,6 +216,8 @@ try {
   await checkDetail("city");
   await evaluate('document.querySelector("a.brand").click()');
   await until(()=>evaluate(`location.pathname==="/" && !!document.querySelector('main a[href="/fukuoka.html"]')`));
+  // The CSS background can finish after navigation, especially on the mobile viewport.
+  await until(()=>evaluate(`performance.getEntriesByType("resource").some(entry=>entry.name.endsWith("/thumbnails/momochi.webp"))`));
   for (const width of [390,1280]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height:844,deviceScaleFactor:1,mobile:width===390});
     await pause(500);

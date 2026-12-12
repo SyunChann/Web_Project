@@ -30,6 +30,7 @@ window.createCityExperience=function({T,scene,city,paths,transit,skyAt,manual,fo
  drops.frustumCulled=false;scene.add(drops);
  const skyMist=new T.FogExp2(0xb6cbd3,.0065);
  function expand(on){
+  held=0;
   panel.hidden=!on;open.setAttribute('aria-expanded',String(on));
   if(on)$('#dismiss').focus();else open.focus({preventScroll:true});
  }
@@ -72,11 +73,11 @@ window.createCityExperience=function({T,scene,city,paths,transit,skyAt,manual,fo
  }
  const keys={ArrowUp:1,ArrowDown:-1,w:1,s:-1,W:1,S:-1};
  window.addEventListener('keydown',event=>{
-  if(event.key==='Escape'){
+  if(event.key==='Escape'&&!$('dialog').open){
    if(!panel.hidden)expand(false);else if(mode)$('#leave').click();
    return;
   }
-  if(mode!=='foot'||!panel.hidden||event.target?.matches('input,select')||event.metaKey||event.ctrlKey||event.altKey)return;
+  if(mode!=='foot'||!panel.hidden||event.target?.matches('input,select')||$('dialog').open||event.metaKey||event.ctrlKey||event.altKey)return;
   if(Object.hasOwn(keys,event.key)){event.preventDefault();held=keys[event.key];wake()}
   if(event.key==='ArrowLeft'||event.key==='ArrowRight'){look+=event.key==='ArrowLeft'?.09:-.09;wake()}
  });
@@ -111,7 +112,7 @@ window.createCityExperience=function({T,scene,city,paths,transit,skyAt,manual,fo
   const rail=mode==='train'||mode==='local';
   const width=(rail?157:mode==='boat'?90:68)*Math.max(1,innerWidth/innerHeight*.64);
   Object.assign(target,{x:p.x,y:rail?15:5,z:p.z,width,a:rail?-1.2:mode==='boat'?-.95:-.87,p:rail?.91:.79});
-  const label=labels[mode]+(p.waiting?(mode==='boat'?' · 선착장':' · 정차 중'):' · 이동 중');
+  const label=labels[mode]+(p.bridge?' · 다리 아래 통과 중':p.waiting?(mode==='boat'?' · 선착장':' · 정차 중'):' · 이동 중');
   if(name.textContent!==label)name.textContent=label;
  }
  function clock(){
@@ -121,9 +122,10 @@ window.createCityExperience=function({T,scene,city,paths,transit,skyAt,manual,fo
   const stamp=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
   slider.value=String(m);$('#dial').textContent=stamp;slider.setAttribute('aria-valuetext',stamp);
   if(auto)open.lastChild.textContent=stamp;
+  open.setAttribute('aria-label','도시 체험 · '+stamp);
   const tag=m<320||m>=1170?2:m<410||m>=1020?1:0;
   if(tag!==lastTag||condition!==applied){
-   skyAt(tag,condition);lastTag=tag;applied=condition;
+   skyAt(tag,condition);lastTag=tag;applied=condition;document.body.dataset.weather=condition;
   }
  }
  function cycle(on){
@@ -163,9 +165,32 @@ window.createCityExperience=function({T,scene,city,paths,transit,skyAt,manual,fo
  }
  $('#weather').onchange=updateWeather;
  window.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&$('#weather').value==='live'&&Date.now()-changedAt>600000)updateWeather();
+  if(!document.hidden&&$('#weather').value==='live'&&Date.now()-changedAt>=600000)updateWeather();
+ });
+ // Drift layered clouds above the pedestrian camera. It stays out of the overhead map.
+ const cloudSheet=document.createElement('canvas');
+ cloudSheet.width=512;cloudSheet.height=160;
+ const ctx=cloudSheet.getContext('2d');
+ for(let j=0;j<130;j++){
+  const x=256+Math.sin(j*1.3)*179,y=85+Math.cos(j*5)*26;
+  ctx.fillStyle='rgba(255,255,255,.065)';
+  ctx.beginPath();ctx.ellipse(x,y+Math.abs(x-256)*.125,38+24*Math.sin(j),17+11*Math.cos(j),0,0,2*Math.PI);ctx.fill();
+ }
+ const cloudMat=new T.SpriteMaterial({map:new T.CanvasTexture(cloudSheet),depthWrite:false,transparent:true,fog:false});
+ const clouds=Array.from({length:12},()=>{
+  const sprite=new T.Sprite(cloudMat);sprite.scale.set(182,57,1);scene.add(sprite);
+  return sprite;
  });
  function weatherFrame(t,light){
+  const cloudy=mode==='foot'&&!light;
+  cloudMat.opacity=(condition==='clear'?.48:.73)*(minute<320||minute>=1170?.16:1);
+  cloudMat.color.set(condition==='rain'?0x9cb2bf:condition==='cloud'?0xdde4e8:0xffffff);
+  for(const [i,cloud] of clouds.entries()){
+   cloud.visible=cloudy;
+   if(!cloudy)continue;
+   const angle=2*Math.PI*i/12+t*.003;
+   cloud.position.set(camera.position.x+280*Math.cos(angle),57+36*(i%3),camera.position.z+280*Math.sin(angle));
+  }
   drops.visible=condition==='rain';
   if(!drops.visible)return;
   const foot=mode==='foot',pos=foot?camera.position:view(),width=foot?40:pos.width;

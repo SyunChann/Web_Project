@@ -12,7 +12,7 @@ syncTheme();addEventListener('storage',syncTheme);addEventListener('pageshow',sy
 <canvas aria-label="후쿠오카 하카타 · 텐진 입체 모형"></canvas>
 <header><div><a class="brand card" href="/" aria-label="취향보관소 홈으로 돌아가기" title="취향보관소 홈으로 돌아가기"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-7v-7h-4v7H3Z"/></svg><h1>후쿠오카</h1><small>FUKUOKA<br>HAKATA · TENJIN</small></a><button id="guide">건축 산책　›</button> <select id="street" aria-label="거리 가까이 보기"><option value="" disabled selected>거리 산책</option></select></div>
 <div class="row"><nav id="season"></nav><nav id="sky"></nav><button id="info" aria-label="이용 안내">ⓘ</button></div></header><nav class="switch" aria-label="지역 선택"><a href="/fukuoka.html" >모모치</a><a href="/hakata.html" aria-current="page">하카타 · 텐진</a></nav>
-<button id="experience" aria-controls="explore" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6Z"/></svg>도시 체험</button>
+<button id="experience" title="도시 체험" aria-controls="explore" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6Z"/></svg>도시 체험</button>
 <section id="explore" class="card" hidden aria-label="도시 체험">
   <div class="line"><strong>도시 체험</strong><button id="dismiss" aria-label="체험 메뉴 닫기">✕</button></div>
   <div class="line"><label for="hours">도시 시각　<output id="dial">13:00</output></label><button id="cycle" aria-pressed="false">하루 자동 재생</button></div>
@@ -24,7 +24,7 @@ syncTheme();addEventListener('storage',syncTheme);addEventListener('pageshow',sy
   <div id="rides"></div>
   <div class="line"><label for="footpath">눈높이 산책</label><select id="footpath"></select></div>
   <button id="walkIn">1인칭 도보 시작</button>
-  <p>교통과 행사는 모의 운행·연출입니다. 자동 재생 시 2분에 하루가 흐릅니다.</p>
+  <p>교통과 행사는 모의 연출입니다. 1배속으로 자동 재생하면 2분에 하루가 흐릅니다.</p>
 </section>
 <div id="trip" class="card" hidden><span id="tripName"></span><button id="leave">종료</button></div>
 <div id="walkKeys" hidden><button id="back" aria-label="뒤로 걷기">▼</button><button id="ahead" aria-label="앞으로 걷기">▲</button></div>
