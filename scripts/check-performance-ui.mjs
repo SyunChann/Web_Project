@@ -126,6 +126,18 @@ try {
     return [data[3],document.querySelectorAll("button.on").length];
   })()`);
   assert.deepEqual(sceneCheck,[255,3]);
+  await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await evaluate('document.querySelector(".switch a:last-child").click()');
+  await until(()=>evaluate('document.querySelectorAll("#places button").length===7'));
+  assert.equal(await evaluate(`(()=>{
+    const canvas=document.querySelector("canvas"),gl=canvas.getContext("webgl2")||canvas.getContext("webgl");
+    const data=new Uint8Array(4);gl.readPixels(canvas.width>>1,canvas.height>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,data);
+    document.querySelector("#sky button:last-child").click();
+    document.querySelector("#places button:nth-child(6)").click();
+    return data[3]===255 && document.querySelector("#places .on").innerText==="텐진" &&
+      document.querySelector(".switch a").pathname==="/fukuoka.html" && document.documentElement.scrollWidth<=innerWidth;
+  })()`),true);
+  console.log("Hakata mobile scene, Tenjin view, district switch and framing passed.");
   console.log("Fukuoka WebGL scene, landmark, sky and season controls passed.");
 } catch(error) {console.error(serverLog.slice(-3000));throw error;}
 finally {socket?.close();server.kill("SIGTERM");chrome.kill("SIGTERM");await pause(500);rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});}
