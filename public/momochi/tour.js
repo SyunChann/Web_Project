@@ -18,6 +18,8 @@ scene.add(sun,ambient);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-1530,right:1530,top:1530,bottom:-1530,near:1,far:6000});
 sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.35;sun.shadow.bias=-.0002;
 const shapes={box:new T.BoxGeometry(),round:new T.CylinderGeometry(.5,.5,1,40),leaf:new T.IcosahedronGeometry(.5,0),cone:new T.ConeGeometry(.5,1,8),dome:new T.SphereGeometry(.5,48,16,0,Math.PI*2,0,Math.PI/2),tri:new T.CylinderGeometry(.58,.58,1,3)};
+const clockHands=[];
+let stationBoard;
 const batches={},obj=new T.Object3D(),color=new T.Color();
 let seed=82473;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -436,7 +438,7 @@ function kushida(){
   trail([[177,-146],[213,-146],[213,-184],[252,-184],[264,-167]],2.72,4,7)
  ];
  const beds=halls.map(([x,z,w,d])=>[x-w/2-1,z-d/2-1,x+w/2+1,z+d/2+7]);
- beds.push([155,-163,199,-90],[95,-182,258,-117]);
+ beds.push([155,-163,199,-90],[95,-182,258,-117],[205,-117,223,-98]);
  plantBeds([83,-285,284,-92],920,beds,walks,2.32);
  for(const x of [154,201]){
   for(const z of [-134,-151]){
@@ -444,7 +446,7 @@ function kushida(){
    tree(x,z,9,3.3);
   }
  }
- for(const x of [115,136,216,235])for(const z of [-108,-98]){
+ for(const x of [115,136,235])for(const z of [-108,-98]){
   rect(x,z,8,8,stone,2.32,.48);rect(x,z,7.3,7.3,'#7d9946',2.8,.28);
   tree(x,z,8+rand()*4,3.08);
  }
@@ -486,7 +488,13 @@ function buildDowntown(){
  for(let x=913;x<=1010;x+=16){
   for(const d of [-2,2])rect(x+d,0,1,1660,metal,12,.4);
   rect(x+6,413,5,450,white,12,3);
-  rect(x+6,413,7,427,'#91a6ab',19,2);
+  // Partial canopies leave clear views of trains from either side.
+  for(const z of [252,568]){
+   rect(x+6,z,5.6,88,'#91a6ab',19,.92);
+   for(const j of [-39,0,39])fine(x+6,15,z+j,.45,4,.45,'#b4bdbf');
+   glow(x+4,18.72,z,.67,.23,86,'#fff1d8');
+  }
+  for(const s of [-2,2])fine(x+6+s,15,413,.6,.06,448,'#e1b94e');
  }
  rect(815,414,196,330,'#dad6ca',2,1);
  part(853,3,415,98,54,255,'#eae6dc');
@@ -496,7 +504,11 @@ function buildDowntown(){
  part(797,3,408,11,55,45,glass);rect(771,408,63,50,metal,15,2);
  const clockFace=new T.Mesh(new T.CircleGeometry(12,40),new T.MeshBasicMaterial({color:0xfff5d5}));
  clockFace.position.set(791,40,408);clockFace.rotation.y=-Math.PI/2;scene.add(clockFace);
- part(790,40,408,.8,8,.7,'#32464f');part(790,40,411,.8,.7,7,'#32464f');
+ for(const length of [6,9]){
+  const hand=new T.Mesh(new T.BoxGeometry(.85,length,.91).translate(0,length/2,0),new T.MeshBasicMaterial({color:0x32464f}));
+  hand.position.set(790,40,408);
+  clockHands.push(hand);scene.add(hand);
+ }
  for(let i=0;i<12;i++){let t=i*Math.PI/6;part(790,39.5+10*Math.sin(t),408+10*Math.cos(t),1,1,1,glass)}
  
  // Curved terracotta galleries around the canal and fountain.
@@ -751,7 +763,13 @@ for(const x of intersections)for(const z of streets){
   const a=x+14*side,b=z+edge*side;
   fine(a,3.3,b,.35,6,.35,'#34404a');fine(a-3*side,9,b,6,.32,.32,metal);
   fine(a-5*side,8,b,3.2,1,.5,'#24343d');
-  for(let i=-1;i<=1;i++)glow(a-5*side+i,8.22,b,.55,.55,.65,i===1?'#51e4ad':'#522e2c');
+  fine(a,9,b-3*side,.32,.32,6,metal);
+  fine(a,8,b-5*side,.5,1,3.2,'#24343d');
+  for(let i=-1;i<=1;i++){
+   const lamp=['green','amber','red'][i+1];
+   part(a-5*side+i,8.22,b,.55,.55,.65,'#282629',0,'box','ns'+lamp);
+   part(a,8.22,b-5*side+i,.65,.55,.55,'#282629',0,'box','ew'+lamp);
+  }
  }
 }
 const labels=[];
@@ -762,6 +780,20 @@ function shopSign(x,y,z,word,tint,angle=0,width=9){
  const map=new T.CanvasTexture(board);map.colorSpace=T.SRGBColorSpace;
  const mesh=new T.Mesh(new T.PlaneGeometry(width,width*.3125),new T.MeshBasicMaterial({map,side:T.DoubleSide}));
  mesh.position.set(x,y,z);mesh.rotation.y=angle;labels.push(mesh);scene.add(mesh);
+ if(word==='JR   HAKATA'){
+  let previous='';
+  stationBoard=(hour,arrived)=>{
+   const m=Math.floor(hour*60);
+   const label=String(Math.floor(hour)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+'   '+(arrived?'停車中':'HAKATA');
+   if(label===previous)return;
+   previous=label;
+   ctx.fillStyle='#213e4f';ctx.fillRect(6,6,244,68);
+   ctx.font='bold 32px sans-serif';ctx.fillStyle=arrived?'#ffcb65':'#fffae7';ctx.fillText(label,128,52,230);
+   map.needsUpdate=true;
+   clockHands[0].rotation.x=Math.PI*hour/6;
+   clockHands[1].rotation.x=Math.PI*m/30;
+  };
+ }
 }
 const shopTypes=[
  ['LAWSON','#1671bc',[white,'#1671bc',white]],
@@ -1028,7 +1060,7 @@ function pedestrians(viewer){
   }
  }
  for(const [x,z,y,a] of seats){
-  if(downtown&&hour<17&&z>=-40&&z<145&&x>-260)continue;
+  if(downtown&&hour>=1&&hour<17&&z>=-40&&z<145&&x>-260)continue;
   person(x,z,y-.43,a,0,true);
  }
  for(const [x,z,y,a,q] of transit.passengers)person(x,z,y,a,Math.sin(q*41)*.42,false,false,'luggage');
@@ -1048,17 +1080,20 @@ function pedestrians(viewer){
   for(let i=0;i<9;i++)person(-500+i*4,-482,6,Math.PI,0,false,false,'photo');
  }
  const phase=walked%32,green=phase<21;
+ const signal=(prefix,state)=>{
+  for(const [i,lamp] of ['green','amber','red'].entries()){
+   materials[prefix+lamp+'-box'].emissive.set(i===state?[0x31efa4,0xffad16,0xff3c20][i]:0);
+  }
+ };
+ signal('ew',phase<14?0:phase<16?1:2);
+ signal('ns',phase<17?2:phase<30?0:phase<31?1:2);
  signals.forEach((lamp,i)=>lamp.material.color.set(i%2?(green?'#362a2a':'#ff4333'):(green?'#35ff9d':'#163433')));
  for(let i=0;i<crossers;i++){
   const t=clamp((phase-i*.24)/17,0,1),dir=(i%2?1:-1)*(Math.floor(walked/32)%2?-1:1);
   person(crossX+dir*(t-.5)*27,crossZ+(i-4.5)*.52,3.99,dir*Math.PI/2,t>0&&t<1 ? .42*Math.sin(walked*7+i):0);
  }
- for(const m of [props,umbrellas]){
-  m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;
- }
  crowd.count=visible*9;wheels.count=wheel;
- crowd.instanceColor.needsUpdate=true;
- crowd.instanceMatrix.needsUpdate=true;wheels.instanceMatrix.needsUpdate=true;
+ for(const m of [props,umbrellas,crowd,wheels])upload(m);
 }
 
 // Generate repeatable detail maps once, independently from the district layout.
@@ -1168,7 +1203,7 @@ const bays=pattern(ctx=>{
 const meshes={},levels=[],materials={};
 for(const [key,items] of Object.entries(batches)){
  const [kind,shape]=key.split('-');
- const level=['fine','lights','reflection'].includes(kind)?2:kind==='trim'?1:0;
+ const level=(['fine','lights','reflection'].includes(kind)||/^(ns|ew)/.test(kind))?2:kind==='trim'?1:0;
  const mat=materials[key]=surfaces[kind] || new T.MeshStandardMaterial({roughness:.83});
  if(kind==='homes'){
   mat.map=bays;
@@ -1219,7 +1254,15 @@ function details(width){
 const shadow=new T.Mesh(new T.PlaneGeometry(5800,5800),new T.ShadowMaterial({opacity:.2}));
 shadow.rotation.x=-Math.PI/2;shadow.position.y=-92;shadow.receiveShadow=true;scene.add(shadow);
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
-const transit=window.createFukuokaTransit({T,scene,city:downtown,streets,roads:roadCenters,naka,clamp});
+// Update only the active prefix of each reusable instance buffer.
+function upload(mesh){
+ if(!mesh.count)return;
+ for(const attr of [mesh.instanceMatrix,mesh.instanceColor]){
+  if(!attr)continue;
+  attr.clearUpdateRanges();attr.addUpdateRange(0,mesh.count*attr.itemSize);attr.needsUpdate=true;
+ }
+}
+const transit=window.createFukuokaTransit({T,scene,city:downtown,streets,roads:roadCenters,naka,clamp,upload});
 let sky=0,active=0,running=true,speed=1,walk=false,clock=0,stamp=0;
 let target={},v={};
 const stops=downtown?[
@@ -1366,7 +1409,7 @@ function wake(){
  if(!pending&&!document.hidden){pending=true;requestAnimationFrame(frame)}
 }
 for(const event of ['click','wheel','resize','visibilitychange','pageshow'])window.addEventListener(event,wake,true);
-canvas.addEventListener('pointermove',e=>{if(pts.size)wake()});
+canvas.addEventListener('pointermove',()=>{if(pts.size)wake()});
 function frame(now){
  pending=false;
  if(document.hidden)return;
@@ -1379,6 +1422,7 @@ function frame(now){
  const eye=street?street.position:v;
  const range=street?440:Math.max(100,v.width*Math.max(1,innerHeight/innerWidth));
  transit.step(elapsed,experience.hour,!lightMode&&(street||v.width<630),{x:eye.x,z:eye.z,range});
+ if(stationBoard)stationBoard(experience.hour,transit.targets.train.waiting||transit.targets.local.waiting);
  if(running&&walk){clock+=dt;target.a+=dt*.065;if(clock>8)focus(active%(stops.length-2)+1)}
  if(!street&&experience.mode)experience.follow(target);
  if(reduceMotion?.matches&&!walk)Object.assign(v,target);

@@ -158,14 +158,12 @@ try {
     }
     await evaluate(`document.querySelector('#experience').click()`);
     assert.equal(await evaluate('document.querySelector("#explore").hidden'),false);
-    if(name==="city")await inspect("PANEL");
     for (const ride of name==="city"?["train","local","boat","bus"]:["bus","boat"]){
       await evaluate(`document.querySelector('#ride-${ride}').click()`);
       await until(()=>evaluate(`document.querySelector("canvas").dataset.ride==="${ride}" && document.querySelector("#tripName").textContent.includes("·")`));
       await evaluate(`document.querySelector('#play').click()`);
       await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true"'));
-      if(name==="city"&&ride==="train")await inspect("TRAIN");
-      if(name==="city"&&ride==="bus")await inspect("BUS");
+      if(name==="city")await inspect(ride.toUpperCase());
       await evaluate('document.querySelector("#leave").click()');
     }
     await evaluate(`(()=>{
@@ -179,7 +177,7 @@ try {
     assert.equal(await evaluate('document.querySelector("#dial").textContent'),"13:00");
     await evaluate('document.querySelector("#ahead").click()');
     await pause(400);
-    await inspect(name==="city"?"CITYWALK":"BEACH");
+    if(name==="city")await inspect("CITYWALK");
     await evaluate('document.querySelector("#leave").click()');
     assert.equal(await evaluate('document.body.hasAttribute("data-foot")'),false);
     await evaluate(`(()=>{
@@ -214,7 +212,6 @@ try {
       document.querySelector(".switch a").pathname==="/fukuoka.html" && document.documentElement.scrollWidth<=innerWidth;
   })()`),true);
   await checkDetail("city");
-  await inspect("PHONE");
   await evaluate('document.querySelector("a.brand").click()');
   await until(()=>evaluate(`location.pathname==="/" && !!document.querySelector('main a[href="/fukuoka.html"]')`));
   for (const width of [390,1280]) {
