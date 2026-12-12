@@ -117,6 +117,18 @@ try {
   await send("Page.navigate",{url:"http://127.0.0.1:4300/fukuoka.html"});
   await until(()=>evaluate('document.querySelectorAll("#places button").length===6'));
   await pause(1200);
+  async function checkDetail(name){
+    await until(()=>evaluate('!!document.querySelector("canvas")?.dataset.overview'));
+    console.log("RENDER",name,await evaluate('JSON.parse(document.querySelector("canvas").dataset.overview)'));
+    await evaluate(`document.querySelector('#play').click();document.querySelector('#places button:nth-child(2)').click()`);
+    await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2" && document.querySelector("canvas").dataset.idle==="true"'));
+    await evaluate('document.querySelector("#quality").click()');
+    await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="0"'));
+    await evaluate('document.querySelector("#quality").click()');
+    await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
+    console.log("Detail, pause, lightweight mode and wake passed",name);
+  }
+  await checkDetail("coast");
   const sceneCheck=await evaluate(`(()=>{
     const canvas=document.querySelector("canvas"),gl=canvas.getContext("webgl2")||canvas.getContext("webgl");
     const data=new Uint8Array(4);gl.readPixels(canvas.width>>1,canvas.height>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,data);
@@ -137,6 +149,7 @@ try {
     return data[3]===255 && document.querySelector("#places .on").innerText==="텐진" &&
       document.querySelector(".switch a").pathname==="/fukuoka.html" && document.documentElement.scrollWidth<=innerWidth;
   })()`),true);
+  await checkDetail("city");
   await evaluate('document.querySelector("a.brand").click()');
   await until(()=>evaluate(`location.pathname==="/" && !!document.querySelector('main a[href="/fukuoka.html"]')`));
   for (const width of [390,1280]) {
