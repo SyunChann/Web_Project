@@ -117,6 +117,13 @@ try {
   await send("Page.navigate",{url:"http://127.0.0.1:4300/fukuoka.html"});
   await until(()=>evaluate('document.querySelectorAll("#places button").length===6'));
   await pause(1200);
+  async function captureDistrict(city){
+    await evaluate(`document.querySelector('#sky button').click();document.querySelector('#places button:nth-child(${city?3:2})').click()`);
+    await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true"'),60000);
+    await pause(500);
+    const jpg=(await send("Page.captureScreenshot",{format:"jpeg",quality:74})).data;
+    for(let i=0;i<jpg.length;i+=3000)console.log((city?"CANAL_":"TOWER_")+jpg.slice(i,i+3000));
+  }
   async function checkDetail(name){
     await until(()=>evaluate('!!document.querySelector("canvas")?.dataset.overview'));
     console.log("RENDER",name,await evaluate('JSON.parse(document.querySelector("canvas").dataset.overview)'));
@@ -126,6 +133,7 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="0"'));
     await evaluate('document.querySelector("#quality").click()');
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
+    await captureDistrict(name==="city");
     await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?5:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'));
     assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?9:5);
