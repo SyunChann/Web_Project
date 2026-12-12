@@ -136,12 +136,8 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'),90000);
     assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?13:5);
     if(name==="city"){
-      const jpg=(await send("Page.captureScreenshot",{format:"jpeg",quality:78})).data;
-      for(let i=0;i<jpg.length;i+=3000)console.log("CANAL_"+jpg.slice(i,i+3000));
-      await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#places button:nth-child(2)').click()`);
-      await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true"'),90000);
-      const view=(await send("Page.captureScreenshot",{format:"jpeg",quality:78})).data;
-      for(let i=0;i<view.length;i+=3000)console.log("TOWER_"+view.slice(i,i+3000));
+      const destinations=await evaluate(`Array.from(document.querySelector('#street').options).slice(-4).map(o=>o.text)`);
+      assert.deepEqual(destinations,["야타이 보행로","버스 승강장","택시 승강장","하카타 한큐 · KITTE"]);
     }
     await evaluate('document.querySelector("#play").click()');
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="false"'));

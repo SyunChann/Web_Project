@@ -120,6 +120,7 @@ function riverfront(){
  for(let z=-29;z<208;z+=15){
   const x=naka(z);
   streetLamp(x+50.6,z,2.78);
+  glow(x+49.65,4.16,z,.47,.32,.47,'#ffdb95');
   tree(x+76,z,7,2.62);
   if(z>140)bench(x+62,z,2.62);
  }
@@ -136,6 +137,7 @@ function terminal(){
    for(let i=-2;i<=2;i++)part(x+side*4,3.65,z+i*11,.45,4.4,.45,metal);
   }
   rect(x,z,12,53,shade,8,.55);
+  for(const side of [-1,1])glow(x+side*6,8,z,.32,.42,53,'#fdefc5');
   for(let i=-4;i<=4;i++)rect(x,z+i*5,11,4.55,'#a7c9ca',8.56,.13);
   for(let i=-2;i<=2;i++){
    bench(x,z+i*10,3.65);
@@ -923,7 +925,7 @@ const closeups=downtown?[
 if(downtown)shopTypes.forEach(([name],i)=>closeups.push([name,-758+i*47,5,-9,32,.09,.28]));
 const picker=$('#street');
 if(downtown)closeups.push(
- ['야타이 보행로',naka(42)+55,4,42,144,-.95,.83],
+ ['야타이 보행로',naka(42)+55,4,42,88,-.95,.83],
  ['버스 승강장',739,6,292,129,-1.24,.78],
  ['택시 승강장',739,6,466,123,-1.37,.83],
  ['하카타 한큐 · KITTE',771,27,519,208,-2.14,.68]
