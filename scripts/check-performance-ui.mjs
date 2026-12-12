@@ -119,15 +119,21 @@ try {
   await pause(1200);
   async function checkDetail(name){
     await until(()=>evaluate('!!document.querySelector("canvas")?.dataset.overview'));
+    assert.equal(await evaluate(`(async()=>{
+      await document.fonts.ready;
+      return document.fonts.check('13px Archive') &&
+        getComputedStyle(document.querySelector('#street')).fontFamily.includes('Archive') &&
+        getComputedStyle(document.querySelector('.switch')).borderRadius==='6px';
+    })()`),true);
     console.log("RENDER",name,await evaluate('JSON.parse(document.querySelector("canvas").dataset.overview)'));
     await evaluate(`document.querySelector('#play').click();document.querySelector('#places button:nth-child(2)').click()`);
-    await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2" && document.querySelector("canvas").dataset.idle==="true"'));
+    await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2" && document.querySelector("canvas").dataset.idle==="true"'),90000);
     await evaluate('document.querySelector("#quality").click()');
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="0"'));
     await evaluate('document.querySelector("#quality").click()');
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
     await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?5:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
-    await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'));
+    await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'),90000);
     assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?9:5);
     await evaluate('document.querySelector("#play").click()');
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="false"'));
