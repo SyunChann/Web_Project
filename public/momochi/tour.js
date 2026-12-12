@@ -102,7 +102,8 @@ function buildDowntown(){
    tree(x-60,z,10);if(z<325&&(z< -35||z>130))tree(x+60,z,8);
    if(z>=-35&&z<=130){
     rect(x+68,z,12,8,'#b73f29',6,1);
-    part(x+68,2,z,10,4,7,'#ca9654');
+    fine(x+72,2,z,1,4,7,'#ca9654');
+    for(const end of [-3,3])fine(x+64,2,z+end,.28,4,.28,'#7a4630');
     for(let i=-1;i<=1;i++)part(x+62,5,z+i*2,1,2,1,'#ffaf45',0,'box','signs');
    }
   }
@@ -289,11 +290,11 @@ const shopTypes=[
 function convenience(x,index){
  const [name,brand,bands]=shopTypes[index];
  // Open-front shell with a recessed entrance, glazed shop windows and lit shelves.
- fine(x,2,-15,18,.28,13,white);
- fine(x,2,-21,18,6,.4,'#d7d6ce');
- fine(x,8,-15,19,.6,14,white);
+ rect(x,-15,18,13,white,2,.28);
+ part(x,2,-21,18,6,.4,'#d7d6ce');
+ rect(x,-15,19,14,white,8,.6);
  for(const sign of [-1,1]){
-  fine(x+sign*8.8,2,-15,.4,6,12,metal);
+  part(x+sign*8.8,2,-15,.4,6,12,metal);
   fine(x+sign*1.6,2,-9,.18,4.4,.2,metal);
   fine(x+sign*5.2,2,-9,7.2,.4,.25,brand);
   for(let i=0;i<3;i++){
@@ -380,7 +381,7 @@ if(downtown){
  const ring=Array.from({length:33},(_,i)=>[178+45*Math.sin(i*Math.PI/16),76+45*Math.cos(i*Math.PI/16)]);
  trail(ring,3.7,5,34,'#eacdb0');
 }else{
- promenade(-475,-131,3.3,28);promenade(-480,-486,6,9);promenade(-473,335,3,23);
+ promenade(-475,-131,3.3,28);promenade(-480,-492,6,9);promenade(-473,335,3,23);
  trail([[-494,-122],[-494,-52],[-479,-33],[-451,-33],[-451,-113]],3.5,5,38);
  trail([[-924,-353],[-735,-353],[-568,-353],[-423,-353],[-180,-353]],3.4,9,82,'#ba9165');
  trail([[-920,-343],[-185,-343]],3.45,4,12,'#96a59c',true);
@@ -629,7 +630,7 @@ $('#speed').onclick=()=>{speed=speed===4?1:speed*2;$('#speed').textContent=speed
 const closeups=downtown?[
  ['편의점 거리',-711,5,-9,120,.03,.46],
  ['나카스 야타이',naka(15)+66,5,15,85,-1.1,.49],
- ['하카타역 광장',749,5,401,98,-.65,.7],
+ ['하카타역 광장',739,4,358,104,-.44,.87],
  ['캐널시티 분수',178,5,76,157,-1,.86],
  ['횡단보도',crossX,4,crossZ,79,.3,.76]
 ]:[
