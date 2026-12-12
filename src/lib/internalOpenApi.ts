@@ -22,6 +22,23 @@ export const internalOpenApi = {
   servers: [{ url: "/", description: "현재 접속한 사이트" }],
   tags: [{name:"작성자 사진",description:"공개 글 작성자 사진 조회"},{ name: "애니 신작", description: "AniList 연동 일정 조회" }, { name: "회원가입", description: "닉네임 사용 가능 여부 확인" }],
   paths: {
+    "/api/fukuoka/weather": {
+      get: {
+        operationId: "getFukuokaWeather", summary: "후쿠오카 지도용 일본기상청 강수 관측과 하늘 예보", security: [],
+        responses: {
+          "200": { description: "10분 강수량은 mm 단위입니다. 관측이 없으면 당일 예보를 사용합니다.", content: json({
+            type: "object", required: ["condition", "observedAt", "issuedAt", "rain10m"],
+            properties: {
+              condition: { type: "string", enum: ["rain", "clear", "cloud"] },
+              observedAt: { type: "string", format: "date-time", nullable: true },
+              issuedAt: { type: "string", format: "date-time", nullable: true },
+              rain10m: { type: "number", nullable: true, minimum: 0 },
+            },
+          }) },
+          "503": { description: "후쿠오카 날씨 자료 없음" },
+        },
+      },
+    },
     "/api/authors/avatar": {
       get: {
         tags: ["작성자 사진"], operationId: "getAuthorAvatar", summary: "작성자 프로필 사진 조회", security: [],

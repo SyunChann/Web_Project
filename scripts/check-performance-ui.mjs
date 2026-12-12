@@ -118,6 +118,11 @@ try {
   await send("Page.navigate",{url:"http://127.0.0.1:4300/fukuoka.html"});
   await until(()=>evaluate('document.querySelectorAll("#places button").length===6'));
   await pause(1200);
+  async function inspect(tag){
+    await pause(450);
+    const jpg=(await send("Page.captureScreenshot",{format:"jpeg",quality:76})).data;
+    for(let i=0;i<jpg.length;i+=3000)console.log(tag+"_"+jpg.slice(i,i+3000));
+  }
   async function checkDetail(name){
     await until(()=>evaluate('!!document.querySelector("canvas")?.dataset.overview'));
     assert.equal(await evaluate(`(async()=>{
@@ -135,7 +140,7 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
     await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?8:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'),90000);
-    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?15:6);
+    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?18:8);
     const walks=await evaluate(`Array.from(document.querySelector('#street').options).map(o=>o.text)`);
     for(const walk of name==="city"?["구시다 신사 참배길","텐진 중앙공원"]:["박물관 산책로"]){
       assert.ok(walks.includes(walk));
@@ -151,7 +156,39 @@ try {
       const destinations=await evaluate(`Array.from(document.querySelector('#street').options).slice(-4).map(o=>o.text)`);
       assert.deepEqual(destinations,["야타이 보행로","버스 승강장","택시 승강장","하카타 한큐 · KITTE"]);
     }
-    await evaluate('document.querySelector("#play").click()');
+    await evaluate(`document.querySelector('#experience').click()`);
+    assert.equal(await evaluate('document.querySelector("#explore").hidden'),false);
+    if(name==="city")await inspect("PANEL");
+    for (const ride of name==="city"?["train","local","boat","bus"]:["bus","boat"]){
+      await evaluate(`document.querySelector('#ride-${ride}').click()`);
+      await until(()=>evaluate(`document.querySelector("canvas").dataset.ride==="${ride}" && document.querySelector("#tripName").textContent.includes("·")`));
+      await evaluate(`document.querySelector('#play').click()`);
+      await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true"'));
+      if(name==="city"&&ride==="train")await inspect("TRAIN");
+      if(name==="city"&&ride==="bus")await inspect("BUS");
+      await evaluate('document.querySelector("#leave").click()');
+    }
+    await evaluate(`(()=>{
+      const weather=document.querySelector('#weather');
+      weather.value='rain';weather.dispatchEvent(new Event('change'));
+      const slider=document.querySelector('#hours');
+      slider.value='780';slider.dispatchEvent(new Event('input'));
+      document.querySelector('#walkIn').click();
+    })()`);
+    await until(()=>evaluate('document.body.hasAttribute("data-foot") && document.querySelector("canvas").dataset.detail==="2"'));
+    assert.equal(await evaluate('document.querySelector("#dial").textContent'),"13:00");
+    await evaluate('document.querySelector("#ahead").click()');
+    await pause(400);
+    await inspect(name==="city"?"CITYWALK":"BEACH");
+    await evaluate('document.querySelector("#leave").click()');
+    assert.equal(await evaluate('document.body.hasAttribute("data-foot")'),false);
+    await evaluate(`(()=>{
+      const weather=document.querySelector('#weather');weather.value='clear';weather.dispatchEvent(new Event('change'));
+      document.querySelector('#cycle').click();
+    })()`);
+    await until(()=>evaluate('document.querySelector("#dial").textContent!=="13:00"'));
+    await evaluate('document.querySelector("#cycle").click()');
+    console.log("Transit tracking, walking, time controls and weather passed",name);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="false"'));
     console.log("Detail, pause, lightweight mode and wake passed",name);
   }
@@ -177,6 +214,7 @@ try {
       document.querySelector(".switch a").pathname==="/fukuoka.html" && document.documentElement.scrollWidth<=innerWidth;
   })()`),true);
   await checkDetail("city");
+  await inspect("PHONE");
   await evaluate('document.querySelector("a.brand").click()');
   await until(()=>evaluate(`location.pathname==="/" && !!document.querySelector('main a[href="/fukuoka.html"]')`));
   for (const width of [390,1280]) {

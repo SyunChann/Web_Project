@@ -1,6 +1,6 @@
 import { japanDate, type JapanCity } from "@/lib/japanWeather";
 
-export type JapanObservation = { date: string; observedAt: string; station: string; stationName: string; low: number | null; high: number | null };
+export type JapanObservation = { date: string; observedAt: string; station: string; stationName: string; rain10m: number | null; low: number | null; high: number | null };
 const record = (value: unknown): Record<string, unknown> | null => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 export function observationBucket(value: string, now = Date.now()): string | null {
   const epoch = Date.parse(value);
@@ -40,7 +40,9 @@ export function parseJapanObservation(value: unknown, city: JapanCity, now = Dat
     if (!when || !r || Date.parse(when) > now || japanDate(when) !== japanDate(now)) continue;
     // 00:00 closes the previous day and can still carry yesterday's extremes.
     if (key.slice(8) === "000000") throw Error("NO_TODAY_OBSERVATION");
+    const rain = r.precipitation10m;
     const result: JapanObservation = { date: japanDate(when), observedAt: when, station: city.station, stationName: city.slug === "naha" ? "나하" : city.name,
+      rain10m: Array.isArray(rain) && rain[1] === 0 && typeof rain[0] === "number" && rain[0] >= 0 && rain[0] <= 200 ? rain[0] : null,
       low: extremeToday(r.minTempTime, when) ? reading(r.minTemp) : null,
       high: extremeToday(r.maxTempTime, when) ? reading(r.maxTemp) : null };
     if (!currentObservation(result, now) || result.low === null && result.high === null) throw Error("NO_VALID_OBSERVATION");

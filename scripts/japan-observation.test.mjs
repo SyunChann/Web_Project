@@ -52,3 +52,9 @@ test("observation requests are restricted to registered cities and upstream fail
   assert.equal(await h.api.getJapanObservation("tokyo"),null);assert.equal(h.calls.length,1);
   assert.equal(new URL(h.calls[0].url).hostname,"www.jma.go.jp");assert.ok(h.calls[0].init.signal);
 });
+
+test("city rainfall preserves a dry reading and ignores invalid measurements",()=>{
+  for(const [rain,expected] of [[[0,0],0],[[2.5,0],2.5],[[2.5,8],null],[[-1,0],null],[["0",0],null],[undefined,null]]){
+    assert.equal(model.parseJapanObservation(payload({precipitation10m:rain}),city,now).rain10m,expected);
+  }
+});
