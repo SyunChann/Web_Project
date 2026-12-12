@@ -1,4 +1,4 @@
-window.createCityExperience=function({T,scene,city,paths,transit,skyAt,manual,focus,play,wake,clamp,view}){
+window.createCityExperience=function({T,scene,city,paths,transit,height,skyAt,manual,focus,play,wake,clamp,view}){
  const $=selector=>document.querySelector(selector);
  const panel=$('#explore'),open=$('#experience'),name=$('#tripName'),slider=$('#hours');
  const camera=new T.PerspectiveCamera(67,1,.09,430);
@@ -8,11 +8,15 @@ window.createCityExperience=function({T,scene,city,paths,transit,skyAt,manual,fo
   ['하카타역 광장',x=>x.spans[0].x===768],
   ['텐진 상점가',x=>x.spans[0].x===-771],
   ['캐널시티',x=>x.loop&&x.spans[0].x===178],
+  ['나카스 이자카야 거리',x=>x.shops],
+  ['나카강 다리',x=>x.bridge],
   ['텐진 중앙공원',x=>x.spans[0].x===-406]
  ]:[
   ['해변 데크',x=>x.spans[0].x===-924],
   ['타워 광장',x=>x.loop&&x.spans[0].z===-284],
   ['박물관 정원',x=>x.loop&&x.spans[0].z===128],
+  ['모모치 식당가',x=>x.shops],
+  ['해안 다리',x=>x.bridge],
   ['해안 산책로',x=>x.spans[0].x===50&&x.spans[0].z===-434]
  ];
  const footpaths=routes.map(([label,match],i)=>{
@@ -85,7 +89,7 @@ window.createCityExperience=function({T,scene,city,paths,transit,skyAt,manual,fo
  window.addEventListener('blur',()=>{held=0});
  function turn(dx,dy){look-=dx*.006;pitch=clamp(pitch-dy*.005,-1.2,1.28)}
  function streetView(dt){
-  const {length,loop,spans,y}=route;
+  const {length,loop,spans}=route;
   progress+=dt*held*4;
   progress=loop?(progress+length)%length:clamp(progress,.2,length-.2);
   const at=t=>{
@@ -95,7 +99,7 @@ window.createCityExperience=function({T,scene,city,paths,transit,skyAt,manual,fo
    return [s.x+s.dx*u,s.z+s.dz*u];
   };
   const [x,z]=at(progress),[a,b]=at(progress-1.8),[c,d]=at(progress+1.8);
-  const angle=Math.atan2(c-a,d-b)+look;
+  const angle=Math.atan2(c-a,d-b)+look,y=route.y+(route.bridge?height(x,z):0);
   camera.position.set(x,y+1.68,z);camera.aspect=innerWidth/innerHeight;
   camera.fov=innerWidth<620?78:64;camera.updateProjectionMatrix();
   camera.lookAt(x+Math.sin(angle)*Math.cos(pitch),y+1.68+Math.sin(pitch),z+Math.cos(angle)*Math.cos(pitch));
@@ -111,7 +115,7 @@ window.createCityExperience=function({T,scene,city,paths,transit,skyAt,manual,fo
   if(Math.abs(target.z-p.z)>1200||Math.abs(target.x-p.x)>1750){v.x=p.x;v.z=p.z}
   const rail=mode==='train'||mode==='local';
   const width=(rail?157:mode==='boat'?90:68)*Math.max(1,innerWidth/innerHeight*.64);
-  Object.assign(target,{x:p.x,y:rail?15:5,z:p.z,width,a:rail?-1.2:mode==='boat'?-.95:-.87,p:rail?.91:.79});
+  Object.assign(target,{x:p.x,y:rail?15:5+(p.lift||0),z:p.z,width,a:rail?-1.2:mode==='boat'?-.95:-.87,p:rail?.91:.79});
   const label=labels[mode]+(p.bridge?' · 다리 아래 통과 중':p.waiting?(mode==='boat'?' · 선착장':' · 정차 중'):' · 이동 중');
   if(name.textContent!==label)name.textContent=label;
  }
