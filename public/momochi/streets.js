@@ -1,9 +1,9 @@
 // Close-range street furniture and local landmarks share the district instance batches.
 window.addFukuokaStreets=function({city,roads,streets,naka,height,part,fine,glow,rect,trail,sign,bench,tree}){
  const white='#faf5e6',ink='#344650',chrome='#c1cdca',amber='#e8bc54';
- const stripe=(a,b,width,y,color,group='fine')=>{
+ const stripe=(a,b,width,y,color,group='fine',overlap=0)=>{
   const dx=b[0]-a[0],dz=b[1]-a[1];
-  part(a[0]+dx/2,y,a[1]+dz/2,width,.065,Math.hypot(dx,dz),color,Math.atan2(dx,dz),'box',group);
+  part(a[0]+dx/2,y,a[1]+dz/2,width,.065,Math.hypot(dx,dz)+overlap,color,Math.atan2(dx,dz),'box',group);
  };
  function rail(x,z,length){
   for(let i=0;i<=length;i+=4)fine(x+i,3.4,z,.16,1.1,.16,ink);
@@ -124,7 +124,7 @@ window.addFukuokaStreets=function({city,roads,streets,naka,height,part,fine,glow
  // Curved drop-off lane and diagonal access road in an otherwise empty plaza.
  const lane=city?[[707,347],[720,347],[738,352],[756,347],[770,338],[787,338]]:[[324,72],[355,66],[419,61],[576,61],[646,72],[706,72]];
  for(let i=1;i<lane.length;i++){
-  stripe(lane[i-1],lane[i],8,city?3.1:2.15,'#777e7e','city');
+  stripe(lane[i-1],lane[i],8,city?3.1:2.15,'#777e7e','city',2.5);
   stripe(lane[i-1],lane[i],.25,city?3.18:2.23,white);
  }
 

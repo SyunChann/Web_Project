@@ -200,21 +200,6 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="false"'));
     console.log("Detail, pause, lightweight mode and wake passed",name);
   }
-  async function capturePublic(tag){
-    await pause(500);
-    const shot=(await send("Page.captureScreenshot",{format:"jpeg",quality:84})).data;
-    for(let i=0;i<shot.length;i+=3000)console.log(tag+"_"+shot.slice(i,i+3000));
-  }
-  async function captureWalk(title,tag){
-    await evaluate(`(()=>{
-      const s=document.querySelector('#street');
-      s.value=[...s.options].find(o=>o.text===${JSON.stringify(title)}).value;
-      document.querySelector('canvas').dataset.idle='false';
-      s.dispatchEvent(new Event('change'));
-    })()`);
-    await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true"'));
-    await capturePublic(tag);
-  }
   await checkDetail("coast");
   const sceneCheck=await evaluate(`(()=>{
     const canvas=document.querySelector("canvas"),gl=canvas.getContext("webgl2")||canvas.getContext("webgl");
@@ -255,25 +240,9 @@ try {
     })()`);
     assert.deepEqual(layout,[true,true,width===390?1:3,true,false]);
   }
-  await evaluate("document.fonts.ready.then(()=>true)");
-  await send("Emulation.setDeviceMetricsOverride",{width:1366,height:1360,deviceScaleFactor:1,mobile:false});
-  await pause(1300);
-  await capturePublic("ARCHIVEHOME");
-  await send("Emulation.setDeviceMetricsOverride",{width:1280,height:844,deviceScaleFactor:1,mobile:false});
   await evaluate(`document.querySelector('main a[href="/hakata.html"]').click()`);
   await until(()=>evaluate(`location.pathname==="/hakata.html" && document.body.dataset.area==="city" &&
     !!document.querySelector(".switch a:first-child[aria-current=page]")`));
-  await until(()=>evaluate('!!document.querySelector("canvas")?.dataset.overview'));
-  await evaluate('document.querySelector("#play").click()');
-  await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true"'));
-  await capturePublic("OLDTOWN");
-  await captureWalk("나카강 다리","BRIDGE");
-  await captureWalk("나카스 이자카야 거리","SHOPS");
-  await captureWalk("나카스 야타이","YATAI");
-  await captureWalk("하카타 한큐 · KITTE","MALL");
-  await evaluate('document.querySelector("#places button:nth-child(2)").click()');
-  await captureWalk("버스 승강장","BUSSTOP");
-  await captureWalk("횡단보도","ZEBRA");
   await evaluate(`document.querySelector(".switch a:last-child").click()`);
   await until(()=>evaluate(`location.pathname==="/fukuoka.html" &&
     !!document.querySelector(".switch a:last-child[aria-current=page]")`));

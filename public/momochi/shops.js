@@ -33,8 +33,11 @@ window.createFukuokaSigns=function({T,scene,labels}){
  return (x,y,z,word,tint,angle,width,ratio)=>{
   let [title,sub,aspect,bg,fg]=names[word]||[word,'',.257,tint,'#fff7e2'];
   if(!japanese){
-   title=latin[word]||title.replace(/[^A-Za-z0-9 .•-]/g,'').replace(/^[ •]+/,'').trim();
-   if(word==='HAKATA HANKYU')sub='DEPARTMENT STORE';
+   title=latin[word]||title.replace(/[^A-Za-z0-9 .•-]/g,'').replace(/^[ •]+|[ •]+$/g,'').trim();
+   if(word==='HAKATA HANKYU'){
+    title=word;
+    sub='DEPARTMENT STORE';
+   }
    if(word==='KITTE')sub='HAKATA';
   }
   const h=ratio||aspect,key=word+'|'+bg+'|'+h;

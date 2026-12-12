@@ -50,3 +50,34 @@ for(const city of [true,false]){
     }
   });
 }
+
+test("the standalone pedestrian crossing interrupts the center and divider lines",()=>{
+  const lines=[];
+  window.buildFukuokaRoads({
+    city:true,streets:[-64,227,610],roads:[697],naka:()=>-240,hakata:()=>20,
+    crossX:697,crossZ:368,trail:()=>({}),
+    part(x,y,z,w,h,d){
+      if(Math.abs(x-697)<10 && y===3.67 && w<.4)lines.push([z-d/2,z+d/2]);
+    }
+  });
+  assert.ok(lines.some(([,end])=>end===360));
+  assert.ok(lines.some(([start])=>start===376));
+  assert.ok(lines.every(([a,b])=>a>=376||b<=360));
+});
+
+test("Hankyu retains its name if the browser has no Japanese font",()=>{
+  const words=[];
+  const context={fillRect(){},fillText(word){words.push(word)}};
+  const document={createElement:()=>({getContext:()=>context})};
+  const scope={};
+  runInNewContext(readFileSync("public/momochi/shops.js","utf8"),{window:scope,document});
+  class Mesh {
+    scale={set(){}};
+    position={set(){}};
+    rotation={};
+  }
+  const T={Mesh,PlaneGeometry:class {},CanvasTexture:class {},MeshBasicMaterial:class {}};
+  const sign=scope.createFukuokaSigns({T,scene:{add(){}},labels:[]});
+  sign(0,0,0,"HAKATA HANKYU","#333",0,53);
+  assert.deepEqual(words,["HAKATA HANKYU","DEPARTMENT STORE"]);
+});

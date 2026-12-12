@@ -185,7 +185,7 @@ function terminal(){
   rect(x,z,37,80,'#646f73',3,.28);
   rect(x,z,22,58,'#d3ccbb',3.29,.36);
   for(const side of [-1,1]){
-   for(let i=-3;i<=3;i++)rect(x+side*16,z+i*9,.26,5,white,3.31,.05);
+   for(let i=-2;i<=2;i++)rect(x+side*15,z+i*9,.26,5,white,3.31,.05);
    for(let i=-2;i<=2;i++)part(x+side*4,3.65,z+i*11,.45,4.4,.45,metal);
   }
   rect(x,z,12,53,shade,8,.55);
@@ -202,7 +202,7 @@ function terminal(){
   // Keep the curb lane open for moving services.
   for(const side of [-1,1]){
    rect(718,z+side*35,23,10,'#646f73',3.32,.34);
-   for(let j=-3;j<=3;j++)rect(x+13.9,z+side*30+j*.88,5,.49,white,3.4,.09);
+   for(let j=-3;j<=3;j++)rect(x+14.74,z+side*30+j*.88,6.96,.49,white,3.4,.09);
   }
   trail([[x+8,z-25],[x+8,z+25]],3.7,0,9);
  }
@@ -637,7 +637,8 @@ function buildDowntown(){
  }
 }
 
-const deck=window.buildFukuokaRoads({city:downtown,streets,roads:roadCenters,naka,hakata,part,trail});
+const crossX=downtown?697:-645,crossZ=downtown?368:15;
+const deck=window.buildFukuokaRoads({city:downtown,streets,roads:roadCenters,naka,hakata,part,trail,crossX,crossZ});
 if(downtown)buildDowntown();
 else {
 for(let i=0;i<1500;i++){
@@ -900,7 +901,6 @@ function promenade(x,z,y,n){
 }
 // The cherry avenue below uses one crown per sapling.
 const treeCrowns=batches['trees-leaf'].length;
-const crossX=downtown?697:-645,crossZ=downtown?368:15;
 const signals=[];
 for(let j=-6;j<=6;j++)rect(crossX+j*1.65,crossZ,1,6,white,3.77,.06);
 for(const d of [-1,1])rect(crossX-d*5.45,crossZ+d*6,10.5,.7,white,3.77,.06);

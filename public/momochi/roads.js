@@ -1,5 +1,5 @@
 // Section heights are shared by the bridge meshes, traffic, cycling and footpaths.
-window.buildFukuokaRoads=function({city,streets,roads,naka,hakata,part,trail}){
+window.buildFukuokaRoads=function({city,streets,roads,naka,hakata,part,trail,crossX,crossZ}){
  const paint='#f8f4e4',pavement='#d8d3c6',steel='#39686d',asphalt='#60696c';
  const edge=z=>z===105?18:city?13:11.5;
  const spans=[];
@@ -85,8 +85,15 @@ window.buildFukuokaRoads=function({city,streets,roads,naka,hakata,part,trail}){
     part(x+13.25*s,1.95,mid,4.5,1.91,len-9,pavement);
    }
    if(len<=22)continue;
-   part(x,3.67,mid,.3,.042,len-22,'#edbb64',0,'box','trim');
-   for(let k=from+13;k<to-12;k+=8)for(const s of [-1,1])part(x+s*5.4,3.67,k,.22,.042,4,paint,0,'box','trim');
+   // Break the paint before each stop line, including the mid-block crossing.
+   const start=from+11,end=to-11;
+   const ranges=x===crossX&&crossZ>start&&crossZ<end
+    ?[[start,crossZ-8],[crossZ+8,end]]:[[start,end]];
+   for(const [a,b] of ranges){
+    if(b<=a)continue;
+    part(x,3.67,(a+b)/2,.3,.042,b-a,'#edbb64',0,'box','trim');
+    for(let k=a+2;k<=b-2;k+=8)for(const s of [-1,1])part(x+s*5.4,3.67,k,.22,.042,4,paint,0,'box','trim');
+   }
   }
   for(const z of streets){
    const radius=edge(z);
