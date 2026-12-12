@@ -2,7 +2,7 @@
 
 영화와 게임, 물건, 맛집, 여행과 술에 대한 기록을 사진과 함께 모으는 웹 앱입니다. 홈에서 최근 글을 읽고 일본 여행 날씨, 인천공항 출국장 대기 시간과 환율을 확인할 수 있습니다.
 
-[취향 보관소 열기](https://syun-archive.vercel.app/) · [하카타·텐진 산책](https://syun-archive.vercel.app/hakata.html) · [후쿠오카공항 바로가기](https://syun-archive.vercel.app/hakata.html#airport) · [모모치 산책](https://syun-archive.vercel.app/fukuoka.html)
+[취향 보관소 열기](https://syun-archive.vercel.app/) · [하카타·텐진 산책](https://syun-archive.vercel.app/hakata.html) · [모모치 산책](https://syun-archive.vercel.app/fukuoka.html) · [하카타역 동쪽·후쿠오카공항](https://syun-archive.vercel.app/airport.html)
 
 ![홈에서 여행 정보, 게임 할인과 최근 기록을 보는 화면](docs/screenshots/home.jpg)
 
@@ -10,15 +10,15 @@
 
 ## 후쿠오카 3D 도시 산책
 
-홈 카드나 정보 메뉴의 **3D 도시 산책**을 누르면 **하카타·텐진**이 먼저 열립니다. 지도 상단의 두 번째 탭으로 모모치 해안에 갈 수 있습니다. 홈에는 정적 미리보기만 표시하고, 3D 장면은 지도에 진입할 때 불러옵니다.
+홈 카드나 정보 메뉴의 **3D 도시 산책**을 누르면 **하카타·텐진**이 먼저 열립니다. 상단에서 **모모치** 또는 **하카타역 동쪽 · 후쿠오카공항**으로 전환합니다. 각 지도는 선택한 지역의 지형과 교통만 생성합니다. 홈에는 정적 미리보기만 표시하고, 3D 장면은 지도에 진입할 때 불러옵니다.
 
 ![하카타역과 나카강, 텐진을 함께 보는 입체 지도](docs/screenshots/hakata.jpg)
 
 | 지역 | 거리에서 볼 수 있는 풍경 | 1인칭 도보 코스 |
 | --- | --- | --- |
 | 하카타·텐진 | 하카타역과 백화점, 열차 승강장, 야타이, 캐널시티 분수, 구시다 신사 | 강변 야타이, 구시다 신사, 하카타역 광장, 텐진 상점가, 캐널시티, 나카스 이자카야 거리, 나카강 다리, 텐진 중앙공원 |
-| 하카타역 동쪽·공항 | 두 활주로, 계류장, 탑승교, 관제탑, 터미널 간 셔틀 | 하카타역 동쪽, 국제선과 국내선 터미널, 활주로와 착륙 지점, 미카사강, 산노 공원 |
-| 모모치 | 후쿠오카 타워, 해변 예식장, 돔, 요트와 해양 스포츠 | 해변 데크, 타워 광장, 박물관 정원, 모모치 식당가, 해안 다리, 해안 산책로 |
+| 모모치 | 후쿠오카 타워, 해변 예식장, 돔, 요트와 해양 스포츠 | 해변 데크, 타워 광장, 박물관 정원, 모모치 식당가, 해안 산책로 |
+| 하카타역 동쪽·후쿠오카공항 | 미카사강, 산노 공원, 활주로와 착륙 지점, 탑승교, 관제탑 | 하카타역 동쪽, 국제선과 국내선 터미널 |
 
 **거리 산책**에서 나카강 다리를 선택하면 다리 위의 차도와 자전거길, 강변의 야타이를 볼 수 있습니다. 횡단보도에서는 신호가 바뀔 때마다 다른 사람들이 걸어갑니다.
 
@@ -31,16 +31,16 @@
 ### 둘러보는 방법
 
 - 지도를 드래그하면 회전합니다. 휠이나 두 손가락으로 확대하고 축소합니다. 마우스 오른쪽 버튼을 누른 채 끌거나 두 손가락을 함께 움직이면 지도를 옮길 수 있습니다.
-- 하단 **후쿠오카공항**으로 공항 전경을 열고 **전체 지도**로 텐진부터 공항까지 한눈에 봅니다.
+- [공항 전경](https://syun-archive.vercel.app/airport.html#airport)에서 두 활주로를 살펴보고, 하단에서 **하카타역 동쪽**, **공항 국제선**, **공항 국내선**을 선택합니다.
 - **거리 산책**으로 상점, 다리, 역과 승강장에 가까이 다가갑니다. **건축 산책**은 주요 명소를 차례대로 보여 줍니다.
 - **도시 체험 → 눈높이 산책**에서 코스를 선택하고 **1인칭 도보 시작**을 누릅니다. 화면의 ▲·▼ 또는 W·S로 길을 따라 이동하고, 드래그로 시선을 바꿉니다. 종료 버튼이나 Esc로 돌아갑니다.
-- **따라가기**로 버스나 배를 추적할 수 있습니다. 하카타·텐진에서는 신칸센, 일반 열차, 공항 셔틀과 이륙하는 여객기도 따라갈 수 있습니다.
+- **따라가기**로 버스나 배를 추적할 수 있습니다. 하카타·텐진에서는 신칸센과 일반 열차를, 공항 지도에서는 셔틀과 여객기를 따라갈 수 있습니다.
 - **하루 자동 재생**은 1배속 기준 2분에 하루가 흐릅니다. 계절과 시각을 바꾸거나 캐널시티 음악 분수를 켜 보세요.
 - **경량**을 켜면 그림자, 보행자와 작은 장식을 줄입니다. 카메라 버튼으로 현재 풍경을 저장할 수 있습니다.
 
 > 지도는 후쿠오카를 재구성한 미니어처입니다. 도로, 건물과 점포 위치, 교통 운행과 행사는 산책용 연출입니다. 실제 길 찾기에는 화면의 **OpenStreetMap** 링크를 이용하세요.
 
-하카타역 동쪽의 주요 도로와 하천, 공원, 유도로, 점포 업종은 [Geofabrik 규슈 추출본](https://download.geofabrik.de/asia/japan/kyushu.html)을 사용합니다. [지도 데이터](public/momochi/fukuokaData.js)는 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)로 제공합니다. [추출 스크립트](scripts/import-fukuoka.mjs)로 로컬 PBF에서 다시 만들 수 있습니다. 두 활주로는 [OurAirports](https://ourairports.com/data/)의 공개 좌표를 참고했습니다. 지도 실행 중 별도 지도 API를 호출하지 않습니다.
+하카타역 동쪽의 주요 도로와 하천, 공원, 유도로, 점포 업종은 [Geofabrik 규슈 추출본](https://download.geofabrik.de/asia/japan/kyushu.html)을 사용합니다. [공항 지도 자료](public/momochi/fukuokaData.js)와 [도심 점포 자료](public/momochi/hakataShops.js)는 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)로 제공합니다. [추출 스크립트](scripts/import-fukuoka.mjs)로 로컬 PBF에서 다시 만들 수 있습니다. 두 활주로는 [OurAirports](https://ourairports.com/data/)의 공개 좌표를 참고했습니다. 지도 실행 중 별도 지도 API를 호출하지 않습니다.
 >
 > **실제 날씨 연동**을 선택하면 일본기상청 후쿠오카 지점의 최근 10분 강수량과 당일 예보를 사용합니다. 관측이 없으면 예보를 참고하고, 자료를 받지 못하면 맑음으로 표시한 뒤 10분 후 다시 확인합니다. 도시 시각은 별도로 조절합니다.
 
@@ -63,7 +63,7 @@
 ## 기술과 실행 환경
 
 - **Next.js 16 · React 19 · TypeScript**로 App Router와 서버 렌더링을 사용합니다.
-- **Three.js · WebGL**로 두 지역을 그립니다. 반복되는 건물과 차량은 인스턴스로 묶고 줌과 경량 설정에 따라 세부 묘사를 조절합니다.
+- **Three.js · WebGL**로 세 지역을 그립니다. 반복되는 건물과 차량은 인스턴스로 묶고 줌과 경량 설정에 따라 세부 묘사를 조절합니다.
 - **CSS Modules · Tailwind CSS 4 · Lucide**로 반응형 화면과 라이트·다크 테마를 구성합니다.
 - **Supabase Auth · PostgreSQL · Storage**로 인증, 글과 사진을 관리하고 RLS로 접근을 제어합니다.
 - **GitHub Actions · Vercel**에서 회귀 검사, 빌드와 배포를 실행합니다.
@@ -78,7 +78,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-[홈](http://localhost:4281/) · [하카타·텐진](http://localhost:4281/hakata.html) · [모모치](http://localhost:4281/fukuoka.html)
+[홈](http://localhost:4281/) · [하카타·텐진](http://localhost:4281/hakata.html) · [모모치](http://localhost:4281/fukuoka.html) · [하카타역 동쪽·후쿠오카공항](http://localhost:4281/airport.html)
 
 ### 검증
 

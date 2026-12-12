@@ -36,7 +36,7 @@ export function HomeCityWalk() {
       <div className={styles.cityPreview} aria-hidden="true" />
       <div className={styles.cityCaption}>
         <strong>후쿠오카</strong>
-        <span>하카타 · 텐진 · 모모치</span>
+        <span>하카타 · 텐진 · 모모치 · 후쿠오카공항</span>
       </div>
     </a>
   );

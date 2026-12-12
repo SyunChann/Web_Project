@@ -86,11 +86,11 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
  const {stationX,laneX,exitLine,bays:[busBay,cabBay]}=network;
  const crossing=network.crossing(city);
  const north=stationX-8,south=stationX+8;
- const busRoute=service(city?
+ const busRoute=airport?null:service(city?
   [[laneX,busBay.z],[laneX,busBay.outlet],[north,busBay.outlet],[north,-55],[161,-55],[-482,-55],[-807,-55],[-807,218],[-436,218],[298,218],[south,218],[south,busBay.inlet],[laneX,busBay.inlet]]:
   [[-475,96],[64,96],[516,96],[726,96],[726,307],[232,307],[-475,307],[-808,307],[-808,96]],9);
  const busStops=city?[0,4,5,8,9]:[0,2,5,6];
- const busAt=city?null:schedule(busRoute,busStops,14,9);
+ const busAt=city||airport?null:schedule(busRoute,busStops,14,9);
  // Each bus advances along the route up to the next stop or red light.
  // Locate stop lines once by projecting their world coordinates onto the route.
  function locate(route,x,z){
@@ -194,7 +194,7 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
    part(0,7.23,3.25,3,.11,.68,'#d84230',lamps);
    part(0,6.1,6.53,2.94,1.39,.12,ink);
    part(0,6.76,6.56,1.97,.25,.15,'#ffb850',lamps);
-   for(const z of [0,5])part((city&&p.stop===0?-1:1)*1.68,5.53,z,.11,2.95,1.31,p.waiting?'#ffcd83':ink,p.waiting?lamps:boxes);
+   for(const z of [0,5])part((airport||city&&p.stop===0?-1:1)*1.68,5.53,z,.11,2.95,1.31,p.waiting?'#ffcd83':ink,p.waiting?lamps:boxes);
   }
   if(taxi)part(0,6.12,0,.9,.41,.62,'#ffdc71',lamps);
   if(clean){
@@ -418,6 +418,11 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
   const close=(x,z)=>near&&Math.abs(view.x-x)<view.range&&Math.abs(view.z-z)<view.range;
   passengers.length=0;
   for(const mesh of pools)mesh.count=0;
+  if(airport){
+   airportTraffic(close);
+   for(const mesh of pools)upload(mesh);
+   return;
+  }
   traffic(dt,hour,peak,close);
   const services=city?busStates.map(state=>cityBus(state,dt)):null;
   const bus=targets.bus=city?services[0]:busAt(roadTime+2);
@@ -444,7 +449,6 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
     vehicle(taxi,'taxi',i%2?tire:white,close(taxi.x,taxi.z));
     if(taxi.waiting)passengers.push([laneX-7+5*taxi.phase,cabBay.z+8,3.95,pi/2,taxi.phase,140+i]);
    }
-   if(airport)airportTraffic(close);
   }else seafront();
   cruise(close);
   for(const mesh of pools)upload(mesh);

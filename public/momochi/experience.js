@@ -1,8 +1,12 @@
-window.createCityExperience=function({T,scene,city,paths,transit,height,skyAt,manual,focus,play,wake,clamp,view}){
+window.createCityExperience=function({T,scene,city,east,paths,transit,height,skyAt,manual,focus,play,wake,clamp,view}){
  const $=selector=>document.querySelector(selector);
  const panel=$('#explore'),open=$('#experience'),name=$('#tripName'),slider=$('#hours');
  const camera=new T.PerspectiveCamera(67,1,.09,430);
- const routes=city?[
+ const routes=east?[
+  ['하카타역 동쪽',x=>x.airportPath==='east'],
+  ['공항 국제선',x=>x.airportPath==='intl'],
+  ['공항 국내선',x=>x.airportPath==='dom']
+ ]:city?[
   ['강변 야타이',x=>x.spans[0].z===-45&&x.spans.length===25],
   ['구시다 신사',x=>x.width===10&&x.spans[0].x===177],
   ['하카타역 광장',x=>x.spans[0].x===768],
@@ -10,10 +14,7 @@ window.createCityExperience=function({T,scene,city,paths,transit,height,skyAt,ma
   ['캐널시티',x=>x.loop&&x.spans[0].x===178],
   ['나카스 이자카야 거리',x=>x.shops],
   ['나카강 다리',x=>x.bridge],
-  ['텐진 중앙공원',x=>x.spans[0].x===-406],
-  ['하카타역 동쪽',x=>x.airportPath==='east'],
-  ['공항 국제선',x=>x.airportPath==='intl'],
-  ['공항 국내선',x=>x.airportPath==='dom']
+  ['텐진 중앙공원',x=>x.spans[0].x===-406]
  ]:[
   ['해변 데크',x=>x.spans[0].x===-924],
   ['타워 광장',x=>x.loop&&x.spans[0].z===-284],
@@ -27,7 +28,7 @@ window.createCityExperience=function({T,scene,city,paths,transit,height,skyAt,ma
   option.textContent=label;option.value=String(i);$('#footpath').append(option);
   return paths.find(match);
  });
- const labels=city?{train:'신칸센',local:'일반 열차',bus:'시내버스',boat:'나카강 유람선',shuttle:'공항 셔틀',plane:'여객기'}:{bus:'해안 버스',boat:'하카타만 요트'};
+ const labels=east?{shuttle:'공항 셔틀',plane:'여객기'}:city?{train:'신칸센',local:'일반 열차',bus:'시내버스',boat:'나카강 유람선'}:{bus:'해안 버스',boat:'하카타만 요트'};
  let mode='',auto=false,minute=780,condition='clear',clockStep=-1,route,progress=0,look=0,pitch=0,held=0;
  let timer,request,changedAt=0,applied='',lastTag='',music=false,audio,nextBeat=0;
  const rain=new Float32Array(720*6);

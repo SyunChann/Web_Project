@@ -66,7 +66,7 @@ window.createFukuokaSigns=function({T,scene,labels}){
  };
 };
 
-window.addFukuokaShops=function({city,frontages,part,fine,sign,trail,poolLight,clerks,labels}){
+window.addFukuokaShops=function({city,east,frontages,part,fine,sign,trail,poolLight,clerks,labels}){
  const shops=[
   ['居酒屋  •  IZAKAYA','#832f22'],['博多ラーメン  RAMEN','#3b3636'],
   ['うどん  UDON','#214963'],['焼鳥  YAKITORI','#6d3428'],['寿司  SUSHI','#26594d'],
@@ -130,7 +130,7 @@ window.addFukuokaShops=function({city,frontages,part,fine,sign,trail,poolLight,c
   if(!blocks.has(key))blocks.set(key,[]);
   blocks.get(key).push(lot);
  }
- const source=city?window.fukuokaData?.shops||[]:[];
+ const source=city?window.hakataShops:[];
  for(const lots of blocks.values()){
   let nearest=Infinity,lot=lots[Math.floor(lots.length/2)],kind=-1;
   for(const candidate of lots){
@@ -147,12 +147,14 @@ window.addFukuokaShops=function({city,frontages,part,fine,sign,trail,poolLight,c
   selected.push({...lot,index:kind});
  }
  // Each shortcut picks a real frontage on a different block.
- for(const [index,x,z] of [[6,-870,-337],[7,582,228],[8,1400,202]]){
+ const anchors=east?[[6,3736,-846],[7,2556,514],[8,1340,302]]:[[6,-870,-337],[7,582,228],[8,234,-386]];
+ for(const [index,x,z] of anchors){
   const score=l=>Math.hypot(l.x-x,l.z-z)+(l.index===index?0:420);
   const closest=selected.filter(l=>!l.assigned).sort((a,b)=>score(a)-score(b))[0];
   if(closest){closest.index=index;closest.assigned=true;destinations.set(index,closest)}
  }
  for(const lot of selected)facade(lot.x,lot.z,lot.side,Math.min(lot.w-.45,13),lot.index,lot.y||2);
+ if(east)return destinations;
  // A single venue by the promenade, with a pocket park and outdoor seating.
  const [cx,cz]=city?[-188,-121]:[-904,-196];
  part(cx,2,cz-4,86,.26,31,'#dad6ca');

@@ -130,6 +130,7 @@ try {
       [a.pathname,a.getAttribute("aria-current")])`), [
       ["/hakata.html",name==="city"?"page":null],
       ["/fukuoka.html",name==="coast"?"page":null],
+      ["/airport.html",name==="airport"?"page":null],
     ]);
     console.log("RENDER",name,await evaluate('JSON.parse(document.querySelector("canvas").dataset.overview)'));
     await evaluate(`document.querySelector('#play').click();document.querySelector('#places button:nth-child(2)').click()`);
@@ -140,9 +141,9 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
     await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?8:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'),90000);
-    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?27:10);
+    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?20:name==="airport"?11:10);
     const walks=await evaluate(`Array.from(document.querySelector('#street').options).map(o=>o.text)`);
-    for(const walk of name==="city"?["구시다 신사 참배길","텐진 중앙공원"]:["박물관 산책로"]){
+    for(const walk of name==="city"?["구시다 신사 참배길","텐진 중앙공원"]:name==="airport"?["공항 국내선"]:["박물관 산책로"]){
       assert.ok(walks.includes(walk));
       await evaluate(`(()=>{
         const select=document.querySelector('#street');
@@ -152,23 +153,25 @@ try {
       })()`);
       await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && document.querySelector("canvas").dataset.detail==="2"'));
     }
-    for(const walk of name==="city"?["나카강 다리","나카스 이자카야 거리","하카타역 동쪽","공항 국제선","공항 국내선","활주로 · 관제탑","착륙 지점","미카사강","산노 공원"]:["해안 다리","모모치 식당가"]){
+    for(const walk of name==="city"?["나카강 다리","나카스 이자카야 거리"]:name==="airport"?["하카타역 동쪽","공항 국제선","공항 국내선","활주로 · 관제탑","착륙 지점","미카사강","산노 공원"]:["해안 다리","모모치 식당가"]){
       assert.ok(walks.includes(walk));
     }
     if(name==="city"){
+      assert.equal(await evaluate('!!window.fukuokaData || !!window.buildAirportDistrict || !!document.querySelector("#ride-plane")'),false);
+      assert.ok(!walks.some(label=>/공항|동쪽|활주로/.test(label)));
       const destinations=await evaluate(`Array.from(document.querySelector('#street').options).slice(-4).map(o=>o.text)`);
       assert.deepEqual(destinations,["야타이 보행로","버스 승강장","택시 승강장","하카타 한큐 · KITTE"]);
     }
     await evaluate(`document.querySelector('#experience').click()`);
     assert.equal(await evaluate('document.querySelector("#explore").hidden'),false);
-    assert.equal(await evaluate('document.querySelector("#footpath").options.length'),name==="city"?11:6);
+    assert.equal(await evaluate('document.querySelector("#footpath").options.length'),name==="city"?8:name==="airport"?3:6);
     // A weather change must update lighting even with the simulation clock paused.
     await evaluate(`(()=>{
       const weather=document.querySelector("#weather");
       weather.value="cloud";weather.dispatchEvent(new Event("change"));
     })()`);
     assert.equal(await evaluate("document.body.dataset.weather"),"cloud");
-    for (const ride of name==="city"?["train","local","boat","bus","plane","shuttle"]:["bus","boat"]){
+    for (const ride of name==="city"?["train","local","boat","bus"]:name==="airport"?["plane","shuttle"]:["bus","boat"]){
       await evaluate(`document.querySelector('#ride-${ride}').click()`);
       await until(()=>evaluate(`document.querySelector("canvas").dataset.ride==="${ride}" && document.querySelector("#tripName").textContent.includes("·")`));
       await evaluate(`document.querySelector('#play').click()`);
@@ -212,7 +215,7 @@ try {
   assert.deepEqual(sceneCheck,[255,3]);
   await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await evaluate('document.querySelector(".switch a:first-child").click()');
-  await until(()=>evaluate('document.querySelectorAll("#places button").length===9'));
+  await until(()=>evaluate('document.querySelectorAll("#places button").length===7'));
   assert.equal(await evaluate(`(()=>{
     const canvas=document.querySelector("canvas"),gl=canvas.getContext("webgl2")||canvas.getContext("webgl");
     const data=new Uint8Array(4);gl.readPixels(canvas.width>>1,canvas.height>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,data);
@@ -222,6 +225,16 @@ try {
       location.pathname==="/hakata.html" && document.documentElement.scrollWidth<=innerWidth;
   })()`),true);
   await checkDetail("city");
+  await evaluate('document.querySelector(".switch a:last-child").click()');
+  await until(()=>evaluate('location.pathname==="/airport.html" && document.body.dataset.area==="airport" && document.querySelector("canvas")?.dataset.overview'));
+  assert.equal(await evaluate(`(()=>{
+    const tabs=document.querySelector(".switch").getBoundingClientRect();
+    const street=document.querySelector("#street").getBoundingClientRect();
+    return tabs.left>=0 && tabs.right<=innerWidth && tabs.bottom<=street.top &&
+      !document.querySelector("#ride-train") && !window.hakataShops &&
+      document.querySelector("#places .on").innerText==="전경";
+  })()`),true);
+  await checkDetail("airport");
   await evaluate('document.querySelector("a.brand").click()');
   await until(()=>evaluate(`location.pathname==="/" && !!document.querySelector('main a[href="/hakata.html"]')`));
   // The CSS background can finish after navigation, especially on the mobile viewport.
@@ -236,16 +249,19 @@ try {
       return [!!menu,card.getBoundingClientRect().right<=innerWidth,
         getComputedStyle(card.parentElement).gridTemplateColumns.split(' ').length,
         resources.some(url=>url.endsWith('/thumbnails/hakata.webp')),
-        resources.some(url=>url.includes('/momochi/')||url.endsWith('/hakata.html')||url.endsWith('/fukuoka.html'))];
+        resources.some(url=>url.includes('/momochi/')||url.endsWith('/hakata.html')||url.endsWith('/fukuoka.html')||url.endsWith('/airport.html'))];
     })()`);
     assert.deepEqual(layout,[true,true,width===390?1:3,true,false]);
   }
   await evaluate(`document.querySelector('main a[href="/hakata.html"]').click()`);
   await until(()=>evaluate(`location.pathname==="/hakata.html" && document.body.dataset.area==="city" &&
     !!document.querySelector(".switch a:first-child[aria-current=page]")`));
-  await evaluate(`document.querySelector(".switch a:last-child").click()`);
+  await evaluate(`document.querySelector(".switch a:nth-child(2)").click()`);
   await until(()=>evaluate(`location.pathname==="/fukuoka.html" &&
-    !!document.querySelector(".switch a:last-child[aria-current=page]")`));
+    !!document.querySelector(".switch a:nth-child(2)[aria-current=page]")`));
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/hakata.html#airport"});
+  await until(()=>evaluate(`location.pathname==="/airport.html" &&
+    document.querySelector("#places .on")?.innerText==="후쿠오카공항"`));
   console.log("Hakata default, Momochi switch, responsive grid and static-only preview passed.");
   console.log("Hakata mobile scene, Tenjin view, district switch and framing passed.");
   console.log("Fukuoka WebGL scene, landmark, sky and season controls passed.");
