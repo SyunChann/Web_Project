@@ -49,11 +49,11 @@ function roadClear(x,z,pad){
 const leaves=['#54874a','#93af4d','#387449','#78a647','#2f6640','#628e40'];
 function tree(x,z,h=9+rand()*10,y=2){
  if(y<5&&(!roadClear(x,z,h*.46)||(!downtown&&(x>-61&&x<10||z< -308&&(x< -965||x> -135&&x<20||x>619)))||(downtown&&(Math.abs(x-naka(z))<52||Math.abs(x-hakata(z))<20))))return;
- const c=rand()<.12?'#ffbfd1':pick(leaves),angle=rand()*Math.PI*2;
+ const c=rand()<.115?'#ffbfd1':pick(leaves),angle=rand()*Math.PI*2;
  part(x,y,z,h*.046,h*.64,h*.046,'#70543d');
  for(let k=0;k<3;k++){
-  const a=angle+k*2.35,r=k===0?0:h*.16;
-  const w=h*(.52+rand()*.16),size=h*(k===0?.69:.56);
+  const a=angle+k*2.35,r=k===0?0:h*.17;
+  const w=h*(.48+rand()*.16)*(1+.17*Math.sin(angle)),size=h*(k===0?.75:.53);
   part(x+r*Math.sin(a),y+h*(k===0?.4:.24+rand()*.12),z+r*Math.cos(a),w,size,w,c,a,'leaf','trees');
  }
 }
@@ -97,8 +97,17 @@ function block(x,z,w,d,h){
 }
 
 // Central Fukuoka: approximate local metres east/south of 33.590 N, 130.408 E.
-const naka=z=>-245+.48*z+30*Math.sin(z/145);
-const hakata=z=>z>365?naka(z)+30:30+.09*z;
+// The western bank curves around ACROS. Ease the tributary into the main channel.
+function naka(z){
+ const x=-245+.48*z+30*Math.sin(z/145);
+ const t=Math.max(0,Math.min(1,(z+470)/222));
+ return x+(Math.max(x,-291+(z+245)*.026)-x)*t*t*(3-2*t);
+}
+function hakata(z){
+ const t=Math.max(0,Math.min(1,(z-240)/235));
+ const f=t*t*(3-2*t);
+ return (30+.09*z)*(1-f)+(naka(z)+30)*f;
+}
 // Sample both edges at the same stations so the water and quay share a continuous outline.
 function ribbon(center,from,to,left,right,height,tint){
  const coords=[],indices=[],uv=[];
@@ -203,7 +212,7 @@ function terminal(){
  rect(749,509,60,7,metal,9,1);
  trail([[768,258],[768,381],[768,443],[768,499],[790,499],[790,576]],3.25,5,44);
  trail([[724,357],[748,363],[785,363]],3.26,5,18);
- for(let z=267;z<572;z+=14)if(z<380||z>438)tree(777,z,8,3);
+ for(let z=267;z<458;z+=14)if(z<380||z>438)tree(777,z,8,3);
 }
 // Each main block is split into uneven lots. Keep the quay and landmark footprints open.
 function buildNeighborhoods(){
@@ -218,11 +227,11 @@ function buildNeighborhoods(){
  function free(x,z,w,d){
   const l=x-w/2,r=x+w/2,t=z-d/2,b=z+d/2;
   if(reserved.some(([x1,z1,x2,z2])=>r>x1&&l<x2&&b>z1&&t<z2))return false;
-  if(!downtown)return r< -66||l>15;
+  if(!downtown)return r< -91||l>41;
   // Both waterways approach each other in the south.
   const bank=t<212&&b> -50?82:67;
   if(r>naka(t)-67&&l<naka(b)+bank)return false;
-  return t>365||r<hakata(t)-31||l>hakata(Math.min(365,b))+31;
+  return t>475||r<Math.min(hakata(t),hakata(b))-31||l>Math.max(hakata(t),hakata(b))+31;
  }
  function split(lo,hi,size){
   const n=Math.max(1,Math.round((hi-lo)/size)),step=(hi-lo)/n;
@@ -239,7 +248,7 @@ function buildNeighborhoods(){
     const mid=(t+start)/2,len=t-start;
     const strip=(width,y,c)=>rect(vertical?k:mid,vertical?mid:k,vertical?width:len,vertical?len:width,c,y,.13);
     strip(7,2.04,'#dad6ca');strip(4.85,2.18,'#90918c');
-    if(len>39&&rand()<.36)trail(vertical?[[k,start+1],[k,t-1]]:[[start+1,k],[t-1,k]],2.34,0,Math.ceil(len/72));
+    if(len>39&&rand()<.36)trail(vertical?[[k,start+3],[k,t-3]]:[[start+3,k],[t-3,k]],2.34,0,Math.ceil(len/72));
     start=null;
    }
   }
@@ -315,6 +324,7 @@ function gable(){
  const roof=geo.toNonIndexed();roof.computeVertexNormals();return roof;
 }
 shapes.gable=gable();
+shapes.paver=new T.CylinderGeometry(.5,.5,1,10);
 // A hipped copper roof with upturned corners. Each row also defines the tile seams.
 function shrineRoof(x,y,z,w,d,h){
  const coords=[],indices=[],ribs=[];
@@ -383,12 +393,35 @@ function kushida(){
   for(let i=0;i<6;i++)rect(x,face+6-i*.81,w*.32,1,stone,2.59,.36*(i+1));
  }
  // Gate, stone lanterns and the axial approach to the worship hall.
+ // A projecting portico, bell cord, folded paper streamers and vermilion rails.
+ for(const s of [-1,1]){
+  const x=177+s*8.35;
+  circle(x,2.59,-160,2,1,2,stone);
+  circle(x,3.59,-160,1.04,10.8,1.04,cedar);
+  part(x,13.8,-160,2.3,1.33,2.3,lacquer);
+  for(let j=0;j<6;j++)part(x+s*(2+j*2.55),4.79,-166.7,.33,1.72,.33,lacquer);
+  for(const y of [5.43,6.4])part(x+s*8.3,y,-166.7,13.6,.24,.38,lacquer);
+ }
+ part(177,14.96,-160,21,1,1.2,cedar);
+ part(177,15.94,-161,22,.3,8,gold);
+ shrineRoof(177,16.24,-161,24,10,4);
+ for(let j=-15;j<=15;j++){
+  const x=177+j*.52,y=11.3+.01*j*j;
+  trim(x,y,-159.92,.61,.78,.67,'#bf935a');
+  if(j%5===0){
+   trim(x,y-.45,-159.92,.65,.69,.67,'#ad782f');
+   for(let k=0;k<4;k++)trim(x+k%2*.26,y-1-k*.37,-159.92,.52,.4,.1,white);
+  }
+ }
+ for(const s of [-1,1])trim(177+.21*s,5.4,-161,.22,5.7,.25,s===1?white:lacquer);
+ part(177,4.7,-163,5.6,1.4,1.55,cedar);
+ for(let j=-5;j<=5;j++)trim(177+j*.49,6.1,-163,.28,.15,1.65,gold);
  for(const s of [-1,1]){
   const x=177+s*9;
   circle(x,2.32,-105,3,1.25,3,slate);
   circle(x,3.57,-105,1.9,15,1.9,lacquer);
   part(x,17,-105,3.4,1,3,cedar);
-  for(let z=-114;z>=-153;z-=9){
+  for(const z of [-114,-120,-133,-141,-153]){
    const a=177+s*8;
    rect(a,z,2.5,2.5,stone,2.59,.5);
    circle(a,3.09,z,.87,2.1,.87,'#8b9089');
@@ -399,7 +432,7 @@ function kushida(){
   }
  }
  part(177,13,-105,26,1.26,1.35,lacquer);
- part(177,14,-105,3,4,1.15,cedar);
+ part(177,14,-105,10.6,3.75,1.24,cedar);
  part(177,17.6,-105,30,1.13,2.14,lacquer);
  for(let j=-7;j<=7;j++)part(177+j*2.1,18.73+j*j*.02,-105,2.14,.7,2.55,'#2a3838');
  for(const x of [92,277])for(let j=0;j<35;j++){
@@ -412,11 +445,17 @@ function kushida(){
   trail([[119,-126],[119,-142]],2.73,6,2),
   trail([[239,-126],[239,-142]],2.73,6,2),
   trail([[97,-184],[133,-184],[143,-163],[143,-126]],2.71,4,6),
-  trail([[177,-145],[213,-145],[213,-184],[252,-184],[264,-167]],2.72,4,7)
+  trail([[177,-146],[213,-146],[213,-184],[252,-184],[264,-167]],2.72,4,7)
  ];
  const beds=halls.map(([x,z,w,d])=>[x-w/2-1,z-d/2-1,x+w/2+1,z+d/2+7]);
  beds.push([155,-163,199,-90],[95,-182,258,-117]);
  plantBeds([83,-285,284,-92],920,beds,walks,2.32);
+ for(const x of [154,201]){
+  for(const z of [-134,-151]){
+   rect(x,z,9,8,stone,2.59,.43);rect(x,z,8,7,'#7d9946',3.02,.28);
+   tree(x,z,9,3.3);
+  }
+ }
  for(const x of [115,136,216,235])for(const z of [-108,-98]){
   rect(x,z,8,8,stone,2.32,.48);rect(x,z,7.3,7.3,'#7d9946',2.8,.28);
   tree(x,z,8+rand()*4,3.08);
@@ -439,7 +478,8 @@ function buildDowntown(){
  for(let z=-800;z<805;z+=15){
   const x=naka(z);
   if(streets.every(b=>Math.abs(b-z)>18)){
-   tree(x-60,z,10);if(z<325&&(z< -48||z>209))tree(x+60,z,8);
+   if(z< -275||z> -18)tree(x-60,z,10);
+   if(z<325&&(z< -48||z>209))tree(x+60,z,8);
    if(z>=-35&&z<=130){
     rect(x+68,z,12,8,'#b73f29',6,1);
     fine(x+72,2,z,1,4,7,'#ca9654');
@@ -544,13 +584,18 @@ function buildDowntown(){
   part(-477,2,z,148,h,9,glass);
   part(-477,h-2,z,148.5,3,9.5,'#456578',0,'box','windows');
   rect(-477,z,151,9,'#7d9946',h+2,1);
-  for(let k=0;k<17;k++)tree(-545+k*8,z,5+rand()*3,h+3);
+  for(let k=0;k<31;k++)tree(-548+k*4.7,z+rand()*1.2+.5,4+rand()*3.2,h+3);
+ }
+ for(let i=0;i<6;i++){
+  const a=-459+i*11;
+  bench(a,-117,2.7);
  }
  const park=[
   trail([[-587,-82],[-573,-103],[-542,-114],[-502,-119],[-477,-115],[-443,-102],[-406,-105],[-378,-82]],2.92,5,15),
   trail([[-477,-128],[-477,-115],[-488,-99],[-488,-82]],2.95,7,5,'#ddd2b7'),
   trail([[-542,-114],[-533,-94],[-514,-82]],2.93,4,4),
-  trail([[-406,-105],[-386,-129],[-386,-221],[-418,-255],[-551,-255],[-584,-205],[-573,-103]],2.91,4.5,23),
+  trail([[-406,-105],[-386,-129],[-386,-237],[-412,-255],[-551,-255],[-584,-205],[-573,-103]],2.91,4.5,23),
+  trail([[-533,-94],[-570,-94],[-573,-103]],2.89,3,3),
   trail([[-590,-45],[-553,-33],[-507,-35],[-468,-30],[-423,-38],[-384,-28],[-360,-45]],2.88,5,13)
  ];
  plantBeds([-592,-265,-364,-86],600,[[-555,-243,-399,-128]],park,2.7);
@@ -746,7 +791,7 @@ function trail(points,y,width,count,tint='#d7be9a',bike=false){
   const size=Math.hypot(dx,dz),angle=Math.atan2(dx,dz);
   if(width){
    rect((x+u)/2,(z+v)/2,width,size+.32,tint,y-.17,.17,angle);
-   if(i>1)circle(x,y-.16,z,width,.16,width,tint);
+   if(i>1)part(x,y-.16,z,width,.16,width,tint,0,'paver');
   }
   spans.push({x,z,dx,dz,size,angle,start:length});length+=size;
  }
@@ -763,6 +808,7 @@ function promenade(x,z,y,n){
  }
  vending(x+37,z,y);trail([[x-37,z+4],[x+37,z+4]],y+.06,5,n);
 }
+const treeCrowns=batches['trees-leaf'].length;
 const crossX=downtown?697:-645,crossZ=downtown?368:15;
 const signals=[];
 for(let j=-6;j<=6;j++)rect(crossX+j*1.73,crossZ,1,6,white,3.9,.12);
@@ -779,7 +825,7 @@ for(const side of [-1,1]){
 if(downtown){
  terminal();
  shopSign(790,22,408,'博多駅','#254659',-Math.PI/2,32);
- shopSign(177,15.89,-104.27,'櫛田神社','#563129',0,10);
+ shopSign(177,15.89,-104.34,'櫛田神社','#563129',0,10);
  shopSign(201,31,181,'CANAL CITY','#913735',0,32);
  for(let i=0;i<12;i++){
   const z=-35+i*15,x=naka(z)+68;
@@ -853,6 +899,8 @@ for(let i=0;i<crowd.count/9;i++){
  const shirt=clothes[i%7],pants=i%3?'#304055':'#a58469';
  ['#e7b896',shirt,pants,pants,shirt,shirt,i%4?'#392f2b':white,'#854428','#277890'].forEach((c,k)=>crowd.setColorAt(i*9+k,color.set(c)));
 }
+const wardrobe=crowd.instanceColor.array.slice();
+const clip=new T.Matrix4(),screen=new T.Vector3();
 const fountain=new T.InstancedMesh(shapes.box,new T.MeshBasicMaterial({color:0xbffbff}),24);
 fountain.frustumCulled=false;scene.add(fountain);
 let walked=0;
@@ -870,15 +918,19 @@ function pedestrians(dt){
  wheels.visible=crowd.visible&&!downtown;
  for(const lamp of signals)lamp.visible=crowd.visible;
  if(!crowd.visible)return;
- let index=0,wheel=0;
+ let index=0,wheel=0,visible=0;
+ clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
  function person(x,z,y,a,stride,sitting=false,bike=false){
+  screen.set(x,y+1,z).applyMatrix4(clip);
+  if(Math.abs(screen.x)>1+4/v.width||Math.abs(screen.y)>1+4/v.width*innerWidth/innerHeight){index++;return}
   const sin=Math.sin(a),cos=Math.cos(a);
+  crowd.instanceColor.array.set(wardrobe.subarray(index*27,index*27+27),visible*27);
   function piece(k,side,height,forward,w,h,d,tilt=0){
    if(!w){
-    obj.position.set(0,-200,0);obj.scale.setScalar(.001);obj.updateMatrix();crowd.setMatrixAt(index*9+k,obj.matrix);return;
+    obj.position.set(0,-200,0);obj.scale.setScalar(.001);obj.updateMatrix();crowd.setMatrixAt(visible*9+k,obj.matrix);return;
    }
    obj.position.set(x+cos*side+sin*forward,y+height,z-sin*side+cos*forward);
-   obj.scale.set(w,h,d);obj.rotation.set(tilt,a,0,'YXZ');obj.updateMatrix();crowd.setMatrixAt(index*9+k,obj.matrix);
+   obj.scale.set(w,h,d);obj.rotation.set(tilt,a,0,'YXZ');obj.updateMatrix();crowd.setMatrixAt(visible*9+k,obj.matrix);
   }
   const base=sitting ? .35:0;
   piece(0,0,1.64-base,0,.35,.36,.35);piece(6,0,1.82-base,0,.38,.13,.39);
@@ -892,7 +944,7 @@ function pedestrians(dt){
   if(bike)for(const j of [-1,1]){
    obj.position.set(x+j*.62*sin,y+.38,z+j*.62*cos);obj.rotation.set(0,a+Math.PI/2,0);obj.scale.setScalar(1);obj.updateMatrix();wheels.setMatrixAt(wheel++,obj.matrix);
   }
-  index++;
+  index++;visible++;
  }
  for(const {path,offset,speed:s} of walkers){
   const period=path.length*(path.loop?1:2);
@@ -910,6 +962,8 @@ function pedestrians(dt){
   const t=clamp((phase-i*.24)/17,0,1),dir=(i%2?1:-1)*(Math.floor(walked/32)%2?-1:1);
   person(crossX+dir*(t-.5)*27,crossZ+(i-4.5)*.52,3.99,dir*Math.PI/2,t>0&&t<1 ? .42*Math.sin(walked*7+i):0);
  }
+ crowd.count=visible*9;wheels.count=wheel;
+ crowd.instanceColor.needsUpdate=true;
  crowd.instanceMatrix.needsUpdate=true;wheels.instanceMatrix.needsUpdate=true;
 }
 
@@ -947,14 +1001,14 @@ const surfaces={grass:ground('grass',11),paving:ground('paving',14),water:ground
 const canopy=pattern(ctx=>{
  // Small irregular boughs with lit tips and a shaded interior.
  for(let i=0;i<132;i++){
-  const angle=noise()*Math.PI*2,r=Math.sqrt(noise())*95;
+  const angle=noise()*Math.PI*2,r=Math.sqrt(noise())*(84+12*Math.cos(7*angle)+9*Math.sin(11*angle));
   const x=128+Math.cos(angle)*r,y=128+Math.sin(angle)*r;
-  const shade=165+noise()*43+(128-y)*.47+(128-x)*.17;
-  for(let k=0;k<74;k++){
-   const dx=noise()*36-18,dy=noise()*36-18;
+  const shade=133+noise()*86+(128-y)*.46+(128-x)*.17;
+  for(let k=0;k<48;k++){
+   const dx=noise()*38-19,dy=noise()*36-18;
    const value=Math.max(34,Math.min(255,Math.round(shade+noise()*48-dy*2-Math.abs(dx))));
    ctx.fillStyle='rgb('+value+','+value+','+value+')';
-   ctx.beginPath();ctx.ellipse(x+dx,y+dy,1.2+noise()*2.8,3+noise()*6,angle+noise()-.5,0,Math.PI*2);ctx.fill();
+   ctx.beginPath();ctx.ellipse(x+dx,y+dy,1.3+noise()*2.3,5+noise()*7,angle+noise()-.5,0,Math.PI*2);ctx.fill();
   }
  }
 });
@@ -971,6 +1025,13 @@ branches.onBeforeCompile=shader=>{
 };
 const foliage=[];
 const crowns=batches['trees-leaf'];
+// A single solid crown per tree is enough for distant views and for the shadow map.
+const proxyIds=[];
+batches['trees-leaf']=crowns.flatMap(([x,y,z,w,h,d,c,a],id)=>{
+ if(id<treeCrowns&&id%3)return [];
+ proxyIds.push(id);
+ return [[x,y-.11*h,z,w*1.35,h*1.24,d*1.35,c,a]];
+});
 const sections=new Map();
 crowns.forEach(([x,,z],i)=>{
  const key=Math.floor(x/310)+','+Math.floor(z/310);
@@ -982,8 +1043,8 @@ for(const indices of sections.values()){
  const mesh=new T.InstancedMesh(plane,branches,indices.length);
  indices.forEach((id,j)=>{
   const [x,y,z,w,h,d,c,a]=crowns[id];
-  obj.position.set(x,y,z);obj.scale.set(w*1.36,h*1.27,d);
-  obj.rotation.set(0,0,.39*Math.sin(a));
+  obj.position.set(x,y,z);obj.scale.set(w*(1.3+.15*Math.sin(a)),h*(1.34+.19*Math.cos(a)),d);
+  obj.rotation.set(0,0,.57*Math.sin(a));
   obj.updateMatrix();mesh.setMatrixAt(j,obj.matrix);mesh.setColorAt(j,color.set(c).multiplyScalar(1.24));
  });
  mesh.receiveShadow=true;scene.add(mesh);foliage.push({mesh,indices});
@@ -1031,8 +1092,8 @@ for(const [key,items] of Object.entries(batches)){
  // Independent bounds let Three cull whole blocks on close approaches.
  const tiles=new Map();
  for(const row of items){
-  const size=level===2?270:760;
-  const id=(level||kind==='homes'||kind==='city'||kind==='grass'||kind==='windows')?
+  const size=level===2?270:level===1?370:680;
+  const id=(level||kind==='homes'||kind==='city'||kind==='grass'||kind==='windows'||kind==='signs')?
    Math.floor(row[0]/size)+','+Math.floor(row[2]/size):'all';
   if(!tiles.has(id))tiles.set(id,[]);
   tiles.get(id).push(row);
@@ -1148,13 +1209,15 @@ group('#places',stops.map(s=>s[0]),i=>{stop();focus(i)});
 group('#season',['봄','여름','가을','겨울'].map(s=>'<b></b>'+s),i=>{
  mark('#season',i);
  const mesh=meshes['trees-leaf'];
- batches['trees-leaf'].forEach((row,j)=>{
- const c=row[6];color.set(i===0?c:i===1?leaves[Math.floor(j/3)%6]:i===2?['#b64526','#eba136','#c06524','#8c873e','#c09324'][Math.floor(j/3)%5]:['#97a9a5','#c7d7d5','#60817a','#e8ece6'][Math.floor(j/3)%4]);
- mesh.setColorAt(j,color)
- });mesh.instanceColor.needsUpdate=true;
+ function tint(j){
+  const c=crowns[j][6];
+  return color.set(i===0?c:i===1?leaves[Math.floor(j/3)%6]:i===2?['#b64526','#eba136','#c06524','#8c873e','#c09324'][Math.floor(j/3)%5]:['#97a9a5','#c7d7d5','#60817a','#e8ece6'][Math.floor(j/3)%4]);
+ }
+ proxyIds.forEach((id,j)=>mesh.setColorAt(j,tint(id)));
+ mesh.instanceColor.needsUpdate=true;
  for(const section of foliage){
   section.indices.forEach((id,j)=>{
-   mesh.getColorAt(id,color);section.mesh.setColorAt(j,color.multiplyScalar(1.24));
+   section.mesh.setColorAt(j,tint(id).multiplyScalar(1.24));
   });
   section.mesh.instanceColor.needsUpdate=true;
  }
@@ -1272,11 +1335,13 @@ function frame(now){
  }
  updateCars();
  details(v.width);
- pedestrians(running?dt*speed:0);
  shadow.visible=!lightMode;
  const {x,y,z,a,p,width}=v,h=width*innerHeight/innerWidth;
  camera.left=-width/2;camera.right=width/2;camera.top=h/2;camera.bottom=-h/2;camera.updateProjectionMatrix();
  camera.position.set(x+3700*Math.sin(a)*Math.cos(p),y+3700*Math.sin(p),z+3700*Math.cos(a)*Math.cos(p));camera.lookAt(x,y,z);
+ camera.updateMatrixWorld();
+ pedestrians(running?dt*speed:0);
+ meshes['trees-leaf'].visible=previousLevel===0||renderer.shadowMap.needsUpdate;
  $('#north i').style.transform='rotate('+a+'rad)';
  const scale=[500,200,100,50,20,10,5,2,1].find(m=>m*innerWidth/width<100)||1;
  $('#scale').textContent=scale+' m';$('#scale').style.width=scale*innerWidth/width+'px';
