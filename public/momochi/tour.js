@@ -48,7 +48,7 @@ function roadClear(x,z,pad){
 const leaves=['#538346','#77983e','#3f7448','#86a74c','#376846','#668d44'];
 function tree(x,z,h=9+rand()*10,y=2){
  const c=rand()<.17?'#f6bbcc':pick(leaves);
- if(y<5&&!roadClear(x,z,h*.48)){for(let i=0;i<12;i++)rand();return}
+ if(y<5&&(!roadClear(x,z,h*.48)||(!downtown&&(x>-61&&x<10||z< -308&&(x< -965||x> -135&&x<20||x>619)))||(downtown&&(Math.abs(x-naka(z))<52||Math.abs(x-hakata(z))<20)))){for(let i=0;i<12;i++)rand();return}
  part(x,y,z,1,h*.57,1,'#71563d');
  for(let k=0;k<3;k++)part(x+(rand()-.5)*h*.38,y+h*(.22+rand()*.24),z+(rand()-.5)*h*.37,h*.66,h*.71,h*.67,c,rand()*5,'leaf','trees');
 }
@@ -122,7 +122,12 @@ function buildDowntown(){
   }
  }
  // Hakata station, platforms, concourse, forecourt and clock.
- rect(960,0,120,1660,'#858b8e',5,7);
+ rect(960,0,120,1660,'#858b8e',10,2);
+ for(let z=-800;z<820;z+=38){
+  if(streets.some(b=>Math.abs(b-z)<20))continue;
+  for(const x of [905,960,1015])part(x,2,z,3.5,8,4.5,'#a59f94');
+  part(960,9,z,120,1,5,metal);
+ }
  for(let x=913;x<=1010;x+=16){
   for(const d of [-2,2])rect(x+d,0,1,1660,metal,12,.4);
   rect(x+6,413,5,450,white,12,3);
@@ -189,6 +194,17 @@ function buildDowntown(){
   circle(116,54,z,34,2,40,glass);circle(116,56,z,35,.4,41,metal);
  }
  for(const z of [-18,170])for(const side of [-1,1])tree(178+side*27,z,10);
+ for(const side of [-1,1]){
+  const a=side*1.5;
+  for(let j=0;j<8;j++){
+   const r=71+j*5.65;
+   const x=178+r*Math.cos(a)-.45,z=76+r*105/91*Math.sin(a)+side*.04;
+   for(let y=4;y<42;y+=5.55){
+    part(x,y,z,1,3.65,5.7,glass,side*.061,'box','windows');
+    part(x,y+3.7,z,1.4,.5,6.6,white,side*.061);
+   }
+  }
+ }
  for(let i=0;i<28;i++){
   const a=-1.52+i*.11;
   tree(178+57*Math.cos(a),76+60*Math.sin(a),8+i%4,3);
@@ -261,6 +277,12 @@ part(-484,6,-541,32,25,34,white);part(-484,31,-541,35,24,36,'#427989',0,'cone');
 for(let i=0;i<7;i++){rect(-590,-516+i*12,44,2,white,1,1);rect(-609,-511+i*12,17,5,white,1,3)}
 // Tower plaza, mirrored triangular shaft and observation gallery
 rect(-475,-72,276,294,'#d9d5c7',2,1);rect(-475,-128,65,314,white,3,.3);
+for(const side of [-1,1])for(let i=0;i<10;i++){
+ const x=-475+side*39,z=-247+i*11;
+ rect(x,z,9,9,'#bfbeb4',3,.65);
+ rect(x,z,8,8,'#7f9b5d',3.65,.45);
+ for(let j=-3;j<=3;j++)fine(x+j,4.1,z+3,.75,.46,.8,j%2?'#f4928c':'#efb961');
+}
 for(let i=0;i<2;i++){let x=-475+(i?1:-1)*88;grove(x,-99,70,248,164);grove(x,211,85,124,110)}
 part(-475,3,18,85,10,62,glass,0,'box','windows');
 for(let x=-516;x<-432;x+=4)part(x,3,18,.36,10,62.5,white);
@@ -601,13 +623,13 @@ crowns.forEach(([x,,z],i)=>{
 });
 const plane=new T.PlaneGeometry(1,1);
 for(const indices of sections.values()){
- const mesh=new T.InstancedMesh(plane,branches,indices.length*3);
+ const mesh=new T.InstancedMesh(plane,branches,indices.length*2);
  indices.forEach((id,j)=>{
   const [x,y,z,w,h,d,c,a]=crowns[id];
-  for(let k=0;k<3;k++){
-   obj.position.set(x,y,z);obj.scale.set(w*1.46,h*1.48,d);
-   obj.rotation.set(k===2?-Math.PI/2:0,a+k*Math.PI/2,0,'YXZ');
-   obj.updateMatrix();mesh.setMatrixAt(j*3+k,obj.matrix);mesh.setColorAt(j*3+k,color.set(c).multiplyScalar(1.45));
+  for(let k=0;k<2;k++){
+   obj.position.set(x,y,z);obj.scale.set(w*1.42,h*1.45,d);
+   obj.rotation.set(k===1?-.74:.36,a+k*Math.PI/2,0,'YXZ');
+   obj.updateMatrix();mesh.setMatrixAt(j*2+k,obj.matrix);mesh.setColorAt(j*2+k,color.set(c).multiplyScalar(1.45));
   }
  });
  mesh.receiveShadow=true;scene.add(mesh);foliage.push({mesh,indices});
@@ -754,7 +776,7 @@ group('#season',['봄','여름','가을','겨울'].map(s=>'<b></b>'+s),i=>{
  for(const section of foliage){
   section.indices.forEach((id,j)=>{
    mesh.getColorAt(id,color);color.multiplyScalar(1.45);
-   for(let k=0;k<3;k++)section.mesh.setColorAt(j*3+k,color);
+   for(let k=0;k<2;k++)section.mesh.setColorAt(j*2+k,color);
   });
   section.mesh.instanceColor.needsUpdate=true;
  }
