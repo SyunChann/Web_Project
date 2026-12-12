@@ -240,7 +240,7 @@ for(let i=0;i<100;i++){let x=-475+(rand()-.5)*48,z=-20-rand()*235;part(x,3.4,z,1
 }
 
 // Small street furniture is batched by district tile and only drawn close up.
-const fine=(x,y,z,w,h,d,c)=>part(x,y,z,w,h,d,c,0,'box','fine');
+function fine(x,y,z,w,h,d,c){part(x,y,z,w,h,d,c,0,'box','fine')}
 const glow=(x,y,z,w,h,d,c)=>part(x,y,z,w,h,d,c,0,'box','lights');
 function vending(x,z,y){
  fine(x,y,z,1.9,2.5,1,'#c3342a');
