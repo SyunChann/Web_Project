@@ -89,13 +89,53 @@ window.addFukuokaStreets=function({city,roads,streets,naka,height,part,fine,glow
   }
   for(const s of [-1,1])for(let k=0;k<6;k++)part(x+s*(1+k*.92),16-k*1.5,z,1.7,2.4,2.3,k%2?white:'#4c9583',0,'leaf');
   sign(x,7,z+5.84,'山笠','#74231b',0,7);
-  // Embankment, quay steps and a floating landing.
-  for(let i=0;i<5;i++)rect(naka(175)+48-i*.96,175,1.4,8,'#c6c6bc',2.5,.5-i*.065);
-  const quay=naka(175)+42;
-  rect(quay,175,6,27,'#946e4e',2.55,.33);
-  for(let i=-12;i<=12;i++)fine(quay,2.89,175+i,5.9,.05,.92,'#c9a276');
-  sign(quay,5.3,183,'RIVER CRUISE','#295870',-Math.PI/2,9);
-  trail([[quay,164],[quay,185]],2.98,0,2);
+  // Gangway from the promenade to the raised boarding deck.
+  const dock=window.fukuokaTraffic.landing(naka);
+  const {point,half,bank,top,yaw}=dock;
+  const timber='#996741',steel='#304c52',edge='#dfba88';
+  function plank(u,y,v,w,h,d,c,group='fine'){
+   const [x,z]=point(u,v);
+   part(x,y,z,w,h,d,c,yaw,'box',group);
+  }
+  plank(0,top-.57,0,2*half,.47,29,timber,'city');
+  for(let j=0;j<40;j++)plank(0,top-.1,-14.14+j*.725,half*2,.1,.698,j%3?'#c99160':'#ce9e71');
+  for(const side of [-1,1]){
+   const u=side*(half-.21);
+   plank(u,top-.54,0,.45,.63,29.13,edge,'city');
+   for(const v of [-13,-7,0,7,13]){
+    plank(u,1.82,v,.52,top-1.55,.55,steel,'city');
+    plank(u,top+.27,v,.59,.14,.62,edge);
+    if(side<0)plank(-half-.16,2.63,v,.32,.98,.76,'#253944');
+   }
+   const end=side*14.18;
+   for(let i=-3;i<=3;i++)plank(i,top,end,.1,1.24,.12,steel);
+   for(const y of [.57,1.18])plank(0,top+y,end,6.2,.09,.1,steel);
+   // Handrails stop at the stair opening and the boarding gate.
+   for(const k of [-1,1]){
+    for(let i=0;i<=6;i++)plank(u,top,k*(2.2+i*2),.12,1.27,.13,steel);
+    for(const y of [.57,1.18])plank(u,top+y,k*8.2,.12,.1,12,steel);
+   }
+  }
+  const tread=(bank+.65-half)/6;
+  for(let i=0;i<6;i++){
+   const u=half+(i+.5)*tread,y=top-(top-2.76)*(i+1)/6;
+   plank(u,2.32,0,tread+.01,y-2.32,4.16,timber,'city');
+   plank(u,y,-.01,tread,.05,4.1,edge);
+   for(const side of [-1,1]){
+    plank(u,y,side*2,.12,1.17,.12,steel);
+    plank(u,y+1.17,side*2,tread+.05,.11,.14,steel);
+   }
+  }
+  for(const v of [-10,10]){
+   plank(half-.21,top,v,.19,3.52,.19,steel);
+   plank(half-.21,top+3.5,v,.63,.78,.62,'#ffe4a4','lights');
+   plank(half-.21,top+4.26,v,.81,.16,.8,steel);
+  }
+  for(const v of [3.7,9.3])plank(half-.28,top,v,.17,3.27,.17,steel);
+  plank(half-.28,top+2,6.5,.25,1.61,6.26,'#295870');
+  const [sx,sz]=point(half-.47,6.5);
+  sign(sx,top+2.8,sz,'RIVER CRUISE','#295870',yaw-Math.PI/2,5.96);
+  trail([point(0,-11.8),point(0,11.8)],top+.04,0,3);
   const rail=window.fukuokaTraffic.rails;
   for(const i of [0,rail.local,rail.express]){
    const x=rail.first+i*rail.spacing+rail.platformOffset;

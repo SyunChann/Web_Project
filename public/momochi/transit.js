@@ -293,20 +293,21 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
   }
   return {x,z,a:dir<0?pi:0,waiting,arrived:t-arrive,dir};
  }
+ const landing=city?network.landing(naka):null;
  function cruise(close){
   
   for(let i=0;i<(city?3:5);i++){
    const t=(time+i*53+68)%159;
-   const z=city?(t<65?-765+940*travel(t,65):175+595*travel(t-78,81)):-634-32*i;
-   const x=city?naka(z)+33*Math.exp(-(((z-175)/58)**2)):(time*8+425*i)%2070-1035;
-   const a=city?Math.atan2(naka(z+1)-naka(z)-66*(z-175)/3364*Math.exp(-(((z-175)/58)**2)),1):pi/2;
+   const z=city?(t<65?-765+(landing.z+765)*travel(t,65):landing.z+(770-landing.z)*travel(t-78,81)):-634-32*i;
+   const x=city?landing.course(z):(time*8+425*i)%2070-1035;
+   const a=city?Math.atan2(landing.course(z+.5)-landing.course(z-.5),1):pi/2;
    // Avoid drawing the cabin through the bridge deck.
    const bridge=city&&streets.some(line=>Math.abs(line-z)<13);
    if(!i)targets.boat={x,z,a,bridge,waiting:city&&t>=65&&t<78};
    if(bridge&&height(x,z)<4.6)continue;
    root(x,z,a);
    const y=(city?2.7:.42)+Math.sin(time*1.3+i)*.16;
-   part(0,y,0,6.4,2,18,'#22596b');
+   part(0,y,0,city?landing.beam*2:6.4,2,18,'#22596b');
    part(0,y+1.46,0,5.9,1.74,14,white);
    part(0,y+2.47,0,6,1.22,12,ink);
    part(0,y+3.27,0,6.36,.36,13,white);
@@ -317,6 +318,7 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
    if(!close(x,z))continue;
    for(const side of [-1,1]){
     if(night)part(side*3.14,y+2.15,0,.19,.29,13,'#ffbc6c',lamps);
+    if(city&&Math.abs(z-landing.z)<39)continue;
     for(let j=0;j<6;j++)part(side*(3.5+j*.84),y+.08,-7-j*3+(time*5%3),.53,.08,2.62,'#b0e0e4',boxes,-side*.26);
    }
   }
