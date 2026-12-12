@@ -2,13 +2,20 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
-import { CloudSun, Gamepad2, ArrowLeftRight, Bookmark, CalendarDays, ChartNoAxesCombined, ChevronDown, House, Library, MapPinned, Menu, PanelLeftClose, PanelLeftOpen, Plane, PlaneTakeoff, ShoppingBag, Trophy, Utensils, Wine } from 'lucide-react';
+import { CloudSun, Gamepad2, ArrowLeftRight, Bookmark, CalendarDays, ChartNoAxesCombined, ChevronDown, House, Library, Map, MapPinned, Menu, PanelLeftClose, PanelLeftOpen, Plane, PlaneTakeoff, ShoppingBag, Trophy, Utensils, Wine } from 'lucide-react';
 import { archiveNavigation, informationNavigation, siteSection, siteSectionLabel, contentSections } from '@/lib/siteNavigation';
 import styles from '@/components/home/Home.module.css';
-const icons={CloudSun,Gamepad2,ArrowLeftRight,Bookmark,CalendarDays,ChartNoAxesCombined,House,Library,MapPinned,Plane,PlaneTakeoff,ShoppingBag,Trophy,Utensils,Wine};
+const icons={CloudSun,Gamepad2,ArrowLeftRight,Bookmark,CalendarDays,ChartNoAxesCombined,House,Library,Map,MapPinned,Plane,PlaneTakeoff,ShoppingBag,Trophy,Utensils,Wine};
 export function SiteNavigationLinks() {
   const path=usePathname();const scope=useSearchParams().get('scope') || '';const active=siteSection(path,scope);
-  function links(items:readonly {href:string;label:string;icon:keyof typeof icons;key:string}[]) {return items.map(item=>{const Icon=icons[item.icon];return <Link prefetch={false} key={item.href} href={item.href} title={item.label} aria-current={active===item.key?'page':undefined}><Icon size={17} strokeWidth={1.6} aria-hidden="true"/><span className={styles.menuLabel}>{item.label}</span></Link>});}
+  function links(items:readonly {href:string;label:string;icon:keyof typeof icons;key:string}[]) {return items.map(item=>{const Icon=icons[item.icon];
+    if (item.key === 'city-walk') return (
+      <a key={item.href} href={item.href} title={item.label} aria-label={item.label}>
+        <Icon size={17} strokeWidth={1.6} aria-hidden="true" />
+        <span className={styles.menuLabel}>{item.label}<small className={styles.newBadge}>NEW</small></span>
+      </a>
+    );
+    return <Link prefetch={false} key={item.href} href={item.href} title={item.label} aria-current={active===item.key?'page':undefined}><Icon size={17} strokeWidth={1.6} aria-hidden="true"/><span className={styles.menuLabel}>{item.label}</span></Link>});}
   return <><nav className={styles.menuLinks} aria-label="기록 메뉴">{links(archiveNavigation)}</nav><div className={styles.information}><p>함께 보는 정보</p><nav className={styles.menuLinks} aria-label="정보 메뉴">{links(informationNavigation)}</nav></div></>;
 }
 export function SiteBreadcrumb() {const path=usePathname();const scope=useSearchParams().get('scope') || '';return <p className={styles.breadcrumb}><Link href="/">취향 보관소</Link> / {siteSectionLabel(path,scope)}</p>;}

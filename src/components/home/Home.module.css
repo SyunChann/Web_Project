@@ -371,3 +371,5 @@
   .utilities .goldboxCard { grid-template-columns: minmax(0, 1fr); }
   .goldboxLink { grid-column: 1; grid-row: 3; justify-content: flex-start; margin-top: 4px; }
 }
+
+.newBadge { margin-left: 7px; color: var(--home-accent); font-size: 9px; letter-spacing: .06em; font-weight: 700; }
