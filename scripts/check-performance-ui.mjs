@@ -117,6 +117,13 @@ try {
   await send("Page.navigate",{url:"http://127.0.0.1:4300/fukuoka.html"});
   await until(()=>evaluate('document.querySelectorAll("#places button").length===6'));
   await pause(1200);
+  const preview=await evaluate(`(()=>{
+    const src=document.querySelector("canvas"),out=document.createElement("canvas");out.width=768;out.height=348;
+    const ctx=out.getContext("2d");ctx.fillStyle="#dae2e0";ctx.fillRect(0,0,768,348);
+    ctx.drawImage(src,src.width*.08,src.height*.19,src.width*.84,src.width*.84*348/768,0,0,768,348);
+    return out.toDataURL("image/webp",.88).split(",")[1];
+  })()`);
+  for(let offset=0;offset<preview.length;offset+=2400)console.log("MOMOCHI_PREVIEW_"+preview.slice(offset,offset+2400));
   const sceneCheck=await evaluate(`(()=>{
     const canvas=document.querySelector("canvas"),gl=canvas.getContext("webgl2")||canvas.getContext("webgl");
     const data=new Uint8Array(4);gl.readPixels(canvas.width>>1,canvas.height>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,data);
