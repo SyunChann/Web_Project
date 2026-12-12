@@ -137,6 +137,23 @@ try {
     return data[3]===255 && document.querySelector("#places .on").innerText==="텐진" &&
       document.querySelector(".switch a").pathname==="/fukuoka.html" && document.documentElement.scrollWidth<=innerWidth;
   })()`),true);
+  await evaluate('document.querySelector("a.brand").click()');
+  await until(()=>evaluate(`location.pathname==="/" && !!document.querySelector('main a[href="/fukuoka.html"]')`));
+  for (const width of [390,1280]) {
+    await send("Emulation.setDeviceMetricsOverride",{width,height:844,deviceScaleFactor:1,mobile:width===390});
+    await pause(500);
+    const layout=await evaluate(`(()=>{
+      const card=document.querySelector('main a[href="/fukuoka.html"]');
+      const menu=document.querySelector('nav[aria-label="정보 메뉴"] a[href="/fukuoka.html"]');
+      const resources=performance.getEntriesByType('resource').map(entry=>entry.name);
+      return [!!menu,card.getBoundingClientRect().right<=innerWidth,
+        getComputedStyle(card.parentElement).gridTemplateColumns.split(' ').length,
+        resources.some(url=>url.endsWith('/thumbnails/momochi.webp')),
+        resources.some(url=>url.includes('/momochi/')||url.endsWith('/fukuoka.html'))];
+    })()`);
+    assert.deepEqual(layout,[true,true,width===390?1:3,true,false]);
+  }
+  console.log("City walk home entry, responsive grid and static-only preview passed.");
   console.log("Hakata mobile scene, Tenjin view, district switch and framing passed.");
   console.log("Fukuoka WebGL scene, landmark, sky and season controls passed.");
 } catch(error) {console.error(serverLog.slice(-3000));throw error;}

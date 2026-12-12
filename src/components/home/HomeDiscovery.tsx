@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowUpRight, CloudSun, Gamepad2 } from "lucide-react";
+import { ArrowUpRight, CloudSun, Gamepad2, Map } from "lucide-react";
 import { getJapanObservation } from "@/data/japanObservation";
 import { getGameDeals } from "@/data/discovery";
 import { gameDealPath, usd } from "@/lib/gameDeals";
@@ -23,4 +23,20 @@ export function HomeJapanWeather() {
 async function HomeWeatherCity({ city }: { city: typeof japanCities[number] }) {
   const observation = await getJapanObservation(city.slug);
   return <li><Link href={`/japan-weather/${city.slug}`} prefetch={false} className={styles.homeRow} title={observation ? `${observation.observedAt} 현재까지 관측 · ${city.name} 관측소` : "관측 자료 없음"}><span>{city.name}</span><span className={styles.homeValue}>{observation ? `${observation.low === null ? "자료 없음" : temperature(observation.low)} / ${observation.high === null ? "자료 없음" : temperature(observation.high)}` : "자료 없음"}{observation ? <small className={styles.homeObservedTime}>{observation.observedAt.slice(11,16)} 기준</small> : null}</span></Link></li>;
+}
+
+export function HomeCityWalk() {
+  return (
+    <a className={`${styles.homeCard} ${styles.cityWalk}`} href="/fukuoka.html">
+      <h2 className={styles.homeTitle}>
+        <span><Map size={16} aria-hidden="true" />3D 도시 산책</span>
+        <ArrowUpRight size={14} aria-hidden="true" />
+      </h2>
+      <div className={styles.cityPreview} aria-hidden="true" />
+      <div className={styles.cityCaption}>
+        <strong>후쿠오카</strong>
+        <span>모모치 · 하카타 · 텐진</span>
+      </div>
+    </a>
+  );
 }

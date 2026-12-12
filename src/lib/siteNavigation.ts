@@ -11,6 +11,7 @@ export const archiveNavigation = [
 export const informationNavigation = [
   {href:'/game-deals',label:'게임 할인',icon:'Gamepad2',key:'game-deals'},
   {href:'/japan-weather',label:'일본 날씨',icon:'CloudSun',key:'japan-weather'},
+  {href:'/fukuoka.html',label:'3D 도시 산책',icon:'Map',key:'city-walk'},
   {href:'/departures',label:'출국 안내',icon:'PlaneTakeoff',key:'departures'},
   {href:'/exchange-rates',label:'환율 안내',icon:'ArrowLeftRight',key:'exchange-rates'},
   {href:'/release-calendar',label:'애니 신작',icon:'CalendarDays',key:'release-calendar'},
