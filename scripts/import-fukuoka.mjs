@@ -1,53 +1,102 @@
-// Refresh the local model offline. No map or shop API calls are made by the browser.
-// node scripts/import-fukuoka.mjs > public/momochi/fukuokaData.js
-// © OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright
-import { pathToFileURL } from "node:url";
-const box="33.567,130.396,33.611,130.465";
-const query=`[out:json][timeout:35];(
- way["aeroway"~"^(runway|terminal)$"](${box});
- way["waterway"="river"](33.569,130.422,33.601,130.465);
- way["highway"~"^(trunk|primary|motorway)$"](33.576,130.420,33.599,130.454);
- node["shop"="convenience"](${box});
- node["amenity"~"^(restaurant|cafe|bar|pub|fast_food)$"](${box});
- node["railway"="station"](${box});
-);out geom;`;
-export async function extract(){
- for(const server of ["overpass.kumi.systems","overpass.private.coffee","overpass-api.de"]){
-  try{
-   const response=await fetch("https://"+server+"/api/interpreter",{
-    method:"POST",body:new URLSearchParams({data:query}),
-    headers:{"User-Agent":"SyunArchive-FukuokaMiniature/1.0 (github.com/SyunChann/Web_Project)"},
-    signal:AbortSignal.timeout(48000)
-   });
-   if(!response.ok)throw Error(String(response.status));
-   const raw=await response.text();
-   if(!raw.trim().startsWith("{"))throw Error(raw.slice(0,500));
-   const {elements}=JSON.parse(raw);
-   const toPoint=p=>[Math.round((p.lon-130.408)*92800),Math.round((33.59-p.lat)*110920)];
-   const map={runway:[],terminal:[],river:[],road:[],shops:[],stations:[]};
-   for(const el of elements){
-    const t=el.tags||{};
-    if(el.type==="way"){
-     const type=t.aeroway||(t.waterway?"river":"road");
-     const points=el.geometry.filter(p=>p).map(toPoint);
-     if(points.length>1)map[type].push([t.ref||t.name||"",points]);
-    }else if(t.railway)map.stations.push([t.name,...toPoint(el)]);
-    else{
-     const label=t.brand||t.name||"",food=t.cuisine||t.amenity||"";
-     const type=t.shop?(/ローソン|lawson/i.test(label)?6:/セブン|7-eleven/i.test(label)?7:/ファミリーマート|familymart/i.test(label)?8:-1):
-      /izakaya|bar|pub|居酒屋|酒場/.test(food+label)?0:/ramen|ラーメン|らーめん/.test(food+label)?1:
-      /udon|soba|うどん|そば/.test(food+label)?2:/yakitori|焼鳥|焼き鳥/.test(food+label)?3:
-      /sushi|寿司|鮨/.test(food+label)?4:/cafe|珈琲/.test(food+label)?5:9;
-     if(type>=0)map.shops.push([...toPoint(el),type]);
-    }
-   }
-   if(map.runway.length>=2)return map;
-   throw Error("No runway pair");
-  }catch(err){console.error(server,err.message)}
+// Read the Kyushu OSM PBF locally with Node 24. No external dependencies.
+// node scripts/import-fukuoka.mjs kyushu-latest.osm.pbf > public/momochi/fukuokaData.js
+// Source https://download.geofabrik.de/asia/japan/kyushu.html
+// © OpenStreetMap contributors. ODbL 1.0, https://www.openstreetmap.org/copyright
+import {inflateSync} from "node:zlib";
+import {readFileSync} from "node:fs";
+import {pathToFileURL} from "node:url";
+function reader(b){
+ let i=0;
+ function uint(){
+  let c=b[i++],v=c&127,p=128;
+  while(c>=128&&i<b.length){c=b[i++];v+=p*(c&127);p*=128}
+  return v;
  }
- throw Error("Could not load the Fukuoka map extract");
+ const signed=()=>{const n=uint();return n%2?-(n+1)/2:n/2};
+ const more=()=>i<b.length;
+ return {uint,signed,more,read(){
+  const tag=uint(),wire=tag&7;
+  if(!wire)return [tag>>3,uint()];
+  const length=wire===2?uint():wire===1?8:4;
+  return [tag>>3,b.subarray(i,i+=length)];
+ }};
+}
+function fields(b,visit){
+ const r=reader(b);
+ while(r.more())visit(...r.read());
+}
+function chunks(file,callback){
+ for(let i=0;i<file.length;){
+  const length=file.readUInt32BE(i);i+=4;
+  let size,type;
+  fields(file.subarray(i,i+=length),(key,value)=>{if(key===1)type=value.toString();if(key===3)size=value});
+  const blob=file.subarray(i,i+=size);
+  if(type==="OSMData")fields(blob,(key,value)=>{
+   if(key===3||key===1)callback(key===3?inflateSync(value):value);
+  });
+ }
+}
+export function extract(file){
+ const nodes=new Map(),map={runway:[],terminal:[],river:[],road:[],shops:[],stations:[],parks:[],taxiway:[]};
+ const project=(lat,lon)=>[Math.round((lon-130.408)*92800),Math.round((33.59-lat)*110920)];
+ function point(p,t){
+  if(t.railway==="station")map.stations.push([t.name,...p]);
+  const label=t.brand||t.name||"",food=t.cuisine||t.amenity||"";
+  const type=t.shop==="convenience"?(/ローソン|lawson/i.test(label)?6:/セブン|7-eleven/i.test(label)?7:/ファミリーマート|familymart/i.test(label)?8:-1):
+   !/^(restaurant|cafe|bar|pub|fast_food)$/.test(t.amenity)?-1:
+   /izakaya|bar|pub|居酒屋|酒場/.test(food+label)?0:/ramen|ラーメン|らーめん/.test(food+label)?1:
+   /udon|soba|うどん|そば/.test(food+label)?2:/yakitori|焼鳥|焼き鳥/.test(food+label)?3:
+   /sushi|寿司|鮨/.test(food+label)?4:/cafe|珈琲/.test(food+label)?5:9;
+  if(type>=0&&Math.abs(p[1])<=2100)map.shops.push([...p,type]);
+ }
+ function way(b,s){
+  let keys,vals,refs;
+  fields(b,(k,v)=>{if(k===2)keys=reader(v);if(k===3)vals=reader(v);if(k===8)refs=reader(v)});
+  if(!keys||!refs)return;
+  const t={};
+  while(keys.more()){const k=s[keys.uint()],v=s[vals.uint()];if(k==="name"||k==="ref"||k==="waterway"||k==="aeroway"||k==="leisure"||k==="highway")t[k]=v}
+  const type=["runway","terminal","taxiway"].includes(t.aeroway)?t.aeroway:t.waterway==="river"?"river":
+    ["primary","motorway","trunk","secondary"].includes(t.highway)?"road":t.leisure==="park"?"parks":"";
+  if(!type)return;
+  let id=0;const pts=[];
+  while(refs.more()){
+   id+=refs.signed();
+   const p=nodes.get(id);if(p)pts.push(p);
+  }
+  if(pts.length<2||pts.every(([x])=>x<980))return;
+  if(type==="parks"&&pts.length<10)return;
+  const out=pts.filter(([x,z],i)=>!i||i===pts.length-1||Math.hypot(x-pts[i-1][0],z-pts[i-1][1])>9||i%4===0);
+  map[type].push([t.ref||t.name||"",out]);
+ }
+ chunks(file,b=>{
+  const strings=[];
+  let factor=1e-7;
+  fields(b,(k,v)=>{
+   if(k===1)fields(v,(i,s)=>strings.push(s.toString()));
+   if(k===17)factor=v/1e9;
+   if(k!==2)return;
+   fields(v,(key,value)=>{
+    if(key===3)way(value,strings);
+    if(key!==2)return;
+    let ids,lats,lons,tags;
+    fields(value,(i,d)=>{if(i===1)ids=reader(d);if(i===8)lats=reader(d);if(i===9)lons=reader(d);if(i===10)tags=reader(d)});
+    let id=0,a=0,c=0;
+    while(ids.more()){
+     id+=ids.signed();a+=lats.signed();c+=lons.signed();
+     const yes=a*factor>33.566&&a*factor<33.605&&c*factor>130.395&&c*factor<130.466;
+     const t=yes?{}:null;
+     if(tags&&tags.more())for(let j=tags.uint();j;j=tags.uint()){const v=tags.uint();if(yes)t[strings[j]]=strings[v]}
+     if(yes){
+      const p=project(a*factor,c*factor);nodes.set(id,p);
+      if(t.shop||t.amenity||t.railway)point(p,t);
+     }
+    }
+   });
+  });
+ });
+ return map;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const data=await extract();
- console.log("// © OpenStreetMap contributors, ODbL. Generated by scripts/import-fukuoka.mjs\nwindow.fukuokaData="+JSON.stringify(data)+";");
+ const map=extract(readFileSync(process.argv[2]));
+ console.log("// © OpenStreetMap contributors, ODbL 1.0. Generated by scripts/import-fukuoka.mjs\nwindow.fukuokaData="+JSON.stringify(map)+";");
 }
