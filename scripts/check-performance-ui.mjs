@@ -132,9 +132,13 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="0"'));
     await evaluate('document.querySelector("#quality").click()');
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
-    await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?5:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
+    await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?8:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'),90000);
-    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?9:5);
+    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?13:5);
+    if(name==="city"){
+      const destinations=await evaluate(`Array.from(document.querySelector('#street').options).slice(-4).map(o=>o.text)`);
+      assert.deepEqual(destinations,["야타이 보행로","버스 승강장","택시 승강장","하카타 한큐 · KITTE"]);
+    }
     await evaluate('document.querySelector("#play").click()');
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="false"'));
     console.log("Detail, pause, lightweight mode and wake passed",name);
