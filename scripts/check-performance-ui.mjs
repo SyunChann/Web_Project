@@ -132,9 +132,17 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="0"'));
     await evaluate('document.querySelector("#quality").click()');
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
-    await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?5:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
+    await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?8:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'),90000);
-    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?9:5);
+    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?13:5);
+    if(name==="city"){
+      const jpg=(await send("Page.captureScreenshot",{format:"jpeg",quality:78})).data;
+      for(let i=0;i<jpg.length;i+=3000)console.log("CANAL_"+jpg.slice(i,i+3000));
+      await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#places button:nth-child(2)').click()`);
+      await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true"'),90000);
+      const view=(await send("Page.captureScreenshot",{format:"jpeg",quality:78})).data;
+      for(let i=0;i<view.length;i+=3000)console.log("TOWER_"+view.slice(i,i+3000));
+    }
     await evaluate('document.querySelector("#play").click()');
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="false"'));
     console.log("Detail, pause, lightweight mode and wake passed",name);

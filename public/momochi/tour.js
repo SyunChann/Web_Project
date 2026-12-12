@@ -82,13 +82,116 @@ function block(x,z,w,d,h){
 // Central Fukuoka: approximate local metres east/south of 33.590 N, 130.408 E.
 const naka=z=>-245+.48*z+30*Math.sin(z/145);
 const hakata=z=>z>365?naka(z)+30:30+.09*z;
+// Sample both edges at the same stations so the water and quay share a continuous outline.
+function ribbon(center,from,to,left,right,height,tint){
+ const coords=[],indices=[],uv=[];
+ const steps=Math.ceil((to-from)/3);
+ for(let i=0;i<=steps;i++){
+  const z=from+(to-from)*i/steps,x=center(z);
+  coords.push(x+left,height,z,x+right,height,z);uv.push(0,i,1,i);
+  const n=i*2;
+  if(i)indices.push(n-2,n,n-1,n-1,n,n+1);
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(coords,3));
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ geo.setIndex(indices);geo.computeVertexNormals();
+ const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color:tint}));
+ mesh.receiveShadow=true;scene.add(mesh);
+}
+function riverfront(){
+ for(const [center,w] of [[naka,51],[hakata,19]]){
+  ribbon(center,-830,830,-w-9,w+9,2.29,'#a39b89');
+  ribbon(center,-830,830,-w,w,2.51,'#398495');
+ }
+ ribbon(naka,-48,209,49,78,2.62,'#cdb899');
+ ribbon(naka,-48,209,49,59,2.76,'#bd8c5f');
+ ribbon(naka,-48,209,59,60,2.78,'#f1dcc1');
+ ribbon(naka,-48,209,49,49.55,2.81,'#625849');
+ for(let z=-47;z<209;z+=1.2){
+  const x=naka(z);
+  fine(x+54,2.765,z,9.9,.023,.055,'#856043');
+ }
+ for(let z=-47;z<206;z+=3){
+  const x=naka(z)+49.5,dx=naka(z+3)-naka(z);
+  part(x,2.77,z,.19,1.35,.19,'#394c4e');
+  for(const y of [3.25,4.04])part(x+dx/2,y,z+1.5,.15,.12,Math.hypot(dx,3)+.05,'#405458',Math.atan2(dx,3));
+ }
+ for(let z=-29;z<208;z+=15){
+  const x=naka(z);
+  streetLamp(x+50.6,z,2.78);
+  tree(x+76,z,7,2.62);
+  if(z>140)bench(x+62,z,2.62);
+ }
+}
+// Hakata west exit. The station mall shares the concourse, KITTE stands across the south plaza.
+function terminal(){
+ const west=-Math.PI/2;
+ function stop(x,z,bus){
+  const shade=bus?'#256b76':'#285242';
+  rect(x,z,37,80,'#646f73',3,.28);
+  rect(x,z,22,58,'#d3ccbb',3.29,.36);
+  for(const side of [-1,1]){
+   for(let i=-3;i<=3;i++)rect(x+side*16,z+i*9,.26,5,white,3.31,.05);
+   for(let i=-2;i<=2;i++)part(x+side*4,3.65,z+i*11,.45,4.4,.45,metal);
+  }
+  rect(x,z,12,53,shade,8,.55);
+  for(let i=-4;i<=4;i++)rect(x,z+i*5,11,4.55,'#a7c9ca',8.56,.13);
+  for(let i=-2;i<=2;i++){
+   bench(x,z+i*10,3.65);
+   glow(x+3,7.72,z+i*10,1,.22,7,'#fff2cc');
+  }
+  part(x-5,6,z,1,3,16,shade);
+  shopSign(x-5.6,7.5,z,bus?'BUS':'TAXI',shade,west,12);
+  for(let i=0;i<(bus?2:6);i++){
+   const a=x+13.9,b=z-21+i*(bus?26:8.1),len=bus?15:5.7;
+   const paint=bus?'#ecede3':['#22353c','#f1c04c','#e8eeee'][i%3];
+   part(a,3.7,b,3.2,bus?3.5:1.55,len,paint);
+   part(a,bus?5.4:5.2,b,bus?3.35:2.86,bus?1.48:.98,bus?14.6:3.55,'#244858');
+   rect(a,b,bus?3.45:2.9,bus?15:3.6,paint,bus?7:6.12,.27);
+   if(bus){
+    part(a,4.6,b,3.35,.7,len,'#be4e3d');
+    for(let j=-3;j<=3;j++)fine(a,5.4,b+j*2,3.44,1.55,.14,white);
+    fine(a,7.3,b,2,.58,5,metal);
+   }else glow(a,6.41,b,1.25,.49,.58,'#ffe27b');
+   for(const side of [-1,1])for(const end of [-1,1])part(a+side*1.58,3.34,b+len*.32*end,.32,1.17,1.17,'#24323b');
+  }
+  for(const side of [-1,1]){
+   rect(718,z+side*35,23,10,'#646f73',3.32,.34);
+   for(let j=-3;j<=3;j++)rect(x+13.9,z+side*30+j*.88,5,.49,white,3.4,.09);
+  }
+  trail([[x+8,z-25],[x+8,z+25]],3.7,0,9);
+ }
+ stop(739,292,true);stop(739,466,false);
+ // South wing of JR Hakata City
+ part(848,3,503,98,61,88,'#ded1bb');
+ for(let y=7;y<62;y+=6)part(848,y,503,99,3.9,89,glass,0,'box','windows');
+ for(let z=461;z<548;z+=5)part(798,3,z,1.6,61,.65,'#ebdac1');
+ rect(848,503,101,91,white,64,1);
+ part(796,41,503,3,16,64,'#614738');
+ shopSign(794,49,503,'HAKATA HANKYU','#614738',west,51);
+ rect(786,503,24,74,'#b69a71',10,1);
+ // KITTE Hakata / Marui
+ part(751,3,551,64,50,75,'#e8e1d4');
+ for(let y=6;y<50;y+=5)part(751,y,551,65,3.6,76,'#4e7280',0,'box','windows');
+ for(let z=515;z<588;z+=4)part(718,3,z,.95,50,.7,white);
+ for(let x=721;x<783;x+=4)part(x,3,512,.8,50,1.6,white);
+ rect(751,551,67,78,white,53,1.3);
+ rect(751,551,59,70,'#859391',54.3,.4);
+ for(let j=0;j<5;j++)fine(734+j*8,54.7,560,6,2,8,metal);
+ part(717,31,549,2,14,46,'#743c33');shopSign(715.7,38,549,'KITTE','#743c33',west,39);
+ part(751,30,511,40,12,1,'#a44939');shopSign(751,36,510,'OIOI','#a44939',Math.PI,34);
+ rect(749,509,60,7,metal,9,1);
+ trail([[768,258],[768,381],[768,443],[768,499],[790,499],[790,576]],3.25,5,44);
+ trail([[724,357],[748,363],[785,363]],3.26,5,18);
+ for(let z=267;z<572;z+=14)if(z<380||z>438)tree(777,z,8,3);
+}
 function buildDowntown(){
  rect(0,0,2200,1660,'#c7c5b7',-9,11);
  // Two riverbanks with a tapering entertainment district between them.
+ riverfront();
  for(let z=-825;z<830;z+=10){
   for(const [x,w] of [[naka(z),102],[hakata(z),38]]){
-   rect(x,z,w+18,10,'#afa799',2,.3);
-   rect(x,z,w,10,'#398495',2.31,.2);
    rect(x+(rand()-.5)*(w-12),z,rand()*8+1,1,'#73bbc2',2.52,.1);
   }
  }
@@ -112,7 +215,7 @@ function buildDowntown(){
  for(let z=-800;z<805;z+=15){
   const x=naka(z);
   if(streets.every(b=>Math.abs(b-z)>18)){
-   tree(x-60,z,10);if(z<325&&(z< -35||z>130))tree(x+60,z,8);
+   tree(x-60,z,10);if(z<325&&(z< -48||z>209))tree(x+60,z,8);
    if(z>=-35&&z<=130){
     rect(x+68,z,12,8,'#b73f29',6,1);
     fine(x+72,2,z,1,4,7,'#ca9654');
@@ -137,13 +240,13 @@ function buildDowntown(){
  part(853,3,415,98,54,255,'#eae6dc');
  for(let y=9;y<56;y+=5)part(803,y,415,3,3,245,glass,0,'box','windows');
  for(let z=295;z<541;z+=8)part(801,3,z,3,54,1.2,white);
- rect(851,415,103,260,metal,57,3);grove(849,416,71,224,98);
+ rect(851,415,103,260,metal,57,3);grove(849,374,71,158,72);
  part(797,3,408,11,55,45,glass);rect(771,408,63,50,metal,15,2);
  const clockFace=new T.Mesh(new T.CircleGeometry(12,40),new T.MeshBasicMaterial({color:0xfff5d5}));
  clockFace.position.set(791,40,408);clockFace.rotation.y=-Math.PI/2;scene.add(clockFace);
  part(790,40,408,.8,8,.7,'#32464f');part(790,40,411,.8,.7,7,'#32464f');
  for(let i=0;i<12;i++){let t=i*Math.PI/6;part(790,39.5+10*Math.sin(t),408+10*Math.cos(t),1,1,1,glass)}
- for(let z=290;z<550;z+=13)tree(727,z,12);
+ 
  // Curved terracotta galleries around the canal and fountain.
  rect(189,79,211,254,'#dfc6ac',2,1);
  rect(178,73,37,220,'#4aa8ab',3,.4);
@@ -330,7 +433,7 @@ for(let i=0;i<70;i++)tree(-787+i*10,-296,10);
 
 // Small street furniture is batched by district tile and only drawn close up.
 function fine(x,y,z,w,h,d,c){part(x,y,z,w,h,d,c,0,'box','fine')}
-const glow=(x,y,z,w,h,d,c)=>part(x,y,z,w,h,d,c,0,'box','lights');
+function glow(x,y,z,w,h,d,c){part(x,y,z,w,h,d,c,0,'box','lights')}
 function vending(x,z,y){
  fine(x,y,z,1.9,2.5,1,'#c3342a');
  glow(x,y+1,z+.54,1.65,1.3,.1,'#e9fbff');
@@ -435,7 +538,7 @@ for(const side of [-1,1]){
  }
 }
 if(downtown){
- promenade(757,339,3,30);promenade(-482,-39,2.7,24);promenade(179,-124,2,16);
+ terminal();promenade(-482,-39,2.7,24);promenade(179,-124,2,16);
  shopSign(790,22,408,'博多駅','#254659',-Math.PI/2,32);
  shopSign(176,17,-132,'櫛田神社','#904939',0,17);
  shopSign(201,31,181,'CANAL CITY','#913735',0,32);
@@ -443,12 +546,10 @@ if(downtown){
   const z=-35+i*15,x=naka(z)+68;
   fine(x-5.2,2.4,z,1,1.3,7,'#b78959');
   for(let j=-2;j<=2;j++){
-   fine(x-6.4,2.3,z+j*1.35,.6,.85,.6,'#a34832');
+   fine(x-6.4,2.63,z+j*1.35,.6,.85,.6,'#a34832');
    glow(x-6,5.1,z+j*1.35,.62,1,.6,'#ff7141');
   }
   shopSign(x-6.3,7.2,z,['博多','焼鳥','屋台','おでん','ラーメン','餃子'][i%6],['#ba302d','#184b57','#c06821'][i%3],-Math.PI/2,9);
-  for(const side of [-1,1])fine(x-10,2.3,z+side*3,.22,1.4,.22,'#364957');
-  fine(x-10,3.65,z,.28,.16,7.5,'#35424a');
   for(let k=0;k<3;k++)part(x-20-k*4,2.55,z,1.9,.1,4-k,'#e8a956',0,'box','reflection');
  }
  for(let i=0;i<3;i++)convenience(-758+i*47,i);
@@ -458,13 +559,13 @@ if(downtown){
   shopSign(x,8,-7,x===-734?'喫茶':'本屋','#433f42');
  }
  trail([[-771,-2],[-710,-2],[-649,-2]],2.16,6,23);
- trail([[739,352],[739,405],[776,405],[788,414]],3.2,6,32);
- trail([[738,425],[754,442],[754,534]],3.2,5,20);
- const bank=Array.from({length:18},(_,i)=>{const z=-34+i*10;return [naka(z)+55,z]});
- trail(bank,2.82,5,27,'#bc9067');
+ trail([[727,378],[739,405],[776,405],[788,414]],3.2,6,32);
+ trail([[722,415],[745,415],[772,430]],3.2,5,20);
+ const bank=Array.from({length:26},(_,i)=>{const z=-45+i*10;return [naka(z)+54,z]});
+ trail(bank,2.79,0,39);
  for(let j=0;j<12;j++){
   const z=-35+j*15,x=naka(z)+68;
-  seats.push([x-6.4,z,3.15,Math.PI/2],[x-6.4,z+1.35,3.15,Math.PI/2]);
+  seats.push([x-6.4,z,3.48,Math.PI/2],[x-6.4,z+1.35,3.48,Math.PI/2]);
   fine(x-4,3.2,z,2,.25,6,metal);
   for(let i=-1;i<=1;i++)fine(x-4,3.5,z+i*1.4,1,.32,1,'#384345');
  }
@@ -744,7 +845,7 @@ function transit(dt){
 let sky=0,active=0,running=true,speed=1,walk=false,clock=0,stamp=0;
 let target={},v={};
 const stops=downtown?[
- ['전경',0,0,0,2810,-.44,.74],['하카타역',845,27,415,425,-1.26,.62],
+ ['전경',0,0,0,2810,-.44,.74],['하카타역',806,25,418,458,-1.31,.74],
  ['캐널시티',181,20,76,375,-1,.74],['구시다 신사',177,10,-153,235,-.2,.55],
  ['나카스',-238,14,16,420,.34,.74],['텐진',-511,22,-151,455,-.3,.57],
  ['위에서',0,0,0,2390,0,1.566]
@@ -821,6 +922,12 @@ const closeups=downtown?[
 ];
 if(downtown)shopTypes.forEach(([name],i)=>closeups.push([name,-758+i*47,5,-9,32,.09,.28]));
 const picker=$('#street');
+if(downtown)closeups.push(
+ ['야타이 보행로',naka(42)+55,4,42,144,-.95,.83],
+ ['버스 승강장',739,6,292,129,-1.24,.78],
+ ['택시 승강장',739,6,466,123,-1.37,.83],
+ ['하카타 한큐 · KITTE',771,27,519,208,-2.14,.68]
+);
 closeups.forEach(([label],i)=>{
  const option=document.createElement('option');option.value=String(i);option.textContent=label;picker.append(option);
 });
