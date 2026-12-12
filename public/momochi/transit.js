@@ -1,5 +1,5 @@
 // Distances in model metres, durations in simulation seconds. All services are illustrative.
-window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,upload}){
+window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,upload,height=()=>0}){
  const pi=Math.PI,white='#faf5e9',blue='#1b649b',ink='#173a50',tire='#253138';
  // Reuse geometry across cars, trains and vessels. Only submit trim near the viewer.
  function pool(geometry,capacity,lit=false){
@@ -12,13 +12,13 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
  const boxes=pool(new T.BoxGeometry(),3200),rounds=pool(new T.SphereGeometry(.5,9,6),850);
  const lamps=pool(new T.BoxGeometry(),920,true),obj=new T.Object3D(),color=new T.Color();
  const pools=[boxes,rounds,lamps];
- let time=0,night=false,near=false,rootX,rootZ,sin,cos,yaw;
+ let lift=0,time=0,night=false,near=false,rootX,rootZ,sin,cos,yaw;
  function root(x,z,a=0){
-  rootX=x;rootZ=z;yaw=a;sin=Math.sin(a);cos=Math.cos(a);
+  lift=0;rootX=x;rootZ=z;yaw=a;sin=Math.sin(a);cos=Math.cos(a);
  }
  function part(x,y,z,w,h,d,paint,mesh=boxes,turn=0,bank=0){
   const i=mesh.count++;
-  obj.position.set(rootX+x*cos+z*sin,y,rootZ+z*cos-x*sin);
+  obj.position.set(rootX+x*cos+z*sin,y+lift,rootZ+z*cos-x*sin);
   obj.rotation.set(0,yaw+turn,bank,'YXZ');obj.scale.set(w,h,d);
   obj.updateMatrix();mesh.setMatrixAt(i,obj.matrix);mesh.setColorAt(i,color.set(paint));
  }
@@ -98,7 +98,7 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
  function vehicle(p,kind,paint,close){
   const bus=kind==='bus',taxi=kind==='taxi',clean=kind==='clean';
   const length=bus?13:clean?6:5.4,w=bus?3.25:2.5;
-  root(p.x,p.z,p.a);
+  root(p.x,p.z,p.a);lift=height(p.x,p.z);
   part(0,bus?5.47:4.6,0,w,bus?3.18:1.09,length,paint);
   part(0,bus?5.98:5.32,0,w-(bus?-.04:.34),bus?1.4:.84,bus?length-.3:3.1,bus&&night?'#ffe1a3':ink,bus&&night?lamps:boxes);
   if(!close)return;
@@ -134,12 +134,12 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
    let gap=(row[(i+1)%row.length].pos-c.pos+span)%span-9;
    if(vertical?phase<17||phase>=30:phase>=14){
     for(const v of vertical?streets:roads){
-     const remaining=dir*(v-pos)-(vertical&&v===105?24:19);
+     const remaining=dir*(v-pos)-(vertical?(v===105?18:city?13:11.5)+11.6:22.6);
      if(remaining>=0)gap=Math.min(gap,remaining);
     }
    }
    if(vertical&&line===(city?697:-645)&&phase<23){
-    const remaining=dir*((city?368:15)-pos)-7;
+    const remaining=dir*((city?368:15)-pos)-9.6;
     if(remaining>=0)gap=Math.min(gap,remaining);
    }
    c.velocity=Math.max(0,Math.min(c.velocity+dt*2.5,c.top,Math.sqrt(Math.max(0,6*gap))));
@@ -182,9 +182,9 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
    }
    part(0,17.55,shift,4,.48,8,'#adb9ba');
    if(night)part(0,17.61,shift,5.3,.18,length-.6,'#8599aa',lamps);
-   if(waiting)for(let j=0;j<3;j++){
-    const q=clamp((t-arrive-j*.65)/4,0,1);
-    passengers.push([x+3.4+q*2.6,center+dir*(shift+7)+q*(j-1)*4,15,pi/2,q]);
+   if(waiting)for(let j=0;j<1+(i*7+Math.floor(elapsed/(duration+wait)))%3;j++){
+    const q=clamp((t-arrive-j*.94)/4,0,1);
+    if(q>0)passengers.push([x+3.4+q*2.6,center+dir*(shift+7)+q*(j-1)*5,15.12,pi/2,q,(local?40:0)+i*4+j]);
    }
   }
   return {x,z,a:dir<0?pi:0,waiting,arrived:t-arrive,dir};
@@ -199,7 +199,7 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
    // Avoid drawing the cabin through the bridge deck.
    const bridge=city&&streets.some(line=>Math.abs(line-z)<13);
    if(!i)targets.boat={x,z,a,bridge,waiting:city&&t>=65&&t<78};
-   if(bridge)continue;
+   if(bridge&&height(x,z)<4.6)continue;
    root(x,z,a);
    const y=(city?2.7:.42)+Math.sin(time*1.3+i)*.16;
    part(0,y,0,6.4,2,18,'#22596b');
@@ -261,13 +261,14 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
   for(const mesh of pools)mesh.count=0;
   traffic(dt,hour,peak,close);
   const bus=targets.bus=busAt(roadTime+2);
+  bus.lift=height(bus.x,bus.z);
   for(let i=0;i<(peak?4:hour<6?1:2);i++){
    const b=i?busAt(roadTime+2+bus.period*i/4):bus;
    vehicle(b,'bus',white,close(b.x,b.z));
    if(b.waiting&&close(b.x,b.z))for(let k=0;k<4;k++){
     const u=clamp((b.phase-.12*k)*1.8,0,1);
     const side=(city&&b.stop===0?-1:1)*(1.66+(1-u)*(city?4.86:b.stop<2?10.3:4.86));
-    if(u<1)passengers.push([b.x+side*Math.cos(b.a)+k*.85*(1-u)*Math.sin(b.a),b.z-side*Math.sin(b.a)+k*.85*(1-u)*Math.cos(b.a),3.55,b.a-Math.sign(side)*pi/2,u]);
+    if(u<1)passengers.push([b.x+side*Math.cos(b.a)+k*.85*(1-u)*Math.sin(b.a),b.z-side*Math.sin(b.a)+k*.85*(1-u)*Math.cos(b.a),3.55,b.a-Math.sign(side)*pi/2,u,80+i*4+k]);
    }
   }
   if(city){
@@ -276,12 +277,12 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
    const t=targets.train.arrived;
    if(t>=5&&t<36)for(let i=0;i<14;i++){
     const q=clamp((t-5-i*.6)/19,0,1);
-    if(q<1)passengers.push([790-23*q,407+(i%4-1.5)*1.6+q*(i%2?40:-51),3.33,i%2?-0.55:-2.6,q]);
+    if(q<1)passengers.push([790-23*q,407+(i%4-1.5)*1.6+q*(i%2?40:-51),3.33,i%2?-0.55:-2.6,q,110+i]);
    }
    for(let i=0;i<4;i++){
     const taxi=taxiAt(time+interval*i);
     vehicle(taxi,'taxi',i%2?tire:white,close(taxi.x,taxi.z));
-    if(taxi.waiting)passengers.push([747+4.7*taxi.phase,489.3,3.69,pi/2,taxi.phase]);
+    if(taxi.waiting)passengers.push([747+4.7*taxi.phase,489.3,3.69,pi/2,taxi.phase,140+i]);
    }
    aircraft();
   }else seafront();

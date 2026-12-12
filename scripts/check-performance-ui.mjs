@@ -140,7 +140,7 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
     await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?8:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'),90000);
-    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?18:8);
+    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?20:10);
     const walks=await evaluate(`Array.from(document.querySelector('#street').options).map(o=>o.text)`);
     for(const walk of name==="city"?["구시다 신사 참배길","텐진 중앙공원"]:["박물관 산책로"]){
       assert.ok(walks.includes(walk));
@@ -158,7 +158,7 @@ try {
     }
     await evaluate(`document.querySelector('#experience').click()`);
     assert.equal(await evaluate('document.querySelector("#explore").hidden'),false);
-    assert.equal(await evaluate('document.querySelector("#footpath").options.length'),name==="city"?6:4);
+    assert.equal(await evaluate('document.querySelector("#footpath").options.length'),name==="city"?8:6);
     // A weather change must update lighting even with the simulation clock paused.
     await evaluate(`(()=>{
       const weather=document.querySelector("#weather");
@@ -197,6 +197,21 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="false"'));
     console.log("Detail, pause, lightweight mode and wake passed",name);
   }
+  async function capturePublic(tag){
+    await pause(500);
+    const shot=(await send("Page.captureScreenshot",{format:"jpeg",quality:84})).data;
+    for(let i=0;i<shot.length;i+=3000)console.log(tag+"_"+shot.slice(i,i+3000));
+  }
+  async function captureWalk(title,tag){
+    await evaluate(`(()=>{
+      const s=document.querySelector('#street');
+      s.value=[...s.options].find(o=>o.text===${JSON.stringify(title)}).value;
+      document.querySelector('canvas').dataset.idle='false';
+      s.dispatchEvent(new Event('change'));
+    })()`);
+    await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true"'));
+    await capturePublic(tag);
+  }
   await checkDetail("coast");
   const sceneCheck=await evaluate(`(()=>{
     const canvas=document.querySelector("canvas"),gl=canvas.getContext("webgl2")||canvas.getContext("webgl");
@@ -222,7 +237,7 @@ try {
   await evaluate('document.querySelector("a.brand").click()');
   await until(()=>evaluate(`location.pathname==="/" && !!document.querySelector('main a[href="/hakata.html"]')`));
   // The CSS background can finish after navigation, especially on the mobile viewport.
-  await until(()=>evaluate(`performance.getEntriesByType("resource").some(entry=>entry.name.endsWith("/thumbnails/momochi.webp"))`));
+  await until(()=>evaluate(`performance.getEntriesByType("resource").some(entry=>entry.name.endsWith("/thumbnails/hakata.webp"))`));
   for (const width of [390,1280]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height:844,deviceScaleFactor:1,mobile:width===390});
     await pause(500);
@@ -232,25 +247,26 @@ try {
       const resources=performance.getEntriesByType('resource').map(entry=>entry.name);
       return [!!menu,card.getBoundingClientRect().right<=innerWidth,
         getComputedStyle(card.parentElement).gridTemplateColumns.split(' ').length,
-        resources.some(url=>url.endsWith('/thumbnails/momochi.webp')),
+        resources.some(url=>url.endsWith('/thumbnails/hakata.webp')),
         resources.some(url=>url.includes('/momochi/')||url.endsWith('/hakata.html')||url.endsWith('/fukuoka.html'))];
     })()`);
     assert.deepEqual(layout,[true,true,width===390?1:3,true,false]);
   }
+  await evaluate("document.fonts.ready.then(()=>true)");
+  await capturePublic("ARCHIVEHOME");
   await evaluate(`document.querySelector('main a[href="/hakata.html"]').click()`);
   await until(()=>evaluate(`location.pathname==="/hakata.html" && document.body.dataset.area==="city" &&
     !!document.querySelector(".switch a:first-child[aria-current=page]")`));
+  await until(()=>evaluate('!!document.querySelector("canvas")?.dataset.overview'));
   await evaluate('document.querySelector("#play").click()');
   await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true"'));
-  const thumb=await evaluate(`(()=>{
-    const map=document.querySelector("canvas"),preview=document.createElement("canvas");
-    preview.width=768;preview.height=348;
-    const ctx=preview.getContext("2d"),scale=map.width/1280;
-    ctx.fillStyle="#dce4e2";ctx.fillRect(0,0,768,348);
-    ctx.drawImage(map,(map.width-834*scale)/2,(map.height-378*scale)/2,834*scale,378*scale,0,0,768,348);
-    return preview.toDataURL("image/webp",.88).split(",")[1];
-  })()`);
-  for(let i=0;i<thumb.length;i+=3000)console.log("HAKATAPREVIEW_"+thumb.slice(i,i+3000));
+  await capturePublic("OLDTOWN");
+  await captureWalk("나카강 다리","BRIDGE");
+  await captureWalk("나카스 이자카야 거리","SHOPS");
+  await captureWalk("나카스 야타이","YATAI");
+  await captureWalk("하카타 한큐 · KITTE","MALL");
+  await evaluate('document.querySelector("#places button:nth-child(2)").click()');
+  await capturePublic("PLAZA");
   await evaluate(`document.querySelector(".switch a:last-child").click()`);
   await until(()=>evaluate(`location.pathname==="/fukuoka.html" &&
     !!document.querySelector(".switch a:last-child[aria-current=page]")`));

@@ -1,5 +1,5 @@
 // Close-range street furniture and local landmarks share the district instance batches.
-window.addFukuokaStreets=function({city,roads,streets,naka,part,fine,glow,rect,trail,sign,bench,tree}){
+window.addFukuokaStreets=function({city,roads,streets,naka,height,part,fine,glow,rect,trail,sign,bench,tree}){
  const white='#faf5e6',ink='#344650',chrome='#c1cdca',amber='#e8bc54';
  const stripe=(a,b,width,y,color,group='fine')=>{
   const dx=b[0]-a[0],dz=b[1]-a[1];
@@ -16,20 +16,19 @@ window.addFukuokaStreets=function({city,roads,streets,naka,part,fine,glow,rect,t
    if(city&&l>710)continue;
    for(const s of [-1,1]){
     const a=z+s*(edge+2.44);
-    fine((l+r)/2,3.36,a,r-l,.06,.51,'#d6b960');
-    fine((l+r)/2,3.36,z+s*(edge+.31),r-l,.31,.48,'#afa999');
     for(const x of [l,r]){
-     fine(x,3.37,a,1.18,.08,1.4,amber);
-     for(let k=0;k<3;k++)fine(x+(x===l?1:-1)*(3+k*2),3.41,z+s*(edge+.9),.24,1,.24,ink);
+     fine(x,3.9,a,1.18,.08,1.4,amber);
+     for(let k=0;k<3;k++)fine(x+(x===l?1:-1)*(3+k*2),3.92,z+s*(edge+.9),.24,1,.24,ink);
     }
    }
-   if(r-l>90)rail(l+11,z-edge-.85,24);
+   if(r-l>90&&!height(l+22,z))rail(l+11,z-edge-.85,24);
    const poleZ=z-edge-3.93;
    for(let x=l+7;x<r-7;x+=40){
-    fine(x,3.37,poleZ,.36,11,.36,'#766f63');
+    if(height(x,z))continue;
+    fine(x,3.86,poleZ,.36,11,.36,'#766f63');
     fine(x,13.2,poleZ,.25,.3,2.8,ink);
     fine(x+.34,11.3,poleZ,.85,1,.83,chrome);
-    if(x+40<r-7)for(const side of [-1,1])for(let k=0;k<4;k++){
+    if(x+40<r-7&&!height(x+40,z))for(const side of [-1,1])for(let k=0;k<4;k++){
      const y=13.36-.64*Math.sin(k*Math.PI/4),dy=.64*(Math.sin(k*Math.PI/4)-Math.sin((k+1)*Math.PI/4));
      fine(x+5+10*k,y+dy*.5,poleZ+side*.88,10.06,.075,.075,ink);
     }
@@ -44,8 +43,8 @@ window.addFukuokaStreets=function({city,roads,streets,naka,part,fine,glow,rect,t
  for(const x of roads)for(let i=1;i<streets.length;i++){
   const a=streets[i-1]+(streets[i-1]===105?23:18),b=streets[i]-(streets[i]===105?23:18);
   for(const side of [-1,1]){
-   fine(x+13.45*side,3.36,(a+b)/2,.52,.06,b-a,'#d6b960');
-   fine(x+11.31*side,3.36,(a+b)/2,.45,.32,b-a,'#aaa89e');
+   fine(x+13.45*side,3.89,(a+b)/2,.52,.06,b-a,'#d6b960');
+   fine(x+11.31*side,3.89,(a+b)/2,.45,.32,b-a,'#aaa89e');
   }
  }
  // Link the shops, bicycle racks and transit entrances to the wider pavement.
@@ -87,11 +86,6 @@ window.addFukuokaStreets=function({city,roads,streets,naka,part,fine,glow,rect,t
   }
   part(796,26,338,1.2,16,49,ink);
   sign(795.29,34,338,'JR   HAKATA','#154771',-Math.PI/2,47);
-  for(let i=0;i<13;i++){
-   const z=-285+i*13,x=naka(z)+68;
-   fine(x,2,z,1,16,1,ink);
-   for(let k=0;k<3;k++)glow(x,6+k*5,z,1.28,4.3,6,['#ff6b63','#f7c94c','#70e8ed'][(k+i)%3]);
-  }
   // Lanterns and a stepped festival float beside the shrine approach.
   const x=214,z=-107;
   for(let i=0;i<5;i++){
@@ -133,7 +127,5 @@ window.addFukuokaStreets=function({city,roads,streets,naka,part,fine,glow,rect,t
   stripe(lane[i-1],lane[i],8,city?3.1:2.15,'#777e7e','city');
   stripe(lane[i-1],lane[i],.25,city?3.18:2.23,white);
  }
- const bike=city?[[-795,-74],[-611,-74],[-314,-74],[-95,-74],[311,-74]]:[[-618,91],[-345,91],[-165,91],[53,91]];
- trail(bike,3.93,3.25,14,'#629f97',true);
- for(let x=bike[0][0]+6;x<bike.at(-1)[0];x+=26)fine(x,3.96,bike[0][1],2.5,.04,.21,white);
+
 };
