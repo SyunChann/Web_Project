@@ -347,7 +347,7 @@ function frame(now){
  $('#north i').style.transform='rotate('+a+'rad)';
  const scale=[500,200,100,50,20,10,5,2,1].find(m=>m*innerWidth/width<100)||1;
  $('#scale').textContent=scale+' m';$('#scale').style.width=scale*innerWidth/width+'px';
- renderer.render(scene,camera);
+ renderer.render(scene,camera);window.cityStats={...renderer.info.render};
 }
 if(downtown)transit(0);
 frame(100);

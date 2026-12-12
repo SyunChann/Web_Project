@@ -117,6 +117,11 @@ try {
   await send("Page.navigate",{url:"http://127.0.0.1:4300/fukuoka.html"});
   await until(()=>evaluate('document.querySelectorAll("#places button").length===6'));
   await pause(1200);
+  async function measureCity(name){
+    await until(()=>evaluate('!!window.cityStats'));
+    console.log("RENDER",name,await evaluate('window.cityStats'));
+  }
+  await measureCity("coast");
   const sceneCheck=await evaluate(`(()=>{
     const canvas=document.querySelector("canvas"),gl=canvas.getContext("webgl2")||canvas.getContext("webgl");
     const data=new Uint8Array(4);gl.readPixels(canvas.width>>1,canvas.height>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,data);
@@ -137,6 +142,7 @@ try {
     return data[3]===255 && document.querySelector("#places .on").innerText==="텐진" &&
       document.querySelector(".switch a").pathname==="/fukuoka.html" && document.documentElement.scrollWidth<=innerWidth;
   })()`),true);
+  await measureCity("city");
   await evaluate('document.querySelector("a.brand").click()');
   await until(()=>evaluate(`location.pathname==="/" && !!document.querySelector('main a[href="/fukuoka.html"]')`));
   for (const width of [390,1280]) {
