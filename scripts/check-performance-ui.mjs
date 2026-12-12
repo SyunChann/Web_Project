@@ -126,6 +126,11 @@ try {
         getComputedStyle(document.querySelector('#street')).fontFamily.includes('Archive') &&
         getComputedStyle(document.querySelector('.switch')).borderRadius==='6px';
     })()`),true);
+    assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll(".switch a"), a =>
+      [a.pathname,a.getAttribute("aria-current")])`), [
+      ["/hakata.html",name==="city"?"page":null],
+      ["/fukuoka.html",name==="coast"?"page":null],
+    ]);
     console.log("RENDER",name,await evaluate('JSON.parse(document.querySelector("canvas").dataset.overview)'));
     await evaluate(`document.querySelector('#play').click();document.querySelector('#places button:nth-child(2)').click()`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2" && document.querySelector("canvas").dataset.idle==="true"'),90000);
@@ -203,7 +208,7 @@ try {
   })()`);
   assert.deepEqual(sceneCheck,[255,3]);
   await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
-  await evaluate('document.querySelector(".switch a:last-child").click()');
+  await evaluate('document.querySelector(".switch a:first-child").click()');
   await until(()=>evaluate('document.querySelectorAll("#places button").length===7'));
   assert.equal(await evaluate(`(()=>{
     const canvas=document.querySelector("canvas"),gl=canvas.getContext("webgl2")||canvas.getContext("webgl");
@@ -211,28 +216,45 @@ try {
     document.querySelector("#sky button:last-child").click();
     document.querySelector("#places button:nth-child(6)").click();
     return data[3]===255 && document.querySelector("#places .on").innerText==="텐진" &&
-      document.querySelector(".switch a").pathname==="/fukuoka.html" && document.documentElement.scrollWidth<=innerWidth;
+      location.pathname==="/hakata.html" && document.documentElement.scrollWidth<=innerWidth;
   })()`),true);
   await checkDetail("city");
   await evaluate('document.querySelector("a.brand").click()');
-  await until(()=>evaluate(`location.pathname==="/" && !!document.querySelector('main a[href="/fukuoka.html"]')`));
+  await until(()=>evaluate(`location.pathname==="/" && !!document.querySelector('main a[href="/hakata.html"]')`));
   // The CSS background can finish after navigation, especially on the mobile viewport.
   await until(()=>evaluate(`performance.getEntriesByType("resource").some(entry=>entry.name.endsWith("/thumbnails/momochi.webp"))`));
   for (const width of [390,1280]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height:844,deviceScaleFactor:1,mobile:width===390});
     await pause(500);
     const layout=await evaluate(`(()=>{
-      const card=document.querySelector('main a[href="/fukuoka.html"]');
-      const menu=document.querySelector('nav[aria-label="정보 메뉴"] a[href="/fukuoka.html"]');
+      const card=document.querySelector('main a[href="/hakata.html"]');
+      const menu=document.querySelector('nav[aria-label="정보 메뉴"] a[href="/hakata.html"]');
       const resources=performance.getEntriesByType('resource').map(entry=>entry.name);
       return [!!menu,card.getBoundingClientRect().right<=innerWidth,
         getComputedStyle(card.parentElement).gridTemplateColumns.split(' ').length,
         resources.some(url=>url.endsWith('/thumbnails/momochi.webp')),
-        resources.some(url=>url.includes('/momochi/')||url.endsWith('/fukuoka.html'))];
+        resources.some(url=>url.includes('/momochi/')||url.endsWith('/hakata.html')||url.endsWith('/fukuoka.html'))];
     })()`);
     assert.deepEqual(layout,[true,true,width===390?1:3,true,false]);
   }
-  console.log("City walk home entry, responsive grid and static-only preview passed.");
+  await evaluate(`document.querySelector('main a[href="/hakata.html"]').click()`);
+  await until(()=>evaluate(`location.pathname==="/hakata.html" && document.body.dataset.area==="city" &&
+    !!document.querySelector(".switch a:first-child[aria-current=page]")`));
+  await evaluate('document.querySelector("#play").click()');
+  await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true"'));
+  const thumb=await evaluate(`(()=>{
+    const map=document.querySelector("canvas"),preview=document.createElement("canvas");
+    preview.width=768;preview.height=348;
+    const ctx=preview.getContext("2d"),scale=map.width/1280;
+    ctx.fillStyle="#dce4e2";ctx.fillRect(0,0,768,348);
+    ctx.drawImage(map,(map.width-834*scale)/2,(map.height-378*scale)/2,834*scale,378*scale,0,0,768,348);
+    return preview.toDataURL("image/webp",.88).split(",")[1];
+  })()`);
+  for(let i=0;i<thumb.length;i+=3000)console.log("HAKATAPREVIEW_"+thumb.slice(i,i+3000));
+  await evaluate(`document.querySelector(".switch a:last-child").click()`);
+  await until(()=>evaluate(`location.pathname==="/fukuoka.html" &&
+    !!document.querySelector(".switch a:last-child[aria-current=page]")`));
+  console.log("Hakata default, Momochi switch, responsive grid and static-only preview passed.");
   console.log("Hakata mobile scene, Tenjin view, district switch and framing passed.");
   console.log("Fukuoka WebGL scene, landmark, sky and season controls passed.");
 } catch(error) {console.error(serverLog.slice(-3000));throw error;}

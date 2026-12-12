@@ -5,6 +5,7 @@ import { getJapanObservation } from "@/data/japanObservation";
 import { getGameDeals } from "@/data/discovery";
 import { gameDealPath, usd } from "@/lib/gameDeals";
 import { japanCities, temperature } from "@/lib/japanWeather";
+import { cityWalkHref } from "@/lib/siteNavigation";
 import styles from "@/components/discovery/Discovery.module.css";
 export function HomeDiscoveryLoading({ weather = false }: { weather?: boolean }) {
   return <section className={styles.homeCard} aria-busy="true"><h2 className={styles.homeTitle}>{weather ? "일본 여행 날씨" : "게임 할인 레이더"}</h2><div className={styles.skeleton} aria-hidden="true"><i /><i /></div></section>;
@@ -27,7 +28,7 @@ async function HomeWeatherCity({ city }: { city: typeof japanCities[number] }) {
 
 export function HomeCityWalk() {
   return (
-    <a className={`${styles.homeCard} ${styles.cityWalk}`} href="/fukuoka.html">
+    <a className={`${styles.homeCard} ${styles.cityWalk}`} href={cityWalkHref}>
       <h2 className={styles.homeTitle}>
         <span><Map size={16} aria-hidden="true" />3D 도시 산책</span>
         <ArrowUpRight size={14} aria-hidden="true" />
@@ -35,7 +36,7 @@ export function HomeCityWalk() {
       <div className={styles.cityPreview} aria-hidden="true" />
       <div className={styles.cityCaption}>
         <strong>후쿠오카</strong>
-        <span>모모치 · 하카타 · 텐진</span>
+        <span>하카타 · 텐진 · 모모치</span>
       </div>
     </a>
   );
