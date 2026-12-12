@@ -657,7 +657,30 @@ const gardens=[
 plantBeds([-607,-214,-342,71],630,[[-525,-253,-426,57]],gardens,3);
 plantBeds([-609,-290,-341,-223],225,[[-526,-259,-425,-215]],gardens);
 plantBeds([-618,135,-333,274],615,[[-503,153,-403,223]],gardens);
-circle(-451,2,181,75,.24,40,'#5b9da5');
+// A timber landing meets the cross path at the pond's south bank.
+circle(-451,2,181,77,.22,42,'#b4aa92');
+circle(-451,2.22,181,75,.07,40,'#518d92');
+for(let i=0;i<96;i++){
+ const a=i*Math.PI/48;
+ if(i<4||i>92)continue;
+ const x=-451+37.3*Math.sin(a),z=181+20*Math.cos(a);
+ const size=1+.47*Math.sin(i*15);
+ part(x,2.06,z,2.9*size,size,2.4*size,i%2?'#797a68':'#91917a',a,'leaf');
+ if(i%7<4)for(let j=-2;j<=2;j++){
+  fine(x+j*.56,2.17,z+Math.cos(j),.28,.89+Math.cos(j*3)*.35,.28,j%2?'#668341':'#91a947');
+ }
+ if(i%4===0)fine(x*.75-451*.25,2.3,z*.75+181*.25,1+size,.03,.24,'#84babc');
+}
+rect(-451,199,15,9,'#a47350',2.29,.44);
+for(let i=0;i<14;i++)fine(-457.5+i,2.73,199,.91,.06,9,'#bb936a');
+for(const x of [-458,-444]){
+ for(let z=195;z<204;z+=4)part(x,2.72,z,.26,1.28,.26,'#664d3e');
+ part(x,3.94,199,.32,.22,8.6,'#70533d');
+}
+trail([[-451,218],[-451,205],[-451,199]],2.81,4,2,'#b69672');
+for(const x of [-483,-478,-422,-417]){
+ bench(x,208,2);streetLamp(x-2,208,2);
+}
 for(let i=0;i<2;i++){
  const x=i?-201:-904,z=i?-120:-68;
  const loop=trail([[x,z-129],[x+40,z-85],[x+25,z+4],[x+42,z+91],[x,z+117],[x-30,z+72],[x-33,z-70],[x,z-129]],2.28,4,15);
@@ -747,7 +770,7 @@ const labels=[];
 function shopSign(x,y,z,word,tint,angle=0,width=9){
  const board=document.createElement('canvas');board.width=256;board.height=80;
  const ctx=board.getContext('2d');ctx.fillStyle=tint;ctx.fillRect(0,0,256,80);
- ctx.strokeStyle='#fff2cc';ctx.strokeRect(4,4,248,72);ctx.fillStyle='#fff8e3';ctx.font='bold 48px sans-serif';ctx.textAlign='center';ctx.fillText(word,128,57,238);
+ ctx.strokeStyle='#fff2cc';ctx.strokeRect(4,4,248,72);ctx.fillStyle='#fff8e3';ctx.font='bold 48px Archive, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans CJK JP", sans-serif';ctx.textAlign='center';ctx.fillText(word,128,57,238);
  const map=new T.CanvasTexture(board);map.colorSpace=T.SRGBColorSpace;
  const mesh=new T.Mesh(new T.PlaneGeometry(width,width*.3125),new T.MeshBasicMaterial({map,side:T.DoubleSide}));
  mesh.position.set(x,y,z);mesh.rotation.y=angle;labels.push(mesh);scene.add(mesh);
@@ -785,6 +808,20 @@ function convenience(x,index){
  vending(x+8,-6,2);
 }
 function trail(points,y,width,count,tint='#d7be9a',bike=false){
+ // Round gravel-path bends while keeping entrances and short approach paths fixed.
+ if(width&&tint==='#d7be9a'&&points.length>2){
+  const smoothed=[points[0]];
+  for(let i=1;i<points.length-1;i++){
+   const [x,z]=points[i];
+   const edge=([u,v])=>{
+    const f=Math.min(.23,6/Math.hypot(u-x,v-z));
+    return [x+(u-x)*f,z+(v-z)*f];
+   };
+   const [a,b]=edge(points[i-1]),[c,d]=edge(points[i+1]);
+   smoothed.push([a,b],[(a+c+2*x)/4,(b+d+2*z)/4],[c,d]);
+  }
+  points=[...smoothed,points.at(-1)];
+ }
  const spans=[];let length=0;
  for(let i=1;i<points.length;i++){
   const [x,z]=points[i-1],[u,v]=points[i],dx=u-x,dz=v-z;
@@ -808,6 +845,7 @@ function promenade(x,z,y,n){
  }
  vending(x+37,z,y);trail([[x-37,z+4],[x+37,z+4]],y+.06,5,n);
 }
+// The cherry avenue below uses one crown per sapling.
 const treeCrowns=batches['trees-leaf'].length;
 const crossX=downtown?697:-645,crossZ=downtown?368:15;
 const signals=[];
@@ -1264,8 +1302,8 @@ const closeups=downtown?[
 if(downtown)shopTypes.forEach(([name],i)=>closeups.push([name,-758+i*47,5,-9,32,.09,.28]));
 const picker=$('#street');
 if(downtown)closeups.push(
- ['구시다 신사 참배길',177,10,-149,104,.21,.55],
- ['텐진 중앙공원',-490,5,-103,173,-.27,.72]
+ ['구시다 신사 참배길',177,10,-148,104,-.12,.7],
+ ['텐진 중앙공원',-490,5,-103,144,-.27,.76]
 );
 else closeups.push(['박물관 산책로',-475,6,204,308,.13,.89]);
 if(downtown)closeups.push(
