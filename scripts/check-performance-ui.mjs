@@ -114,6 +114,7 @@ try {
   socket.removeEventListener("message",recordRestaurantRequest);
   console.log("Overseas restaurant checks passed: stored official images, mobile/desktop, detail and zero Google API/photo requests.");
   console.log("Browser checks passed: LCK mobile summary, deferred match data, detailed analysis, weather city shell.");
+  await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
   await send("Page.navigate",{url:"http://127.0.0.1:4300/fukuoka.html"});
   await until(()=>evaluate('document.querySelectorAll("#places button").length===6'));
   await pause(1200);
@@ -134,7 +135,9 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
     await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?8:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'),90000);
-    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?13:5);
+    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?15:6);
+    const walks=await evaluate(`Array.from(document.querySelector('#street').options).map(o=>o.text)`);
+    for(const walk of name==="city"?["구시다 신사 참배길","텐진 중앙공원"]:["박물관 산책로"])assert.ok(walks.includes(walk));
     if(name==="city"){
       const destinations=await evaluate(`Array.from(document.querySelector('#street').options).slice(-4).map(o=>o.text)`);
       assert.deepEqual(destinations,["야타이 보행로","버스 승강장","택시 승강장","하카타 한큐 · KITTE"]);
@@ -165,6 +168,15 @@ try {
       document.querySelector(".switch a").pathname==="/fukuoka.html" && document.documentElement.scrollWidth<=innerWidth;
   })()`),true);
   await checkDetail("city");
+  await send("Emulation.setDeviceMetricsOverride",{width:1060,height:800,deviceScaleFactor:1,mobile:false});
+  await evaluate(`document.querySelector('#play').click();document.querySelector('#sky button').click()`);
+  for(const [label,destination] of [["CANAL",4],["TOWER",7],["PATH",6]]){
+    await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#places button:nth-child(${destination})').click()`);
+    await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true"'),60000);
+    await pause(350);
+    const jpg=(await send('Page.captureScreenshot',{format:'jpeg',quality:78})).data;
+    for(let i=0;i<jpg.length;i+=3000)console.log(label+"_"+jpg.slice(i,i+3000));
+  }
   await evaluate('document.querySelector("a.brand").click()');
   await until(()=>evaluate(`location.pathname==="/" && !!document.querySelector('main a[href="/fukuoka.html"]')`));
   for (const width of [390,1280]) {
