@@ -65,6 +65,9 @@ window.buildFukuokaRoads=function({city,streets,roads,naka,hakata,part,trail}){
   for(let x=left+11;x<right-11;x+=8){
    mark(x,Math.min(x+8,right-11),0,.29,'#f1be62');
    for(const s of [-1,1])mark(x,Math.min(x+4,right-11),s*radius*.48,.21,paint);
+   if(z===cycleLine&&x>bikeStart&&x<bikeEnd-3){
+    beam(x,3.765+height(x,z),x+2.25,3.765+height(x+2.25,z),bikeZ,.12,.046,paint,'fine');
+   }
   }
  }
  for(const z of streets){

@@ -152,6 +152,9 @@ try {
       })()`);
       await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && document.querySelector("canvas").dataset.detail==="2"'));
     }
+    for(const walk of name==="city"?["나카강 다리","나카스 이자카야 거리"]:["해안 다리","모모치 식당가"]){
+      assert.ok(walks.includes(walk));
+    }
     if(name==="city"){
       const destinations=await evaluate(`Array.from(document.querySelector('#street').options).slice(-4).map(o=>o.text)`);
       assert.deepEqual(destinations,["야타이 보행로","버스 승강장","택시 승강장","하카타 한큐 · KITTE"]);
@@ -253,7 +256,10 @@ try {
     assert.deepEqual(layout,[true,true,width===390?1:3,true,false]);
   }
   await evaluate("document.fonts.ready.then(()=>true)");
+  await send("Emulation.setDeviceMetricsOverride",{width:1366,height:1360,deviceScaleFactor:1,mobile:false});
+  await pause(1300);
   await capturePublic("ARCHIVEHOME");
+  await send("Emulation.setDeviceMetricsOverride",{width:1280,height:844,deviceScaleFactor:1,mobile:false});
   await evaluate(`document.querySelector('main a[href="/hakata.html"]').click()`);
   await until(()=>evaluate(`location.pathname==="/hakata.html" && document.body.dataset.area==="city" &&
     !!document.querySelector(".switch a:first-child[aria-current=page]")`));
@@ -266,7 +272,8 @@ try {
   await captureWalk("나카스 야타이","YATAI");
   await captureWalk("하카타 한큐 · KITTE","MALL");
   await evaluate('document.querySelector("#places button:nth-child(2)").click()');
-  await capturePublic("PLAZA");
+  await captureWalk("버스 승강장","BUSSTOP");
+  await captureWalk("횡단보도","ZEBRA");
   await evaluate(`document.querySelector(".switch a:last-child").click()`);
   await until(()=>evaluate(`location.pathname==="/fukuoka.html" &&
     !!document.querySelector(".switch a:last-child[aria-current=page]")`));

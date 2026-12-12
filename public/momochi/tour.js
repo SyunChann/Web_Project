@@ -121,9 +121,39 @@ function ribbon(center,from,to,left,right,height,tint){
  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color:tint}));
  mesh.receiveShadow=true;scene.add(mesh);
 }
+// Profiled stone revetments. Follow the rivers instead of extending the paving through the water.
+function revetment(center,w,side,end){
+ const verts=[],colors=[],triangles=[];
+ const profile=[[0,2.43,0x6e7975],[1.2,3.02,0xa39e92],[1.28,3.52,0x777872],[2.2,3.61,0xede1cb],
+  [2.35,3.37,0xc5b593],[4,3.36,0xb9a992],[7.9,2.02,0x92a171]];
+ const n=profile.length;
+ let connect=false;
+ for(let z=-830;z<=end;z+=2){
+  const x=center(z);
+  if((center===naka&&side===1&&z>=-50&&z<=210)||
+     (z>255&&center===hakata&&x-naka(z)<82)||
+     (z>255&&side===1&&center===naka&&x+58>hakata(z)-20&&z<470)){
+   connect=false;continue;
+  }
+  for(let j=0;j<n;j++){
+   const [offset,y,c]=profile[j],i=verts.length/3;
+   verts.push(x+side*(w+offset),y,z);
+   color.set(c).multiplyScalar((z%10===0&&j<4)?.83:1);
+   colors.push(color.r,color.g,color.b);
+   if(connect&&j)triangles.push(i-n-1,i-1,i,i-n-1,i,i-n);
+  }
+  connect=true;
+ }
+ const surface=new T.BufferGeometry();
+ surface.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+ surface.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ surface.setIndex(triangles);surface.computeVertexNormals();
+ const mesh=new T.Mesh(surface,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
+ mesh.receiveShadow=true;scene.add(mesh);
+}
 function riverfront(){
  for(const [center,w] of [[naka,51],[hakata,19]]){
-  ribbon(center,-830,830,-w-9,w+9,2.29,'#a39b89');
+  for(const side of [-1,1])revetment(center,w,side,center===naka?830:466);
   ribbon(center,-830,830,-w,w,2.51,'#398495');
  }
  ribbon(naka,-48,209,49,78,2.62,'#cdb899');
@@ -208,9 +238,9 @@ function buildNeighborhoods(){
  const zs=downtown?[-830,...streets,830]:[...streets,830];
  const reserved=downtown?[
   [708,239,910,585],[73,-292,293,-83],[81,-48,296,209],
-  [-234,-147,-143,-104],[-604,-279,-350,-17],[-795,-299,-639,-123],[-779,-44,-642,13]
+  [-235,-147,-140,-83],[-604,-279,-350,-17],[-795,-299,-639,-123],[-779,-44,-642,13]
  ]:[
-  [-951,-220,-858,-173],[-627,-306,-322,528],[91,-306,697,80],[-291,-288,-123,52],[-961,-237,-843,98],[-790,24,-742,54]
+  [-951,-220,-858,-148],[-627,-306,-322,528],[91,-306,697,80],[-291,-288,-123,52],[-961,-237,-843,98],[-790,24,-742,54]
  ];
  function free(x,z,w,d){
   const l=x-w/2,r=x+w/2,t=z-d/2,b=z+d/2;
@@ -468,7 +498,7 @@ function buildDowntown(){
   const x=naka(z);
   if(streets.every(b=>Math.abs(b-z)>18)){
    if(z< -275||z> -18)tree(x-60,z,10);
-   if(z<325&&(z< -48||z>209))tree(x+60,z,8);
+   if(z<325&&(z< -287||z>209))tree(x+60,z,8);
    if(z>=-35&&z<=130){
     rect(x+68,z,12,8,'#b73f29',6,1);
     fine(x+72,2,z,1,4,7,'#ca9654');
@@ -624,7 +654,17 @@ for(const [x,z,w] of [[-545,-376,850],[320,-442,605]]){
  for(const end of [-1,1])rect(x+end*(w/2-6),z-54,14,126,'#8c9994',0,4);
 }
 rect(-27,259,55,1140,'#539ba7',.25,.35);
-for(const x of [-59,6])rect(x,250,9,1150,metal,2,1);
+for(const x of [-59,6]){
+ const sign=x<0?1:-1;
+ rect(x,250,9,1150,'#958e83',.45,2.1);
+ rect(x,250,9,1150,'#cfc6b6',2.55,.38);
+ rect(x+sign*4,250,.78,1150,'#eae2cf',2.93,.5);
+ for(let z=-300;z<815;z+=16){
+  if(streets.some(v=>Math.abs(z-v)<23))continue;
+  fine(x+sign*4,3.4,z,.24,1.08,.25,'#3a5558');
+  fine(x+sign*4,4.41,z,.14,.13,16,'#3a5558');
+ }
+}
 buildNeighborhoods();
 for(const x of [-83,33])for(let z=-280;z<815;z+=10)tree(x,z,8+rand()*5);
 // Momochi waterfront and chapel
@@ -772,12 +812,12 @@ const labels=[];
 const shutters=[];
 const mountedSign=window.createFukuokaSigns({T,scene,labels});
 function shopSign(x,y,z,word,tint,angle=0,width=9,ratio){
- const {ctx,map}=mountedSign(x,y,z,word,tint,angle,width,ratio);
+ const {ctx,map,japanese}=mountedSign(x,y,z,word,tint,angle,width,ratio);
  if(word==='JR   HAKATA'){
   let previous='';
   stationBoard=(hour,arrived)=>{
    const m=Math.floor(hour*60);
-   const label=String(Math.floor(hour)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+'   '+(arrived?'停車中':'HAKATA');
+   const label=String(Math.floor(hour)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+'   '+(arrived?(japanese?'停車中':'AT STOP'):'HAKATA');
    if(label===previous)return;
    previous=label;
    ctx.fillStyle='#213e4f';ctx.fillRect(6,6,244,68);
@@ -1378,7 +1418,7 @@ if(downtown)shopTypes.forEach(([name],i)=>closeups.push([name,-758+i*47,5,-9,32,
 const picker=$('#street');
 closeups.push(
  [downtown?'나카강 다리':'해안 다리',deck.main.x,8,deck.main.z,downtown?184:137,.21,.33],
- [downtown?'나카스 이자카야 거리':'모모치 식당가',downtown?-188:-904,7,downtown?-120:-195,99,.28,.4]
+ [downtown?'나카스 이자카야 거리':'모모치 식당가',downtown?-188:-904,7,downtown?-120:-195,105,.055,.59]
 );
 if(downtown)closeups.push(
  ['신칸센 승강장',973,13,408,186,.94,.58],

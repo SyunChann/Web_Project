@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import test from "node:test";
+
+const window={};
+for(const file of ["cityMotion","roads"]){
+  runInNewContext(readFileSync("public/momochi/"+file+".js","utf8"),{window});
+}
+
+test("people keep their identities during a crossing and clear the road before traffic starts",()=>{
+  const animate=window.createFukuokaCrossing(73821);
+  const sample=time=>{
+    const crowd=[];
+    animate(time,(p,x,z,a)=>crowd.push({id:p.id,x,z,a}));
+    return crowd;
+  };
+  const start=sample(4);
+  assert.deepEqual(start.map(p=>p.id),sample(12).map(p=>p.id));
+  assert.notDeepEqual(start.map(p=>p.id),sample(36).map(p=>p.id));
+  assert.deepEqual(start,sample(4));
+  for(let i=0;i<50;i++){
+    const moving=sample(i*32+10);
+    assert.ok(moving.length>=4&&moving.length<=11);
+    for(let t=21;t<32;t+=.25)assert.ok(sample(i*32+t).every(p=>Math.abs(p.x)>=12.9));
+  }
+});
+
+for(const city of [true,false]){
+  test((city?"Naka":"Momochi")+" bridge approaches match the road and support the full footpath",()=>{
+    const z=city?-64:105,x=city?-286:-27;
+    const paths=[],slopes=[];
+    const {height,main}=window.buildFukuokaRoads({
+      city,streets:[z],roads:[-616,334],naka:()=>x,hakata:()=>26,
+      part(a,b,c,w,h,d,tint,rot,shape,group,slope){
+        assert.ok([a,b,c,w,h,d].every(Number.isFinite)&&w>0&&h>0&&d>0);
+        if(slope)slopes.push(slope);
+      },
+      trail(points){const p={points};paths.push(p);return p}
+    });
+    assert.ok(slopes.some(v=>v>0)&&slopes.some(v=>v<0));
+    assert.equal(height(x,z),main.rise);
+    assert.equal(height(x,z+45),0);
+    const walk=paths.find(p=>p.bridge);
+    for(const [a,b] of walk.points)assert.equal(height(a,b),0);
+    assert.equal(height(x,walk.points[0][1]),main.rise);
+    for(let i=1;i<=main.half;i++){
+      assert.ok(height(x+i,z)<height(x+i-1,z));
+      assert.equal(height(x+i,z),height(x-i,z));
+    }
+  });
+}

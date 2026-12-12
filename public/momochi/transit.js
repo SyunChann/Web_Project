@@ -12,14 +12,14 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
  const boxes=pool(new T.BoxGeometry(),3200),rounds=pool(new T.SphereGeometry(.5,9,6),850);
  const lamps=pool(new T.BoxGeometry(),920,true),obj=new T.Object3D(),color=new T.Color();
  const pools=[boxes,rounds,lamps];
- let lift=0,time=0,night=false,near=false,rootX,rootZ,sin,cos,yaw;
+ let lift=0,pitch=0,time=0,night=false,near=false,rootX,rootZ,sin,cos,yaw;
  function root(x,z,a=0){
-  lift=0;rootX=x;rootZ=z;yaw=a;sin=Math.sin(a);cos=Math.cos(a);
+  lift=pitch=0;rootX=x;rootZ=z;yaw=a;sin=Math.sin(a);cos=Math.cos(a);
  }
  function part(x,y,z,w,h,d,paint,mesh=boxes,turn=0,bank=0){
   const i=mesh.count++;
-  obj.position.set(rootX+x*cos+z*sin,y+lift,rootZ+z*cos-x*sin);
-  obj.rotation.set(0,yaw+turn,bank,'YXZ');obj.scale.set(w,h,d);
+  obj.position.set(rootX+x*cos+z*sin,y+lift-z*Math.sin(pitch),rootZ+z*cos-x*sin);
+  obj.rotation.set(pitch,yaw+turn,bank,'YXZ');obj.scale.set(w,h,d);
   obj.updateMatrix();mesh.setMatrixAt(i,obj.matrix);mesh.setColorAt(i,color.set(paint));
  }
  function service(points,radius){
@@ -99,6 +99,7 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
   const bus=kind==='bus',taxi=kind==='taxi',clean=kind==='clean';
   const length=bus?13:clean?6:5.4,w=bus?3.25:2.5;
   root(p.x,p.z,p.a);lift=height(p.x,p.z);
+  if(lift) pitch=Math.atan2(height(p.x-sin,p.z-cos)-height(p.x+sin,p.z+cos),2);
   part(0,bus?5.47:4.6,0,w,bus?3.18:1.09,length,paint);
   part(0,bus?5.98:5.32,0,w-(bus?-.04:.34),bus?1.4:.84,bus?length-.3:3.1,bus&&night?'#ffe1a3':ink,bus&&night?lamps:boxes);
   if(!close)return;

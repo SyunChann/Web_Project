@@ -3,6 +3,21 @@
 window.createFukuokaSigns=function({T,scene,labels}){
  const faces=new Map(),plane=new T.PlaneGeometry();
  const fonts='"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans CJK JP","Noto Sans JP",sans-serif';
+ // Compare glyph pixels because canvas silently substitutes boxes for missing CJK fonts.
+ const probe=document.createElement('canvas');
+ probe.width=64;probe.height=64;
+ const test=probe.getContext('2d',{willReadFrequently:true});
+ function glyph(c){
+  if(!test.getImageData)return '';
+  test.clearRect(0,0,64,64);test.font='44px '+fonts;test.fillText(c,1,50);
+  return test.getImageData(0,0,64,64).data.join('');
+ }
+ const japanese=glyph('駅')!==glyph('博')&&glyph('ラ')!==glyph('メ');
+ const latin={
+  '博多':'HAKATA','焼鳥':'YAKITORI','屋台':'YATAI','おでん':'ODEN','ラーメン':'RAMEN','餃子':'GYOZA',
+  '喫茶':'COFFEE','本屋':'BOOKS','山笠':'YAMAKASA','櫛田神社':'KUSHIDA','福岡市博物館':'FUKUOKA MUSEUM',
+  '博多駅':'JR HAKATA','博多阪急':'HAKATA HANKYU','タクシー':'TAXI','バス':'BUS'
+ };
  const names={
   '博多駅':['JR  博多駅','HAKATA STATION',.247,'#24434b','#fffdf4'],
   'HAKATA HANKYU':['博多阪急','HAKATA HANKYU',.257,'#493e39','#fff6e8'],
@@ -16,7 +31,12 @@ window.createFukuokaSigns=function({T,scene,labels}){
   '7-ELEVEN':['7-ELEVEN','',.22,'#fffff4','#177957']
  };
  return (x,y,z,word,tint,angle,width,ratio)=>{
-  const [title,sub,aspect,bg,fg]=names[word]||[word,'',.257,tint,'#fff7e2'];
+  let [title,sub,aspect,bg,fg]=names[word]||[word,'',.257,tint,'#fff7e2'];
+  if(!japanese){
+   title=latin[word]||title.replace(/[^A-Za-z0-9 .•-]/g,'').replace(/^[ •]+/,'').trim();
+   if(word==='HAKATA HANKYU')sub='DEPARTMENT STORE';
+   if(word==='KITTE')sub='HAKATA';
+  }
   const h=ratio||aspect,key=word+'|'+bg+'|'+h;
   let face=faces.get(key);
   if(!face){
@@ -25,7 +45,7 @@ window.createFukuokaSigns=function({T,scene,labels}){
    const w=board.width,b=board.height,ctx=board.getContext('2d');
    ctx.fillStyle=bg;ctx.fillRect(0,0,w,b);
    ctx.textAlign='center';ctx.fillStyle=fg;
-   const font=word==='HAKATA HANKYU'?'serif':fonts;
+   const font=word==='HAKATA HANKYU'?fonts.replace('sans-serif','serif'):fonts;
    ctx.font='bold '+Math.floor(b*(sub?.55:.68))+'px '+font;
    ctx.fillText(title,w/2,b*(sub?.56:.76),w*.91);
    if(sub){
@@ -39,7 +59,7 @@ window.createFukuokaSigns=function({T,scene,labels}){
   const mesh=new T.Mesh(plane,face.material);
   mesh.scale.set(width,width*h,1);mesh.position.set(x,y,z);mesh.rotation.y=angle;
   labels.push(mesh);scene.add(mesh);
-  return face;
+  return {...face,japanese};
  };
 };
 
@@ -111,7 +131,7 @@ window.addFukuokaShops=function({city,frontages,part,fine,glow,sign,trail,naka})
    const [name,c]=shops[k];
    fine(x,2,z,.18,5,.18,'#3d4342');
    fine(x,6,z,.36,1.83,8.4,c);
-   sign(x-.24,6.92,z,name,c,-Math.PI/2,8.25,.21);
+   for(const side of [-1,1])sign(x+side*.24,6.92,z,name,c,side*Math.PI/2,8.25,.21);
   }
  }
 };
