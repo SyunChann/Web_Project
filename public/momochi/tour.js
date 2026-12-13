@@ -327,7 +327,7 @@ function buildNeighborhoods(){
   if(w>11&&height>=7)for(const side of [-1,1]){
    const face=z+side*d/2;
    if(streets.some(line=>Math.abs(line-face)<(line===105?36:29)&&side*(line-face)>(line===105?25.8:downtown?20.85:19.35))){
-    frontages.push({x,z:face,w,side});break;
+    frontages.push({x,z:face,w,side,y:3.72+deck.height(x,face+side*8)});break;
    }
   }
 
@@ -988,7 +988,7 @@ if(downtown){
   labels.at(-1).userData.hours='yatai';
   for(let k=0;k<3;k++)part(x-20-k*4,2.55,z,1.9,.1,4-k,'#e8a956',0,'box','reflection');
  }
- for(const [x,index] of [[-758,5],[-711,1],[-664,9]]){
+ for(const [x,index] of [[-758,5],[-711,1],[-664,3]]){
   part(x,2,-15,15,9.1,12,'#beb5a5');
   rect(x,-15,16,13,metal,11.1,.39);
   for(const d of [-4,0,4])fine(x+d,8.05,-8.92,3,1.92,.16,glass);
@@ -1006,7 +1006,7 @@ if(downtown){
  trail(bank,2.79,0,39);
  for(let j=0;j<12;j++){
   const z=-35+j*15,x=naka(z)+68;
-  seats.push([x-6.4,z,3.48,Math.PI/2],[x-6.4,z+1.35,3.48,Math.PI/2]);
+  seats.push([x-6.4,z,3.48,Math.PI/2,'yatai'],[x-6.4,z+1.35,3.48,Math.PI/2,'yatai']);
   fine(x-4,3.2,z,2,.25,6,metal);
   for(let i=-1;i<=1;i++)fine(x-4,3.5,z+i*1.4,1,.32,1,'#384345');
  }
@@ -1039,7 +1039,7 @@ if(downtown){
  }
  trail([[457,39],[580,39]],6.1,4,27);
 }
-const shopViews=window.addFukuokaShops({city:downtown,east,frontages,part,fine,sign:shopSign,trail,poolLight,clerks,labels});
+const shopViews=window.addFukuokaShops({city:downtown,east,frontages,part,fine,sign:shopSign,trail,poolLight,clerks,labels,seats});
 if(!east)window.addFukuokaStreets({city:downtown,roads:roadCenters,streets,naka,height:deck.height,part,fine,glow,rect,trail,sign:shopSign,bench,tree});
 const walkers=[];
 for(const path of paths)for(let i=0;i<path.count;i++){
@@ -1229,8 +1229,8 @@ function pedestrians(viewer){
   if(!isOpen(c.hours,hour))continue;
   person(37000+id,c.x+Math.sin(walked*.46+id)*.45,c.z,c.y,c.angle,.11,false,false,c.market?'inside':'cook');
  }
- for(const [id,[x,z,y,a]] of seats.entries()){ 
-  if(downtown&&hour>=1&&hour<17&&z>=-40&&z<145&&x>-260)continue;
+ for(const [id,[x,z,y,a,hours]] of seats.entries()){
+  if(hours&&!isOpen(hours,hour))continue;
   person(16000+id,x,z,y-.43,a,0,true);
  }
  for(const [x,z,y,a,q,id] of transit.passengers)person(19000+id,x,z,y,a,q===1?0:Math.sin(q*41)*.42,false,false,id%3?'':'luggage');
@@ -1415,7 +1415,7 @@ const bays=pattern(ctx=>{
 const meshes={},levels=[],materials={};
 for(const [key,items] of Object.entries(batches)){
  const [kind,shape]=key.split('-');
- const level=(['fine','lights','reflection','shutter','market','diner','yatai','cafe'].includes(kind)||/^(ns|ew|exit|crossing)(red|green|amber)$/.test(kind))?2:kind==='trim'?1:0;
+ const level=(['fine','lights','reflection','shutter','market','diner','yatai','cafe','gyudon','pub'].includes(kind)||/^(ns|ew|exit|crossing)(red|green|amber)$/.test(kind))?2:kind==='trim'?1:0;
  const mat=materials[key]=surfaces[kind] || new T.MeshStandardMaterial({roughness:.83});
  if(kind==='homes'||kind==='windows'&&shape==='box'){
   const homes=kind==='homes';
@@ -1488,7 +1488,7 @@ function upload(mesh){
 }
 const transit=window.createFukuokaTransit({T,scene,city:downtown,airport,streets,roads:roadCenters,naka,clamp,upload,height:deck.height});
 let sky=0,active=0,running=true,speed=1,walk=false,clock=0,stamp=0;
-let target={},v={};
+let target={},v={},shopFocus=null;
 const stops=east?[
  ['전경',3250,0,450,5350,-.22,.83],
  ['하카타역 동쪽',1370,12,226,460,-.41,.69],
@@ -1514,6 +1514,7 @@ function group(id,names,fn){
 }
 function mark(id,n){[...$(id).children].forEach((b,i)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-pressed',String(n===i))})}
 function focus(i){
+ shopFocus=null;
  active=i;mark('#places',i);const [,x,y,z,width,a,p]=stops[i];
  target={x,y,z,width:width*fit(),a,p};
  $('#places').children[i].scrollIntoView?.({block:'nearest',inline:'nearest'});
@@ -1558,14 +1559,17 @@ for(const kind of new Set(poolsOfLight.map(p=>p.kind))){
 }
 let lastLighting='';
 function isOpen(kind,hour){
+ if(kind==='gyudon')return hour>=5||hour<2;
+ if(kind==='pub')return hour>=17||hour<2;
  if(kind==='yatai')return hour>=17||hour<1;
  if(kind==='diner')return hour>=10||hour<1;
  if(kind==='cafe')return hour>=7&&hour<21;
  return true;
 }
+const shopLighting=['yatai','diner','cafe','market','gyudon','pub','taxiway'];
 function lighting(hour){
- const dinner=isOpen('diner',hour),late=hour<5,open=isOpen('cafe',hour);
- const stamp=[sky,late,dinner,open,isOpen('yatai',hour),lightMode].join('/');
+ const late=hour<5;
+ const stamp=[sky,late,lightMode,...shopLighting.map(kind=>isOpen(kind,hour))].join('/');
  if(stamp===lastLighting)return;
  lastLighting=stamp;
  const active=kind=>isOpen(kind,hour);
@@ -1577,7 +1581,7 @@ function lighting(hour){
   const m=materials[kind+'-box'];
   m.emissiveIntensity=sky===2?(late?.13:.53):sky===1?.18:0;
  }
- for(const kind of ['yatai','diner','cafe','market','taxiway']){
+ for(const kind of shopLighting){
   const m=materials[kind+'-box'];
   if(m)m.emissiveIntensity=sky===0?0:active(kind)?(sky===2?.84:.36):0;
  }
@@ -1594,9 +1598,9 @@ function skyAt(i,condition){
  materials['homes-box'].emissive.set(0xffdbac);
  materials['windows-box'].emissive.set(0xffe3c5);
  materials['lights-box'].emissive.set([0,0x885322,0xffbd71][i]);
- for(const kind of ['yatai','diner','cafe','market','taxiway']){
+ for(const kind of shopLighting){
   const m=materials[kind+'-box'];
-  if(m)m.emissive.set(kind==='market'?0xe7f8ff:kind==='taxiway'?0x568aff:0xffad55);
+  if(m)m.emissive.set(kind==='market'?0xe7f8ff:kind==='taxiway'?0x568aff:kind==='pub'?0xff642c:kind==='gyudon'?0xffdfad:0xffad55);
  }
  if(east)materials['beacons-box'].emissive.set([0,0x766331,0xffdc8c][i]);
  if(coast)meshes['windows-tri'].material.emissive.set([0,0x452630,0x173557][i]);
@@ -1641,10 +1645,12 @@ const closeups=east?[...airport.views]:downtown?[
  ['타워 광장',-475,4,-42,109,-.8,.62],
  ['횡단보도',crossX,4,crossZ,79,.35,.8]
 ];
-if(!coast)shopTypes.forEach((name,i)=>{
- const lot=shopViews.get(6+i);
- if(lot)closeups.push([name,lot.x,4.48,lot.z+lot.side*2.3,26,lot.side>0?.1:Math.PI+.1,.21]);
-});
+function addShopView(index,name){
+ const lot=shopViews.get(index);
+ if(lot)closeups.push([name,lot.x,(lot.y??2)+2.62,lot.z+lot.side*2.3,21,lot.side>0?.09:Math.PI+.09,.21,lot]);
+}
+if(!coast)shopTypes.forEach((name,i)=>addShopView(6+i,name));
+for(const [index,name] of [[10,'요시노야'],[11,'스키야'],[12,'마츠야'],[13,'야요이켄'],[0,'이자카야'],[3,'야키토리집']])addShopView(index,name);
 const picker=$('#street');
 if(!east)closeups.push(
  [downtown?'나카강 다리':'해안 다리',deck.main.x,8,deck.main.z,downtown?184:137,.21,.33],
@@ -1669,13 +1675,14 @@ closeups.forEach(([label],i)=>{
 });
 picker.onchange=()=>{
  if(picker.value==='')return;
- const [,x,y,z,width,a,p]=closeups[Number(picker.value)];
+ const [,x,y,z,width,a,p,lot]=closeups[Number(picker.value)];
+ shopFocus=lot||null;
  manual();target={x,y,z,width:width*Math.max(1,innerWidth/innerHeight*.72),a,p};
  if(lightMode)tip.textContent="보행자와 상점은 경량 모드를 끄면 보여요.";
  picker.value='';wake();
 };
 function manual(){stop();active=-1;mark('#places',-1)}
-function zoom(f){manual();target.width=clamp(target.width*f,26,east?Math.max(7050,5600*innerWidth/innerHeight):6500)}
+function zoom(f){manual();target.width=clamp(target.width*f,shopFocus?12:26,east?Math.max(7050,5600*innerWidth/innerHeight):6500)}
 $('#plus').onclick=()=>zoom(.65);$('#minus').onclick=()=>zoom(1.54);
 $('#north').onclick=()=>{manual();target.a=Math.round(v.a/(Math.PI*2))*Math.PI*2};
 canvas.onwheel=e=>{e.preventDefault();if(experience.walking)return;zoom(Math.exp(clamp(e.deltaY,-220,220)*.0018))};
@@ -1738,6 +1745,10 @@ function frame(now){
  if(downtown&&sky===2)materials['reflection-box'].emissive.setHSL(.06+.05*Math.sin(transit.clock),.88,.19);
  shadow.visible=!lightMode;
  const {x,y,z,a,p,width}=v,h=width*innerHeight/innerWidth;
+ // Clip buildings on the opposite sidewalk only while viewing a storefront.
+ if(shopFocus&&(experience.mode||Math.hypot(target.x-shopFocus.x,target.z-shopFocus.z)>12||target.width>54))shopFocus=null;
+ const atShop=shopFocus&&width<56&&Math.hypot(x-shopFocus.x,z-shopFocus.z)<12;
+ camera.near=atShop?7600-13:1;
  camera.left=-width/2;camera.right=width/2;camera.top=h/2;camera.bottom=-h/2;camera.updateProjectionMatrix();
  camera.position.set(x+7600*Math.sin(a)*Math.cos(p),y+7600*Math.sin(p),z+7600*Math.cos(a)*Math.cos(p));camera.lookAt(x,y,z);
  const viewer=street||camera;

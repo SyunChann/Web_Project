@@ -141,8 +141,9 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
     await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?8:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'),90000);
-    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?20:name==="airport"?11:10);
+    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?26:name==="airport"?17:16);
     const walks=await evaluate(`Array.from(document.querySelector('#street').options).map(o=>o.text)`);
+    for(const shop of ["요시노야","스키야","마츠야","야요이켄","이자카야","야키토리집"])assert.ok(walks.includes(shop));
     for(const walk of name==="city"?["구시다 신사 참배길","텐진 중앙공원"]:name==="airport"?["공항 국내선"]:["박물관 산책로"]){
       assert.ok(walks.includes(walk));
       await evaluate(`(()=>{
