@@ -4,6 +4,7 @@ import { getMerchandiseReviews } from "@/data/merchandise";
 import { getRestaurantsReviews } from "@/data/restaurants";
 import { getReviews } from "@/data/reviews";
 import { getTravels, groupTravelPosts } from "@/data/travel";
+import { getDrinkPosts } from "@/data/drinks";
 import { getWatchItems } from "@/data/watchlist";
 import { getSiteUrl } from "@/lib/siteUrl";
 
@@ -17,6 +18,9 @@ const publicRoutes = [
   { path: "/restaurants/map/overseas", changeFrequency: "weekly", priority: 0.6 },
   { path: "/travel/items", changeFrequency: "weekly", priority: 0.8 },
   { path: "/travel/map", changeFrequency: "weekly", priority: 0.6 },
+  { path: "/hakata.html", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/fukuoka.html", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/airport.html", changeFrequency: "weekly", priority: 0.8 },
   { path: "/drinks", changeFrequency: "weekly", priority: 0.8 },
   { path: "/departures", changeFrequency: "daily", priority: 0.6 },
   { path: "/game-deals", changeFrequency: "daily", priority: 0.6 },
@@ -63,5 +67,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     addContent("/travel", travel.id, travel.updatedAt),
   );
   merchandise.forEach((item) => addContent("/merchandise", item.id, item.updatedAt));
+
+  // 술 기록은 페이지 단위로 불러오므로, 전체 건수에 닿을 때까지 이어서 가져온다.
+  let drinkPage = 1;
+  let drinkCount = Number.POSITIVE_INFINITY;
+  let drinkFetched = 0;
+  while (drinkFetched < drinkCount && drinkPage <= 50) {
+    const { posts, count } = await getDrinkPosts({ page: String(drinkPage) });
+    if (posts.length === 0) break;
+    drinkCount = count;
+    drinkFetched += posts.length;
+    posts.forEach((item) => addContent("/drinks", item.id, item.created_at));
+    drinkPage += 1;
+  }
+
   return [...new Map(entries.map((entry) => [entry.url, entry])).values()];
 }

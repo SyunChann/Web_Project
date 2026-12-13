@@ -14,7 +14,7 @@ import { ProfileAvatar } from "@/components/account/ProfileAvatar";
 async function currentUser() { try { return (await getSupabaseServerSession()).user; } catch { return null; } }
 function NavigationLinks() { return <Suspense fallback={<div className={styles.navigationPlaceholder} />}><SiteNavigationLinks /></Suspense>; }
 export function HomeSidebar() {
-  return <><aside className={styles.sidebar} aria-label="사이트 메뉴"><div className={styles.sidebarBrand}><Link prefetch={false} href="/" aria-label="취향 보관소 홈" className={styles.brand}><Library size={24} strokeWidth={1.8} aria-hidden="true" /><span>취향 보관소</span></Link><SidebarToggle /></div><div id="site-sidebar-links"><NavigationLinks /></div><Suspense fallback={<div className={styles.profilePlaceholder} />}><HomeProfile /></Suspense></aside>
+  return <><aside className={styles.sidebar} aria-label="사이트 메뉴"><div className={styles.sidebarBrand}><Link prefetch={false} href="/" aria-label="취향 보관소 홈" className={styles.brand}><Library size={24} strokeWidth={1.8} aria-hidden="true" /><span>취향 보관소</span></Link><SidebarToggle /></div><div id="site-sidebar-links"><NavigationLinks /></div><Suspense fallback={<div className={styles.profilePlaceholder} />}><HomeProfile /></Suspense><nav className={styles.socialLinks} aria-label="SNS 링크"><a href="https://www.instagram.com/syunarchive_0101" target="_blank" rel="noreferrer">Instagram</a><a href="https://www.threads.com/@syunarchive_0101" target="_blank" rel="noreferrer">Threads</a></nav></aside>
     <header className={styles.mobileHeader}><Link prefetch={false} href="/" aria-label="취향 보관소 홈" className={styles.brand}><Library size={22} strokeWidth={1.8} aria-hidden="true" />취향 보관소</Link>
       <SiteMobileMenu><NavigationLinks /></SiteMobileMenu>
     </header></>;

@@ -34,6 +34,8 @@
 .profileName { min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
 .profileName small { display: block; margin-top: 2px; font-size: 10px; color: var(--home-muted); }
 .profilePlaceholder { margin-top: auto; height: 54px; }
+.socialLinks { display: flex; gap: 14px; padding: 12px 4px 0; font-size: 11px; color: var(--home-muted); }
+.socialLinks a:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
 .mobileHeader, .bottomNav { display: none; }
 .main { min-width: 0; padding: 25px 36px 32px; }
 .topbar { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 44px; }
@@ -250,7 +252,8 @@
 :global(html[data-sidebar="collapsed"]) .sidebar .brand span,
 :global(html[data-sidebar="collapsed"]) .sidebar .menuLabel,
 :global(html[data-sidebar="collapsed"]) .sidebar .information > p,
-:global(html[data-sidebar="collapsed"]) .sidebar .profileName { display: none; }
+:global(html[data-sidebar="collapsed"]) .sidebar .profileName,
+:global(html[data-sidebar="collapsed"]) .sidebar .socialLinks { display: none; }
 :global(html[data-sidebar="collapsed"]) .sidebar .menuLinks a { justify-content: center; padding-inline: 0; }
 :global(html[data-sidebar="collapsed"]) .sidebar .profile { justify-content: center; padding-inline: 0; }
 :global(html[data-sidebar="collapsed"]) .sidebar .information { border-top: 1px solid var(--home-line); padding-top: 15px; margin-top: 15px; }
