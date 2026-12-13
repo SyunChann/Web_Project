@@ -4,6 +4,13 @@
 
 [취향 보관소 열기](https://syun-archive.vercel.app/) · [하카타·텐진 산책](https://syun-archive.vercel.app/hakata.html) · [모모치 산책](https://syun-archive.vercel.app/fukuoka.html) · [하카타역 동쪽·후쿠오카공항](https://syun-archive.vercel.app/airport.html)
 
+## 소식 받기
+
+새 기록과 개발 패치노트는 SNS에서도 전합니다.
+
+- Instagram: [@syunarchive_0101](https://www.instagram.com/syunarchive_0101)
+- Threads: [@syunarchive_0101](https://www.threads.com/@syunarchive_0101)
+
 ![홈에서 여행 정보, 게임 할인과 최근 기록을 보는 화면](docs/screenshots/home.jpg)
 
 테스트 환경에서 촬영한 홈 화면에는 공항 대기 시간이 ‘조회 지연’으로 표시됩니다.
