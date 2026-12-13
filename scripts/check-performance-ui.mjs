@@ -300,47 +300,5 @@ try {
   console.log("Hakata default, Momochi switch, responsive grid and static-only preview passed.");
   console.log("Hakata mobile scene, Tenjin view, district switch and framing passed.");
   console.log("Fukuoka WebGL scene, landmark, sky and season controls passed.");
-  // Temporary capture of public pages for the README refresh.
-  await send("Emulation.setDeviceMetricsOverride",{width:1280,height:844,deviceScaleFactor:1,mobile:false});
-  async function shot(tag){
-    await pause(600);
-    const {data}=await send("Page.captureScreenshot",{format:"jpeg",quality:85});
-    for(let i=0;i<data.length;i+=3000)console.log("PUBLICMAP_"+tag+"_"+i+"_"+data.slice(i,i+3000));
-  }
-  async function showMap(page,area){
-    await send("Page.navigate",{url:"http://127.0.0.1:4300/"+page});
-    await until(()=>evaluate(`document.body.dataset.area==="${area}" && !!document.querySelector("canvas")?.dataset.overview`),60000);
-    await evaluate("document.fonts.ready.then(()=>document.querySelector('#play').click())");
-    await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true"'));
-  }
-  async function shotView(title,tag,season=1,sky=1){
-    await evaluate(`(()=>{
-      const street=document.querySelector('#street');
-      document.querySelector('canvas').dataset.idle='false';
-      document.querySelector('#season button:nth-child(${season})').click();
-      document.querySelector('#sky button:nth-child(${sky})').click();
-      const place=[...document.querySelectorAll('#places button')].find(o=>o.textContent===${JSON.stringify(title)});
-      if(place){place.click();return}
-      street.value=[...street.options].find(o=>o.text===${JSON.stringify(title)}).value;
-      street.dispatchEvent(new Event('change'));
-    })()`);
-    await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true"'),60000);
-    await shot(tag);
-  }
-  await send("Page.navigate",{url:"http://127.0.0.1:4300/"});
-  await until(()=>evaluate('document.readyState==="complete" && !!document.querySelector(\'main a[href="/hakata.html"]\')'));
-  await pause(1500);await shot("home");
-  await showMap("hakata.html","city");
-  await shot("hakata");
-  await shotView("나카강 다리","bridge");
-  await shotView("나카스 이자카야 거리","shops",1,2);
-  await shotView("구시다 신사 참배길","winter",4);
-  await showMap("airport.html#airport","airport");
-  await shot("airport");
-  await shotView("국제선 주기장","jet");
-  await shotView("미카사강","mikasa");
-  await showMap("fukuoka.html","coast");
-  await shotView("모모치 해변","momochi",2);
-  await shotView("타워","tower",2,2);
 } catch(error) {console.error(serverLog.slice(-3000));throw error;}
 finally {socket?.close();server.kill("SIGTERM");chrome.kill("SIGTERM");await pause(500);rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});}
