@@ -28,12 +28,17 @@ window.createFukuokaSigns=function({T,scene,labels}){
   'JR   HAKATA':['JR   HAKATA','',.26,'#142229','#ffc461'],
   'LAWSON':['LAWSON','',.23,'#1563ae','#ffffff'],
   'FamilyMart':['FamilyMart','',.22,'#ffffff','#1467ac'],
-  '7-ELEVEN':['7-ELEVEN','',.22,'#fffff4','#177957']
+  '7-ELEVEN':['7-ELEVEN','',.22,'#fffff4','#177957'],
+  YOSHINOYA:['吉野家','YOSHINOYA',.21,'#191919','#fff'],
+  SUKIYA:['すき家','SUKIYA',.21,'#bb2029','#fff'],
+  MATSUYA:['松屋','MATSUYA',.21,'#ffcb20','#174785'],
+  YAYOIKEN:['やよい軒','YAYOIKEN',.21,'#172e46','#fff9e9']
  };
  return (x,y,z,word,tint,angle,width,ratio)=>{
   let [title,sub,aspect,bg,fg]=names[word]||[word,'',.257,tint,'#fff7e2'];
   if(!japanese){
    title=latin[word]||title.replace(/[^A-Za-z0-9 .•-]/g,'').replace(/^[ •]+|[ •]+$/g,'').trim();
+   if(!title&&sub){title=sub;sub=''}
    if(word==='HAKATA HANKYU'){
     title=word;
     sub='DEPARTMENT STORE';
@@ -66,20 +71,24 @@ window.createFukuokaSigns=function({T,scene,labels}){
  };
 };
 
-window.addFukuokaShops=function({city,east,frontages,part,fine,sign,trail,poolLight,clerks,labels}){
+window.addFukuokaShops=function({city,east,frontages,part,fine,sign,trail,poolLight,clerks,labels,seats}){
  const shops=[
   ['居酒屋  •  IZAKAYA','#832f22'],['博多ラーメン  RAMEN','#3b3636'],
   ['うどん  UDON','#214963'],['焼鳥  YAKITORI','#6d3428'],['寿司  SUSHI','#26594d'],
-  ['COFFEE  •  喫茶','#573a2e'],['LAWSON','#196eb0'],['7-ELEVEN','#107450'],['FamilyMart','#1378be'],['食堂   TEISHOKU','#5c3434']
+  ['COFFEE  •  喫茶','#573a2e'],['LAWSON','#196eb0'],['7-ELEVEN','#107450'],['FamilyMart','#1378be'],['定食   TEISHOKU','#5c3434'],
+  ['YOSHINOYA','#f68c15'],['SUKIYA','#b31c23'],['MATSUYA','#084ea0'],['YAYOIKEN','#172e46'],
+  ['博多もつ鍋  MOTSUNABE','#43332f'],['餃子  GYOZA','#a73420'],['天ぷら  TEMPURA','#224743'],
+  ['カレー  CURRY','#975204'],['とんかつ  TONKATSU','#642520']
  ];
  function facade(x,z,side,w,index,y=2){
   const [name,color]=shops[index],market=index>=6&&index<=8,angle=side>0?0:Math.PI;
-  const hours=market?'market':index===5?'cafe':'diner';
+  const bowls=index>=10&&index<=12,chain=bowls||index===13,pub=index===0,grill=index===3;
+  const hours=market?'market':bowls?'gyudon':pub||grill?'pub':index===5?'cafe':'diner';
   const f=(dx,dy,dz,b,h,d,c,kind='fine')=>part(x+dx,y+dy,z+side*dz,b,h,d,c,0,'box',kind);
   const cream='#f4deba',wood='#976036',frame=market?'#d4dfdf':'#643c28',ink='#253239';
   const palette=['#e2a735','#87543e','#c74932','#58724a','#f1e5ba','#6787a4'];
-  f(0,.025,1.56,w,.12,3.1,market?'#d7dbce':'#997150');
-  f(0,.12,.125,w,4,.25,market?'#a1b0ab':'#70412e');
+  f(0,.025,1.56,w,.12,3.1,market?'#d7dbce':chain?'#ded4c2':'#997150');
+  f(0,.12,.125,w,4,.25,market?'#a1b0ab':chain?'#d5c2a1':'#70412e');
   f(0,3.47,1.62,w,.15,3.25,frame);
   f(0,3.38,1.9,w*.83,.09,.33,cream,hours);
   for(const k of [-1,1]){
@@ -97,25 +106,90 @@ window.addFukuokaShops=function({city,east,frontages,part,fine,sign,trail,poolLi
     f(dx,1.24,2.13,.62,.43,.22,ink);
    }else{
     const dx=k*w*.272;
-    f(dx,1.86,.42,w*.35,.1,.49,wood);
-    for(let m=-2;m<=2;m++)f(dx+m*.49,1.96,.49,.24,.31+(3+m)%3*.13,.23,palette[(m+2+index)%6]);
+    if(bowls){
+     f(dx,2.12,.33,3.2,.95,.11,'#fff5db');
+     for(const m of [-1,0,1]){
+      f(dx+m,2.36,.4,.57,.43,.07,m?color:'#914128');
+      f(dx+m,2.23,.4,.67,.06,.07,ink);
+     }
+     if(index===12&&k===-side){
+      const edge=k*(w*.5-.64);
+      f(edge,.16,2.54,.86,1.93,.63,'#e4e1d9');
+      f(edge,1.22,2.87,.71,.62,.06,'#b5eaf7',hours);
+      f(edge,.8,2.87,.5,.14,.06,ink);
+     }
+    }else if(grill){
+     f(dx,2.86,.96,3.3,.42,1.35,'#5e6364');
+     f(dx,3.28,.96,1.4,.19,.73,ink);
+    }else for(let row=0;row<(pub?2:1);row++){
+     const h=1.86+row*.77;
+     f(dx,h,.49,w*.35,.1,.49,wood);
+     for(let m=-2;m<=2;m++){
+      const shade=palette[(m+2+index)%6];
+      f(dx+m*.49,h+.1,.49,.24,.35,.23,shade);
+      if(pub){
+       f(dx+m*.49,h+.45,.49,.093,.16,.1,shade);
+       f(dx+m*.49,h+.15,.614,.173,.17,.026,cream);
+      }
+     }
+    }
     f(dx,.16,1.43,w*.32,.83,.65,wood);
     f(dx,.99,1.52,w*.356,.087,.94,'#deac75');
     for(let m=-1;m<=1;m++){
-     f(dx+m*1.07,.18,2.38,.56,.5,.53,frame);
-     f(dx+m*1.07,1.08,1.54,.51,.17,.48,cream);
-     f(dx+m*1.07,1.25,1.54,.33,.036,.34,palette[index%6]);
+     const tx=dx+m*1.07;
+     f(tx,.16,2.45,.19,.46,.19,ink);
+     f(tx,.62,2.45,.56,.13,.51,chain?color:frame);
+     if(index===13||index===9||index===18){
+      f(tx,1.08,1.52,.88,.047,.62,'#3d2c24');
+      f(tx-.19,1.13,1.47,.35,.08,.34,'#ece7da');
+      f(tx-.19,1.21,1.47,.28,.074,.21,'#c67938');
+      f(tx+.2,1.13,1.39,.22,.19,.22,cream);
+      f(tx+.2,1.13,1.66,.21,.16,.21,'#8b3525');
+     }else if(grill){
+      f(tx,1.08,1.51,.84,.16,.54,ink);
+      f(tx,1.24,1.51,.76,.055,.43,'#f07329',hours);
+      for(const offset of [-.21,0,.21]){
+       f(tx+offset,1.31,1.55,.055,.05,.72,cream);
+       f(tx+offset,1.35,1.47,.15,.11,.37,m?'#b2572c':'#d88c40');
+      }
+     }else if(pub){
+      f(tx,1.08,1.56,.47,.078,.37,cream);
+      f(tx+.33,1.08,1.41,.16,.31,.16,'#edb039');
+      f(tx+.33,1.39,1.41,.18,.06,.18,'#fff5d2');
+     }else{
+      f(tx,1.08,1.54,.49,.18,.47,cream);
+      f(tx,1.26,1.54,.37,.05,.36,bowls?'#93462c':palette[index%6]);
+      if(bowls)f(tx+.12,1.31,1.56,.09,.04,.17,'#d33f37');
+     }
     }
     f(dx,2.89,2.24,.042,.56,.052,ink);
     f(dx,2.52,2.24,.54,.42,.56,'#ffbb55',hours);
-    f(k*(w/2-.48),2.06,3.3,.49,.71,.51,'#ed6523',hours);
+    if(pub||grill)for(let j=0;j<(grill?2:3);j++){
+     const lx=k*(w/2-.58-j*.85);
+     f(lx,2.17,3.26,.57,.83,.53,grill?'#ffb954':'#e34525',hours);
+     for(const h of [2.11,3])f(lx,h,3.26,.38,.08,.38,ink);
+     f(lx,3.08,3.26,.04,.49,.04,ink);
+    }
+    if((chain||pub||grill)&&(Math.abs(Math.round(x+z)+index)%3||k===1))
+     seats.push([x+dx+k*1.07,z+side*2.45,y+.75,angle+Math.PI,hours]);
    }
   }
   f(0,3.58,3,w,1.81,.38,color);
   if(market){
    const bands=[['#ffffff','#1862b3','#ffffff'],['#ed7427','#14875e','#d8352b'],['#158e55','#ffffff','#2369af']][index-6];
    bands.forEach((c,i)=>f(0,4.78-i*.581,3.22,w,.56,.12,c));
-  }else for(let k=-2;k<=2;k++)f(k*.45,2.74,3.17,.424,.65,.06,color);
+  }else if(chain){
+   const accent=['#ff8911','#fff4d2','#ffcc19','#b79955'][index-10];
+   for(const h of [3.58,5.27])f(0,h,3.21,w,.1,.07,accent);
+   for(const k of [-1,1]){
+    const edge=k*(w/2-.29);
+    f(edge,.13,3.17,.49,3.44,.21,index===13?wood:color);
+    if(index===13){
+     for(let i=1;i<=3;i++)f(edge-k*i*.18,.14,3.17,.078,3.4,.13,wood);
+    }else f(edge,2.19,3.31,.3,.89,.09,accent);
+   }
+   if(index===13)for(let j=-1;j<=1;j++)f(j*.67,2.51,3.17,.634,.96,.06,'#1d3450');
+  }else for(let k=-2;k<=2;k++)f(k*.45,2.74,3.17,.424,.65,.06,grill?cream:color);
   const width=Math.min(w*.83,market?7.3:9.6);
   sign(x,y+4.43,z+side*3.32,name,color,angle,width,1.63/width);
   labels.at(-1).userData.hours=hours;
@@ -153,7 +227,44 @@ window.addFukuokaShops=function({city,east,frontages,part,fine,sign,trail,poolLi
   const closest=selected.filter(l=>!l.assigned).sort((a,b)=>score(a)-score(b))[0];
   if(closest){closest.index=index;closest.assigned=true;destinations.set(index,closest)}
  }
- for(const lot of selected)facade(lot.x,lot.z,lot.side,Math.min(lot.w-.45,13),lot.index,lot.y||2);
+ // The source encodes unspecified restaurants as 9. Use these sites only,
+ // preserving identified cuisines and the three convenience store chains.
+ const kinds=[10,11,12,13,3,14,15,16,17,18,2,4,0,1,5,9],chains=kinds.slice(0,4);
+ const free=selected.filter(l=>l.index===9);
+ const placed=new Map(kinds.map(i=>[i,selected.filter(l=>l.index===i&&i!==9)]));
+ const gap=(lot,others)=>others.reduce((d,p)=>Math.min(d,Math.hypot(lot.x-p.x,lot.z-p.z)),Infinity);
+ const brands=chains.flatMap(i=>placed.get(i));
+ function assign(lot,index){
+  lot.index=index;placed.get(index).push(lot);
+  if(chains.includes(index))brands.push(lot);
+ }
+ for(const index of chains){
+  if(!free.length||placed.get(index).length)continue;
+  const lot=free.reduce((a,b)=>gap(b,brands)>gap(a,brands)?b:a);
+  free.splice(free.indexOf(lot),1);assign(lot,index);
+ }
+ for(const lot of free){
+  let best=Infinity,choice=9;
+  const chainNextDoor=gap(lot,brands)<165;
+  for(const index of kinds){
+   const same=placed.get(index),distance=gap(lot,same),chain=chains.includes(index);
+   const weight=index===3?1.9:index===9?.58:chain?1.2:1;
+   const score=same.length/weight+(distance<240?15:distance<425?3:0)+(chain&&chainNextDoor?5:0);
+   if(score<best){choice=index;best=score}
+  }
+  assign(lot,choice);
+ }
+ for(const k of [...chains,0,3]){
+  const candidates=placed.get(k);
+  if(!candidates.length)continue;
+  const score=l=>Math.min(400,gap(l,[...destinations.values()]))+l.w;
+  destinations.set(k,candidates.reduce((a,b)=>score(b)>score(a)?b:a));
+ }
+ for(const lot of selected){
+  const width=Math.min(lot.w-.45,13);
+  if(lot.y>2)part(lot.x,2,lot.z+lot.side*1.56,width,lot.y-2+.035,3.1,'#988f81',0,'box','fine');
+  facade(lot.x,lot.z,lot.side,width,lot.index,lot.y??2);
+ }
  if(east)return destinations;
  // A single venue by the promenade, with a pocket park and outdoor seating.
  const [cx,cz]=city?[-188,-121]:[-904,-196];
