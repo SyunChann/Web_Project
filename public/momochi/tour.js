@@ -1015,6 +1015,33 @@ function promenade(x,z,y,n){
 }
 // The cherry avenue below uses one crown per sapling.
 const airport=east?window.buildAirportDistrict({part,rect,tree,trail,sign:shopSign,poolLight,frontages,streetLamp,bench}):null;
+if(airport){
+ deck.height=airport.height;
+ // Airport rivers and profiled road decks use shared world coordinates.
+ // Keep them in a handful of static buffers, including on mobile.
+ const stone=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9});
+ water.side=T.DoubleSide;
+ for(const [kind,triangles] of Object.entries(airport.surfaces)){
+  const vertices=new Float32Array(triangles.length*9),rgb=new Float32Array(vertices.length);
+  const color=new T.Color();
+  for(const [i,[a,b,c,tint]] of triangles.entries()){
+   if(tint)color.set(tint);
+   for(const [j,p] of [a,b,c].entries()){
+    const k=i*9+j*3;
+    vertices.set(p,k);
+    color.toArray(rgb,k);
+   }
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.BufferAttribute(vertices,3));
+  if(kind==='land')geometry.setAttribute('color',new T.BufferAttribute(rgb,3));
+  geometry.computeVertexNormals();
+  const mesh=new T.Mesh(geometry,kind==='water'?water:stone);
+  mesh.receiveShadow=true;
+  scene.add(mesh);
+  triangles.length=0;
+ }
+}
 const treeCrowns=batches['trees-leaf'].length;
 const signals=[];
 if(!east){
@@ -1331,7 +1358,7 @@ function pedestrians(viewer){
   }
   const role=path.shrine?'visitor':path.y===2.33?'inside':id%7===0?'luggage':path.loop&&id%5===0?'dog':'';
   const gait=Math.sin(walked*(jog?9:6)+id)*(jog?.68:.43);
-  const y=path.y+((path.y===3.89||path.y===3.73)?deck.height(x,z):0);
+  const y=path.y+((path.bridge||path.y===3.89||path.y===3.73)?deck.height(x,z):0);
   person(3*id,x,z,y,a,gait,false,path.bike,role);
   if(id%7===2&&path.width>=6&&hour>=6&&!path.bike&&!path.shrine){
    person(3*id+1,x+.82*Math.cos(a),z-.82*Math.sin(a),y,a,-gait);
@@ -1415,6 +1442,23 @@ function ground(kind,period){
  return material;
 }
 const surfaces={grass:ground('grass',11),paving:ground('paving',14),water,sand:ground('sand',7)};
+if(east){
+ // World-scale diamond mesh. Fade to fine gauze at distance instead of aliasing.
+ const chain=surfaces.chain=new T.MeshLambertMaterial({transparent:true,depthWrite:false});
+ chain.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec2 vWire;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   vWire=position.zy*vec2(length(instanceMatrix[2].xyz),length(instanceMatrix[1].xyz));
+  `);
+  shader.fragmentShader='varying vec2 vWire;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 net=vec2(vWire.x+vWire.y,vWire.x-vWire.y)/.18;
+   vec2 aa=max(fwidth(net),vec2(.001));
+   vec2 wire=1.-smoothstep(vec2(.03),.05+aa,abs(fract(net)-.5));
+   diffuseColor.a=mix(max(wire.x,wire.y)*.84,.29,smoothstep(.12,.7,max(aa.x,aa.y)));
+  `);
+ };
+}
 // A continuous strip with shared mitered edges replaces the overlapping
 // rectangles and discs. Keep paving UVs fixed in world space through bends.
 function drawPaths(){
@@ -1422,7 +1466,7 @@ function drawPaths(){
  function vertex(x,y,z,tint){
   vertices.push(x,y,z);colors.push(tint.r,tint.g,tint.b);uv.push(x/14,z/14);
  }
- for(const {spans,width,tint,y,loop} of paths){
+ for(const {spans,width,tint,y:base,loop,airportPath} of paths){
   if(!width||!spans.length)continue;
   const top=new T.Color(tint),side=top.clone().multiplyScalar(.79);
   for(let i=0;i<=spans.length;i++){
@@ -1433,6 +1477,7 @@ function drawPaths(){
    const dx=prev.dz/prev.size+next.dz/next.size,dz=-prev.dx/prev.size-next.dx/next.size;
    const len=Math.hypot(dx,dz),scale=width/Math.max(len*len,len*1.3,.01);
    const ox=dx*scale,oz=dz*scale,k=vertices.length/3;
+   const y=base+(airportPath==='east'?deck.height(x,z):0);
    vertex(x+ox,y,z+oz,top);vertex(x-ox,y,z-oz,top);
    for(const d of [1,-1]){
     vertex(x+d*ox,y,z+d*oz,side);vertex(x+d*ox,y-.19,z+d*oz,side);
@@ -1609,7 +1654,7 @@ for(const [key,items] of Object.entries(batches)){
   rows.forEach(([x,y,z,w,h,d,c,a,slope=0],i)=>{
    obj.position.set(x,y,z);obj.rotation.set(0,a,slope);obj.scale.set(w,h,d);obj.updateMatrix();mesh.setMatrixAt(i,obj.matrix);mesh.setColorAt(i,color.set(c));
   });
-  mesh.castShadow=!level&&kind!=='windows'&&kind!=='summer';mesh.receiveShadow=true;scene.add(mesh);meshes[key]=mesh;
+  mesh.castShadow=!level&&kind!=='chain'&&kind!=='windows'&&kind!=='summer';mesh.receiveShadow=true;scene.add(mesh);meshes[key]=mesh;
   if(kind==='winter')winterMeshes.push(mesh);
   if(kind==='summer')beachFurniture.push(mesh);
   if(level)levels.push([mesh,level,kind]);
