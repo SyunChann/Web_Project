@@ -238,6 +238,21 @@ try {
       location.pathname==="/hakata.html" && document.documentElement.scrollWidth<=innerWidth;
   })()`),true);
   await checkDetail("city");
+  // Link scrapers only see the initial HTML. Verify the public JPEG without starting WebGL again.
+  const share = await evaluate(`(async()=>{
+    const html=await (await fetch("/hakata.html")).text();
+    const doc=new DOMParser().parseFromString(html,"text/html");
+    const og=key=>doc.head.querySelector('meta[property="og:'+key+'"]')?.content;
+    const image=new URL(og("image"));
+    const response=await fetch(image.pathname);
+    const bitmap=await createImageBitmap(await response.blob());
+    const valid=response.ok && image.origin===new URL(og("url")).origin &&
+      image.protocol==="https:" && response.headers.get("content-type")===og("image:type") &&
+      bitmap.width===Number(og("image:width")) && bitmap.height===Number(og("image:height"));
+    bitmap.close();
+    return !!(valid && og("description") && og("title"));
+  })()`);
+  assert.ok(share,"Hakata share preview needs a valid public image and description");
   await evaluate('document.querySelector(".switch a:last-child").click()');
   await until(()=>evaluate('location.pathname==="/airport.html" && document.body.dataset.area==="airport" && document.querySelector("canvas")?.dataset.overview'));
   assert.equal(await evaluate(`(()=>{
