@@ -60,11 +60,14 @@ function roadClear(x,z,pad){
  return streets.every(b=>Math.abs(b-z)>(b===105?18:downtown?13:11)+pad)
   && (z< -335&&!downtown||roadCenters.every(a=>Math.abs(a-x)>11+pad));
 }
+let season=0,winter=false;
+const winterTrees=[];
 const leaves=['#54874a','#93af4d','#387449','#78a647','#2f6640','#628e40'];
 function tree(x,z,h=9+rand()*10,y=2){
  if(!east&&y<5&&(!roadClear(x,z,h*.46)||(!downtown&&(x>-61&&x<10||z< -308&&(x< -965||x> -135&&x<20||x>619)))||(downtown&&(Math.abs(x-naka(z))<52||Math.abs(x-hakata(z))<20))))return;
  const c=rand()<.115?'#ffbfd1':pick(leaves),angle=rand()*Math.PI*2;
  part(x,y,z,h*.046,h*.64,h*.046,'#70543d');
+ winterTrees.push([x,y,z,h,angle,c==='#2f6640'||c==='#387449']);
  for(let k=0;k<3;k++){
   const a=angle+k*2.35,r=k===0?0:h*.17;
   const w=h*(.48+rand()*.16)*(1+.17*Math.sin(angle)),size=h*(k===0?.75:.53);
@@ -116,6 +119,67 @@ function hakata(z){
  const f=t*t*(3-2*t);
  return (30+.09*z)*(1-f)+(naka(z)+30)*f;
 }
+// Shared world-space water for the bay, canal, ponds and river strips.
+const tide={time:{value:0},night:{value:0},rain:{value:0},winter:{value:0},zoom:{value:0}};
+function waterMaterial(){
+ const mat=new T.MeshStandardMaterial({roughness:.32,metalness:.09});
+ mat.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,{waveTime:tide.time,nightMix:tide.night,rainMix:tide.rain,iceMix:tide.winter,wideView:tide.zoom});
+  shader.vertexShader='varying vec3 vSurface;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   vec4 waterPoint=vec4(position,1.);
+   #ifdef USE_INSTANCING
+    waterPoint=instanceMatrix*waterPoint;
+   #endif
+   vSurface=(modelMatrix*waterPoint).xyz;
+  `);
+  shader.fragmentShader=`
+   varying vec3 vSurface;
+   uniform float waveTime,nightMix,rainMix,iceMix,wideView;
+   float swell(vec2 p,float t){
+    return sin(p.x*.54+p.y*1.51+t+sin(p.x*.37-t*.2))*.48+
+     sin(p.x*-.71+p.y*2.37-t*.8+sin(p.y*.17))*.31+
+     sin(p.x*1.07+p.y*3.81+t*1.3)*.21;
+   }
+  `+shader.fragmentShader.replace('#include <color_fragment>',`
+   vec2 wp=vSurface.xz;
+   float sea=${coast?'1.':'0.'}*step(wp.y,-320.)*step(vSurface.y,.1);
+   float t=waveTime*(.85+rainMix*.44);
+   float ripple=swell(wp,t)*(1.-wideView);
+   float roll=swell(wp*.21,t*.54);
+   float swellHeight=roll*.6+ripple*.4;
+   float coastX=wp.x<0.?-545.:320.;
+   float halfBeach=wp.x<0.?425.:302.5;
+   float edgeX=abs(wp.x-coastX);
+   float strand=sea*(1.-smoothstep(halfBeach-16.,halfBeach,edgeX));
+   float shoreZ=(wp.x<0.?-416.:-482.)-10.*pow(min(1.,edgeX/halfBeach),2.)+2.*sin(wp.x*.04);
+   float depth=shoreZ-wp.y;
+   float lagoon=strand*(1.-smoothstep(0.,112.,depth));
+   vec3 base=mix(vec3(.025,.175,.213),vec3(.013,.117,.214),sea);
+   base=mix(base,vec3(.075,.5,.496),lagoon);
+   base=mix(base,vec3(.45,.63,.56),lagoon*(1.-smoothstep(-1.,13.,depth)));
+   base=mix(base,vec3(.085,.196,.244),iceMix*.4+rainMix*.36);
+   base*=1.+swellHeight*.24;
+   float foamLine=depth+.96*ripple+1.6*roll;
+   float wash=1.-smoothstep(.2,1.8+wideView*2.,abs(foamLine-2.-1.6*sin(t*.9)));
+   float crest=smoothstep(.76,.98,cos(foamLine*.48+t*1.43))*(.48+.5*ripple);
+   float foam=strand*(wash+crest*(1.-smoothstep(3.,40.,depth)));
+   diffuseColor.rgb=mix(base,vec3(.83,.95,.93),clamp(foam,0.,.91));
+  `).replace('#include <normal_fragment_maps>',`
+   #include <normal_fragment_maps>
+   vec2 slope=vec2(roll*.105+ripple*.08,swellHeight*.28);
+   normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y));
+  `).replace('#include <emissivemap_fragment>',`
+   float shine=smoothstep(.46,.88,swellHeight);
+   vec3 reflected=mix(vec3(.69,.85,1.),vec3(1.,.47,.17),nightMix);
+   float column=pow(.5+.5*sin(wp.x*.22+wp.y*.05+ripple),10.);
+   totalEmissiveRadiance+=reflected*(shine*.28+.025)*(1.-rainMix*.55)*
+    mix(1.,column*(1.-sea)*2.2+sea*.36,nightMix);
+  `);
+ };
+ return mat;
+}
+const water=waterMaterial();
 // Sample both edges at the same stations so the water and quay share a continuous outline.
 function ribbon(center,from,to,left,right,height,tint){
  const coords=[],indices=[],uv=[];
@@ -130,7 +194,7 @@ function ribbon(center,from,to,left,right,height,tint){
  geo.setAttribute('position',new T.Float32BufferAttribute(coords,3));
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  geo.setIndex(indices);geo.computeVertexNormals();
- const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color:tint}));
+ const mesh=new T.Mesh(geo,tint==='#398495'?water:new T.MeshStandardMaterial({color:tint}));
  mesh.receiveShadow=true;scene.add(mesh);
 }
 // Profiled stone revetments. Follow the rivers instead of extending the paving through the water.
@@ -525,11 +589,8 @@ function buildDowntown(){
  rect(0,0,2200,1660,'#c7c5b7',-9,11);
  // Two riverbanks with a tapering entertainment district between them.
  riverfront();
- for(let z=-825;z<830;z+=10){
-  for(const [x,w] of [[naka(z),102],[hakata(z),38]]){
-   rect(x+(rand()-.5)*(w-12),z,rand()*8+1,1,'#73bbc2',2.52,.1);
-  }
- }
+ // Preserve the seeded neighbourhood layout formerly following the wave markers.
+ for(let i=0;i<664;i++)rand();
  buildNeighborhoods();
  for(let z=-800;z<805;z+=15){
   const x=naka(z);
@@ -587,7 +648,7 @@ function buildDowntown(){
  // Curved terracotta galleries around the canal and fountain.
  rect(189,79,211,254,'#dfc6ac',2,1);
  rect(178,73,37,220,'#4aa8ab',3,.4);
- circle(178,3,76,82,1,82,'#5caebd');
+ part(178,3,76,82,1,82,'#5caebd',0,'round','water');
 // Continuous annular sections share a single roof instead of overlapping box tops.
  const arc=(inner,outer,y,height,tint)=>{
   const outline=new T.Shape();
@@ -685,17 +746,47 @@ const {x:crossX,z:crossZ}=network.crossing(downtown);
 const deck=east?{height:()=>0}:window.buildFukuokaRoads({city:downtown,streets,roads:roadCenters,naka,hakata,part,trail,crossX,crossZ});
 if(downtown)buildDowntown();
 else if(coast){
-for(let i=0;i<1500;i++){
- let x=rand()*2170-1085,z=rand()*620-819;
- rect(x,z,rand()*22+2,.8,pick(['#8ccfca','#73babb','#a7dada']),.1,.1);
-}
+for(let i=0;i<6000;i++)rand();
 function land(x,z,w,d){part(x,-6,z,w,8,d,'#b0bf89')}
 land(-716,260,768,1140);land(-191,260,278,1140);land(551,168,1098,1324);
 land(-551,-333,838,85);land(319,-410,600,61);
 for(const [x,z,w] of [[-545,-376,850],[320,-442,605]]){
- rect(x,z,w,79,sand,.4,2);rect(x,z-41,w,6,'#d3f1d8',.2,.3);
+ // A curved intertidal slope follows the same shore as the animated breakers.
+ const points=[],colors=[],indices=[];
+ for(let i=0;i<=100;i++){
+  const u=i/50-1,px=x+u*w/2;
+  const waterline=z-40-10*u*u+2*Math.sin(px*.04);
+  const rows=[[waterline-3,-.65,'#ae8961'],[waterline,0,'#ba926a'],[waterline+6,1.52,'#ceaa73'],[z-18,2.4,sand],[z+39.5,2.4,sand],[z+39.5,0,'#aa845c']];
+  rows.forEach(([pz,y,c],j)=>{
+   const id=points.length/3;
+   points.push(px,y,pz);colors.push(...new T.Color(c).toArray());
+   if(i&&j)indices.push(id-7,id-6,id-1,id-1,id-6,id);
+  });
+ }
+ const beach=new T.BufferGeometry();
+ beach.setAttribute('position',new T.Float32BufferAttribute(points,3));
+ beach.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ beach.setIndex(indices);beach.computeVertexNormals();
+ const beachMesh=new T.Mesh(beach,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));
+ beachMesh.receiveShadow=true;scene.add(beachMesh);
  rect(x,z+34,w,8,white,2.6,.6);
- for(let i=0;i<65;i++){let a=x+(rand()-.5)*(w-15);circle(a,2.5,z+rand()*21,4,2,4,pick([white,'#dc7661','#60b5bf']))}
+ // Retain the neighbourhood seed after replacing the old scattered beach props.
+ for(let i=0;i<195;i++)rand();
+ for(let i=0;i<Math.floor(w/27);i++){
+  const px=x-w/2+20+i*27,pz=z+12+Math.sin(i*3.8)*5;
+  if(Math.abs(px+484)<32)continue;
+  const fabric=['#e46a43','#267988','#fcf6e4','#d59a49'][i%4];
+  part(px,2.4,pz,.16,3.05,.16,white,0,'box','summer');
+  part(px,5.45,pz,5.8,1.48,5.8,fabric,0,'cone','summer');
+  for(const side of [-1,1]){
+   part(px+side*1.5,2.45,pz-1,1.1,.24,3.2,white,0,'box','summer');
+   part(px+side*1.5,2.69,pz-1,1,.12,3,fabric,0,'box','summer');
+  }
+ }
+ for(const end of [-1,1])for(let i=0;i<24;i++){
+  const px=x+end*(w/2-15),pz=z-46-i*2.9;
+  part(px,.03,pz,4+i%3,1.95+i%2,4.3,i%2?'#797e78':'#928e82',i*.7,'leaf');
+ }
  for(const end of [-1,1])rect(x+end*(w/2-6),z-54,14,126,'#8c9994',0,4);
 }
 rect(-27,259,55,1140,'#539ba7',.25,.35);
@@ -740,7 +831,7 @@ plantBeds([-609,-290,-341,-223],225,[[-526,-259,-425,-215]],gardens);
 plantBeds([-618,135,-333,274],615,[[-503,153,-403,223]],gardens);
 // A timber landing meets the cross path at the pond's south bank.
 circle(-451,2,181,77,.22,42,'#b4aa92');
-circle(-451,2.22,181,75,.07,40,'#518d92');
+part(-451,2.22,181,75,.07,40,'#518d92',0,'round','water');
 for(let i=0;i<96;i++){
  const a=i*Math.PI/48;
  if(i<4||i>92)continue;
@@ -986,7 +1077,7 @@ if(downtown){
   }
   shopSign(x-6.31,6.96,z,['博多','焼鳥','屋台','おでん','ラーメン','餃子'][i%6],['#ba302d','#184b57','#974915'][i%3],-Math.PI/2,8.47,.19);
   labels.at(-1).userData.hours='yatai';
-  for(let k=0;k<3;k++)part(x-20-k*4,2.55,z,1.9,.1,4-k,'#e8a956',0,'box','reflection');
+
  }
  for(const [x,index] of [[-758,5],[-711,1],[-664,3]]){
   part(x,2,-15,15,9.1,12,'#beb5a5');
@@ -1021,17 +1112,39 @@ if(downtown){
  for(let j=0;j<2;j++)for(let i=0;i<20;i++){
   const x=-505+j*60,z=-248+i*5.6;
   part(x,3,z,.42,4,.42,'#604231');
+  winterTrees.push([x,3,z,7,i*1.73,false]);
   part(x,6,z,6,5,6,'#ffc4d5',0,'leaf','trees');
  }
  trail([[-475,-251],[-475,-145]],3.55,8,20);
  shopSign(-475,10,49.5,'FUKUOKA TOWER','#23546e',0,24);
  shopSign(-473,21,403,'福岡市博物館','#69574c',Math.PI,25);
- for(let i=0;i<32;i++){
-  const x=-918+i*24,z=-380+Math.sin(i)*7;
-  fine(x,2.4,z,.18,3,.18,white);part(x,5.4,z,6,1.8,6,i%2?'#e25f45':white,0,'cone','fine');
-  if(i%2===0)seats.push([x+2,z,2.75,0]);
-  fine(x+2,2.5,z,1,.25,3,'#58acae');
+ // Marizon's deck, access steps, rails and a promenade along the water.
+ for(let i=0;i<10;i++)rect(-484,-358-i,22,1.05,'#b38b5e',2.4,1+i*.18);
+ for(const side of [-1,1]){
+  const x=-484+side*22;
+  fine(x,5.97,-424,.17,.18,112,white);
+  for(let z=-478;z<=-368;z+=5){
+   fine(x,5,z,.15,1,.15,metal);
+   part(x,0,z,1.2,1,1.2,'#5b5751');
+   if((z+478)%20===0)streetLamp(x-side*1.4,z,5);
+  }
+  for(let i=0;i<6;i++)bench(-484+side*15,-380-i*17,5);
  }
+ for(let i=0;i<120;i++)fine(-484,5.005,-367-i*.95,44,.025,.03,'#8c684a');
+ const pier=trail([[-484,-368],[-484,-440],[-484,-480]],5.06,7,18,'#c89e6e');
+ pier.marizon=true;
+ for(let i=0;i<7;i++){
+  const x=-556+i*24;
+  fine(x,6,-490.8,5,5,.5,'#294854');
+  for(const side of [-1,1])fine(x+side*6,10,-489.5,6,.28,3,'#e6cc9a');
+  glow(x,9.7,-490,3,.19,1,'#ffd68f');
+ }
+ for(const side of [-1,1])for(let i=0;i<6;i++){
+  const x=-484+side*(34+i*9);
+  part(x,0,-559,1.5,1,1.5,'#514a43');
+  fine(x,6,-564,.18,.91,.18,metal);glow(x,6.91,-564,.41,.31,.41,'#ffe1ac');
+ }
+ trail([[-896,-391],[-749,-391],[-623,-391],[-521,-391]],2.43,0,24).beach=true;
  for(let i=0;i<72;i++){
   const a=i*Math.PI/36;
   fine(519+165*Math.sin(a),6,-137+165*Math.cos(a),1,15,1,metal);
@@ -1301,7 +1414,7 @@ function ground(kind,period){
  material.customProgramCacheKey=()=>kind;
  return material;
 }
-const surfaces={grass:ground('grass',11),paving:ground('paving',14),water:ground('water',23),sand:ground('sand',7)};
+const surfaces={grass:ground('grass',11),paving:ground('paving',14),water,sand:ground('sand',7)};
 // A continuous strip with shared mitered edges replaces the overlapping
 // rectangles and discs. Keep paving UVs fixed in world space through bends.
 function drawPaths(){
@@ -1412,6 +1525,47 @@ const bays=pattern(ctx=>{
   ctx.fillStyle='#686865';ctx.fillRect(x+6,y+46,52,3);
  }
 });
+// One reusable tapered branch network per deciduous tree. The trunk remains
+// in the normal city batch. Snow only covers the top of each evergreen tier.
+function winterCrown(){
+ const vertices=[];
+ function limb(a,b,r){
+  const axis=b.clone().sub(a).normalize();
+  const cross=axis.clone().cross(new T.Vector3(0,0,1)).normalize();
+  const up=axis.clone().cross(cross);
+  const corner=(p,k,size)=>p.clone().addScaledVector(cross,Math.cos(k*2.094395)*size).addScaledVector(up,Math.sin(k*2.094395)*size);
+  for(let i=0;i<3;i++){
+   const l=corner(a,i,r),m=corner(a,i+1,r),n=corner(b,i,r*.33),o=corner(b,i+1,r*.33);
+   for(const p of [l,m,n,n,m,o])vertices.push(p.x,p.y,p.z);
+  }
+ }
+ const v=(x,y,z)=>new T.Vector3(x,y-.5,z);
+ limb(v(0,.45,0),v(.025,.97,0),.024);
+ for(let j=0;j<7;j++){
+  const a=j*2.4,h=.36+j*.066,r=.31-j*.018;
+  const point=(d,y,t)=>v(d*Math.sin(t),y,d*Math.cos(t));
+  const elbow=point(r*.62,h+.18,a);
+  limb(v(0,h,0),elbow,.016);
+  limb(elbow,point(r,h+.34,a+.32),.009);
+  limb(elbow,point(r*.84,h+.38,a-.39),.007);
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.computeVertexNormals();
+ return geo;
+}
+shapes.bough=winterCrown();
+for(const [x,y,z,h,a,pine] of winterTrees){
+ if(!pine){
+  part(x,y,z,h,h,h,'#765743',a,'bough','winter');
+  continue;
+ }
+ for(let k=0;k<3;k++){
+  const w=h*(.72-.14*k),base=y+h*(.29+.18*k);
+  part(x,base,z,w,h*.42,w,'#28594c',a,'cone','winter');
+  part(x,base+h*.115,z,w*.78,h*.32,w*.78,'#edf6fa',a,'cone','winter');
+ }
+}
+const winterMeshes=[],beachFurniture=[];
 const meshes={},levels=[],materials={};
 for(const [key,items] of Object.entries(batches)){
  const [kind,shape]=key.split('-');
@@ -1445,7 +1599,7 @@ for(const [key,items] of Object.entries(batches)){
  const tiles=new Map();
  for(const row of items){
   const size=level===2?270:level===1?370:680;
-  const id=(level||kind==='homes'||kind==='city'||kind==='grass'||kind==='windows'||kind==='signs')?
+  const id=(level||kind==='homes'||kind==='city'||kind==='winter'||kind==='grass'||kind==='windows'||kind==='signs')?
    Math.floor(row[0]/size)+','+Math.floor(row[2]/size):'all';
   if(!tiles.has(id))tiles.set(id,[]);
   tiles.get(id).push(row);
@@ -1455,7 +1609,9 @@ for(const [key,items] of Object.entries(batches)){
   rows.forEach(([x,y,z,w,h,d,c,a,slope=0],i)=>{
    obj.position.set(x,y,z);obj.rotation.set(0,a,slope);obj.scale.set(w,h,d);obj.updateMatrix();mesh.setMatrixAt(i,obj.matrix);mesh.setColorAt(i,color.set(c));
   });
-  mesh.castShadow=!level&&kind!=='windows';mesh.receiveShadow=true;scene.add(mesh);meshes[key]=mesh;
+  mesh.castShadow=!level&&kind!=='windows'&&kind!=='summer';mesh.receiveShadow=true;scene.add(mesh);meshes[key]=mesh;
+  if(kind==='winter')winterMeshes.push(mesh);
+  if(kind==='summer')beachFurniture.push(mesh);
   if(level)levels.push([mesh,level,kind]);
   if(kind==='shutter')shutters.push(mesh);
  }
@@ -1466,7 +1622,9 @@ function details(width){
  if(level===previousLevel)return;
  previousLevel=level;
  for(const [mesh,min,kind] of levels)mesh.visible=level>=min&&(kind!=='reflection'||sky===2);
- for(const {mesh} of foliage)mesh.visible=level>0;
+ for(const {mesh} of foliage)mesh.visible=!winter&&level>0;
+ for(const mesh of winterMeshes)mesh.visible=winter;
+ for(const mesh of beachFurniture)mesh.visible=!winter&&level>0;
  const proxy=materials['trees-leaf'];
  proxy.colorWrite=proxy.depthWrite=level===0;
  for(const pane of glassPanels)pane.visible=level===2;
@@ -1526,10 +1684,15 @@ function stop(){experience.exit();walk=false;$('#guide').textContent='건축 산
 group('#places',stops.map(s=>s[0]),i=>{stop();focus(i)});
 group('#season',['봄','여름','가을','겨울'].map(s=>'<b></b>'+s),i=>{
  mark('#season',i);
+ season=i;winter=i===3;
+ tide.winter.value=Number(winter);
+ previousLevel=-1;renderer.shadowMap.needsUpdate=true;
+ surfaces.grass.color.set(winter?'#d7e2da':'#ffffff');
+ if(winter)return;
  const mesh=meshes['trees-leaf'];
  function tint(j){
   const c=crowns[j][6];
-  return color.set(i===0?c:i===1?leaves[Math.floor(j/3)%6]:i===2?['#b64526','#eba136','#c06524','#8c873e','#c09324'][Math.floor(j/3)%5]:['#97a9a5','#c7d7d5','#60817a','#e8ece6'][Math.floor(j/3)%4]);
+  return color.set(i===0?c:i===1?leaves[Math.floor(j/3)%6]:['#b64526','#eba136','#c06524','#8c873e','#c09324'][Math.floor(j/3)%5]);
  }
  proxyIds.forEach((id,j)=>mesh.setColorAt(j,tint(id)));
  mesh.instanceColor.needsUpdate=true;
@@ -1663,7 +1826,7 @@ if(downtown)closeups.push(
  ['구시다 신사 참배길',177,10,-148,104,-.12,.7],
  ['텐진 중앙공원',-490,5,-103,144,-.27,.76]
 );
-else if(coast)closeups.push(['해양 스포츠',257,3,-548,380,.3,.67],['해변 예식장',-484,16,-526,128,-.1,.56],['박물관 산책로',-475,6,204,308,.13,.89]);
+else if(coast)closeups.push(['마리존 부두',-484,6,-443,148,.48,.58],['모모치 물가',-714,2,-405,122,-2.75,.48],['해양 스포츠',257,3,-548,380,.3,.67],['해변 예식장',-484,16,-526,128,-.1,.56],['박물관 산책로',-475,6,204,308,.13,.89]);
 if(downtown)closeups.push(
  ['야타이 보행로',naka(42)+55,4,42,88,-.95,.83],
  ['버스 승강장',724,6,network.bays[0].z,147,-1.38,.99],
@@ -1742,7 +1905,10 @@ function frame(now){
  details(street?90:v.width);
  lighting(experience.hour);
  if(coast&&sky===2)materials['windows-tri'].emissive.setHSL((transit.clock*.05)%1,.8,.26);
- if(downtown&&sky===2)materials['reflection-box'].emissive.setHSL(.06+.05*Math.sin(transit.clock),.88,.19);
+ tide.time.value=transit.clock;
+ tide.night.value=sky===2?1:sky===1?.55:0;
+ tide.rain.value=experience.rain?1:0;
+ tide.zoom.value=street?0:clamp((v.width/innerWidth-.4)/2,0,1);
  shadow.visible=!lightMode;
  const {x,y,z,a,p,width}=v,h=width*innerHeight/innerWidth;
  // Clip buildings on the opposite sidewalk only while viewing a storefront.
@@ -1755,11 +1921,12 @@ function frame(now){
  viewer.updateMatrixWorld();
  pedestrians(viewer);
  experience.weatherFrame(transit.clock,lightMode);
- meshes['trees-leaf'].visible=previousLevel===0||renderer.shadowMap.needsUpdate;
+ meshes['trees-leaf'].visible=!winter&&(previousLevel===0||renderer.shadowMap.needsUpdate);
  $('#north i').style.transform='rotate('+a+'rad)';
  const scale=[500,200,100,50,20,10,5,2,1].find(m=>m*innerWidth/width<100)||1;
  $('#scale').textContent=scale+' m';$('#scale').style.width=scale*innerWidth/width+'px';
  renderer.render(scene,viewer);
+ canvas.dataset.season=String(season);
  if(!canvas.dataset.overview)canvas.dataset.overview=JSON.stringify(renderer.info.render);
  canvas.dataset.idle=String(!running&&!moving&&!experience.moving);
  if(running||moving||experience.moving)wake();

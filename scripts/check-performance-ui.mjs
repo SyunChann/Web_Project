@@ -25,6 +25,14 @@ try {
     return new Promise((resolve,reject)=>{const id=++sequence,timer=setTimeout(()=>{pending.delete(id);reject(Error("CDP timeout: "+method));},15000);pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params}));});
   }
   async function evaluate(expression){const result=await send("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw Error(JSON.stringify(result.exceptionDetails));return result.result.value;}
+  const shaderErrors=[];
+  socket.addEventListener("message",event=>{
+    const data=JSON.parse(event.data);
+    if(data.method==="Runtime.consoleAPICalled" && data.params.type==="error"){
+      const message=data.params.args.map(a=>a.value).join(" ");
+      if(/Shader Error|VALIDATE_STATUS|WebGLProgram/.test(message))shaderErrors.push(message.slice(0,1100));
+    }
+  });
   await send("Page.enable");await send("Runtime.enable");
   await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
   await send("Page.navigate",{url:"http://127.0.0.1:4300/lck-analysis"});
@@ -132,6 +140,10 @@ try {
       ["/fukuoka.html",name==="coast"?"page":null],
       ["/airport.html",name==="airport"?"page":null],
     ]);
+    await evaluate('document.querySelector("#season button:last-child").click()');
+    await until(()=>evaluate('document.querySelector("canvas").dataset.season==="3"'));
+    await evaluate('document.querySelector("#season button:first-child").click()');
+    await until(()=>evaluate('document.querySelector("canvas").dataset.season==="0"'));
     console.log("RENDER",name,await evaluate('JSON.parse(document.querySelector("canvas").dataset.overview)'));
     await evaluate(`document.querySelector('#play').click();document.querySelector('#places button:nth-child(2)').click()`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2" && document.querySelector("canvas").dataset.idle==="true"'),90000);
@@ -141,7 +153,7 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
     await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?8:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'),90000);
-    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?26:name==="airport"?17:16);
+    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?26:name==="airport"?17:18);
     const walks=await evaluate(`Array.from(document.querySelector('#street').options).map(o=>o.text)`);
     for(const shop of ["요시노야","스키야","마츠야","야요이켄","이자카야","야키토리집"])assert.ok(walks.includes(shop));
     for(const walk of name==="city"?["구시다 신사 참배길","텐진 중앙공원"]:name==="airport"?["공항 국내선"]:["박물관 산책로"]){
@@ -154,7 +166,7 @@ try {
       })()`);
       await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && document.querySelector("canvas").dataset.detail==="2"'));
     }
-    for(const walk of name==="city"?["나카강 다리","나카스 이자카야 거리"]:name==="airport"?["하카타역 동쪽","공항 국제선","공항 국내선","활주로 · 관제탑","착륙 지점","미카사강","산노 공원"]:["해안 다리","모모치 식당가"]){
+    for(const walk of name==="city"?["나카강 다리","나카스 이자카야 거리"]:name==="airport"?["하카타역 동쪽","공항 국제선","공항 국내선","활주로 · 관제탑","착륙 지점","미카사강","산노 공원"]:["해안 다리","모모치 식당가","마리존 부두","모모치 물가"]){
       assert.ok(walks.includes(walk));
     }
     if(name==="city"){
@@ -165,7 +177,7 @@ try {
     }
     await evaluate(`document.querySelector('#experience').click()`);
     assert.equal(await evaluate('document.querySelector("#explore").hidden'),false);
-    assert.equal(await evaluate('document.querySelector("#footpath").options.length'),name==="city"?8:name==="airport"?3:6);
+    assert.equal(await evaluate('document.querySelector("#footpath").options.length'),name==="city"?8:name==="airport"?3:8);
     // A weather change must update lighting even with the simulation clock paused.
     await evaluate(`(()=>{
       const weather=document.querySelector("#weather");
@@ -236,6 +248,7 @@ try {
       document.querySelector("#places .on").innerText==="전경";
   })()`),true);
   await checkDetail("airport");
+  assert.deepEqual(shaderErrors,[]);
   await evaluate('document.querySelector("a.brand").click()');
   await until(()=>evaluate(`location.pathname==="/" && !!document.querySelector('main a[href="/hakata.html"]')`));
   // The CSS background can finish after navigation, especially on the mobile viewport.
