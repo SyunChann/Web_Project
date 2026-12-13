@@ -196,6 +196,11 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
    part(0,6.76,6.56,1.97,.25,.15,'#ffb850',lamps);
    for(const z of [0,5])part((airport||city&&p.stop===0?-1:1)*1.68,5.53,z,.11,2.95,1.31,p.waiting?'#ffcd83':ink,p.waiting?lamps:boxes);
   }
+  if(kind==='patrol'){
+   part(0,5.36,-1.66,2.38,1.38,2.48,paint);
+   part(0,6.07,.74,1.62,.39,.54,'#ff9c24',lamps);
+   for(const side of [-1,1])part(side*1.26,4.82,0,.05,.28,5.32,'#384b54');
+  }
   if(taxi)part(0,6.12,0,.9,.41,.62,'#ffdc71',lamps);
   if(clean){
    part(0,5.58,-1,2.34,1.9,3,'#4b9880');
@@ -366,17 +371,13 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
  }
  const steelGray='#7b888c';
  function airportTraffic(close){
-  const {runways,point,angle}=window.fukuokaAirport;
-  for(const [i,run] of runways.entries()){
-   const t=i===0?time%71:70-(time+34)%71,half=run.length/2;
-   const d=t<12?0:t<53?(t-12)**2/1681*.77:.77+(t-53)*.0376;
-   const airborne=Math.max(0,d-.64);
-   const takeoff=i===0;
-   const v=run.v-half+(takeoff?d:1-d)*(run.length-110)+55;
-   const y=2.43+airborne*235;
-   const [x,z]=point(run.u,v);
-   if(!i)targets.plane={x,z,y,a:angle,waiting:t<12};
-   if(d<1.5)aircraft(run.u,v,y,0,takeoff?blue:redTail,close(x,z),airborne?(takeoff?.089:-.073):0);
+  const {departure,arrival,point,angle}=window.fukuokaAirport;
+  const outgoing=departure(time%179);
+  for(const pose of [outgoing,arrival((time+42)%277)]){
+   const {u,v,h,y,pitch,status}=pose;
+   const [x,z]=point(u,v);
+   if(pose===outgoing)targets.plane={x,z,y,a:angle+h,status};
+   aircraft(u,v,y,h,pose===outgoing?blue:redTail,close(x,z),pitch);
   }
   for(const [u,v,heading,c] of airport.planes){
    const [x,z]=point(u,v);
@@ -384,7 +385,7 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
   }
   for(const path of airport.traffic){
    const {at,length}=path.route;
-   const count=path.shuttle?2:night?3:6;
+   const count=path.service?5:path.shuttle?2:night?3:6;
    for(let j=0;j<count;j++){
     const p=path.shuttle?path.timetable(time+j*path.period/count):at((time*path.speed+j*length/count)%length);
     if(p.waiting&&close(p.x,p.z)){
@@ -396,6 +397,10 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
      }
     }
     if(!j&&path.shuttle)targets.shuttle=p;
+    if(path.service){
+     vehicle(p,'patrol',j%2?'#e2aa36':white,close(p.x,p.z));
+     continue;
+    }
     vehicle(p,path.shuttle?'bus':j%3?'car':'taxi',path.shuttle?'#b0d7d5':j%2?'#fff5e5':'#596c79',close(p.x,p.z));
    }
   }

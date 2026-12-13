@@ -10,7 +10,55 @@ window.fukuokaAirport=(()=>{
  const left=local(...xy(33.59597,130.441223)),right=local(...xy(33.576405,130.45459));
  const runways=[{u:0,v:0,length:2800,top:'16L',end:'34R'},
   {u:(left[0]+right[0])/2,v:(left[1]+right[1])/2,length:2500,top:'16R',end:'34L'}];
- return {point,local,angle,runways};
+ // Local ground tracks, in seconds. Reuse the same arcs for the painted lines.
+ const half=Math.PI/2;
+ const ease=t=>t*t*(3-2*t);
+ function departure(t){
+  let u=320,v=-984.25,h=half,y=2.43,status='주기장 대기',pitch=0;
+  if(t<9)return {u,v,h,y,status,pitch};
+  if(t<32){
+   const d=(74+47*half)*ease((t-9)/23),q=Math.max(0,d-74)/47;
+   u=320-Math.min(74,d)-47*Math.sin(q);
+   v+=47*(1-Math.cos(q));h+=q;status='푸시백';
+  }else if(t<112){
+   const d=398.75+44*half+73;
+   const travel=Math.max(0,Math.min(64,t-35));
+   const r=travel<6?travel**2/12:travel>58?58-(64-travel)**2/12:travel-3;
+   const s=d*r/58,q=Math.min(half,Math.max(0,s-398.75)/44);
+   u=155+44*Math.cos(q)-Math.max(0,s-d+73);
+   v=-937.25-Math.min(398.75,s)-44*Math.sin(q);
+   h=Math.PI+q;status=t<35?'견인 해제':t<99?'유도로 이동':'활주로 진입 대기';
+  }else if(t<128){
+   const d=(38+44*half)*((t-112)/16)**1.4,q=Math.max(0,d-38)/44;
+   u=82-Math.min(38,d)-44*Math.sin(q);v=-1336-44*Math.cos(q);
+   h=3*half+q;status='활주로 진입';
+  }else{
+   const s=t-128,d=9.37*s+1.07*s*s;
+   u=0;v=-1336+d;h=0;
+   y+=Math.max(0,d-1580)*.117;
+   pitch=Math.min(1,Math.max(0,(d-1470)/150))*.108;
+   status=y>3?'상승 중':'이륙 활주';
+  }
+  return {u,v,h,y,status,pitch};
+ }
+ function arrival(t){
+  const x=runways[1].u;
+  let u=x,v,h=0,y=2.43,pitch=0;
+  if(t<60){
+   v=926-8*(60-t)-.69*(60-t)**2;
+   y+=Math.max(0,-890-v)*.071;pitch=y>3?-.056:0;
+  }else{
+   const r=(305+x)/2,end=2*r*half+1154.8-48+48*half+94.5;
+   const s=Math.min(end,(t-60)*8);
+   const q=Math.min(half,s/r),p=Math.min(half,Math.max(0,s/r-half));
+   const d=Math.max(0,s-r*Math.PI),a=Math.min(half,Math.max(0,d-1106.8)/48);
+   u=x-r*(1-Math.cos(q)+Math.sin(p))-48*(1-Math.cos(a))-Math.max(0,s-end+94.5);
+   v=926+r*(Math.sin(q)+Math.cos(p)-1)-Math.min(d,1106.8)-48*Math.sin(a);
+   h=-q-p+a;
+  }
+  return {u,v,h,y,pitch};
+ }
+ return {point,local,angle,runways,departure,arrival};
 })();
 
 // Eastern Fukuoka. World units are approximately one metre, X east / Z south.
@@ -384,6 +432,64 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
  }
  views.push(['공항 소방대',...place(305,9,-524),144,angle-1.31,.47]);
  views.push(['화물 터미널',...place(315,11,206),213,angle-1.28,.56]);
+ // Follow the protected side of the shuttle route, leaving terminal entrances open.
+ function fence(points){
+  for(let i=1;i<points.length;i++){
+   const [u,v]=points[i-1],[x,z]=points[i];
+   const length=Math.hypot(x-u,z-v),rot=Math.atan2(x-u,z-v);
+   const rail=(y,h,w,c,group)=>slab((x+u)/2,y,(z+v)/2,w,h,length,c,group,rot);
+   rail(2.16,.37,.46,'#a3aaa3','city');
+   rail(5,.13,.12,ink,'trim');
+   for(let j=0;j<8;j++)rail(2.64+j*.31,.048,.054,steel,'fine');
+   const n=Math.ceil(length/6);
+   for(let k=0;k<n;k++){
+    slab(u+(x-u)*k/n,2.49,v+(z-v)*k/n,.16,2.94,.16,'#405659','trim',rot);
+   }
+  }
+ }
+ fence([[-505,-610],[-505,-1330],[-400,-1515],[80,-1515],[140,-1810],[340,-1810],[381,-1730]]);
+ fence([[-585,40],[-585,1545],[535,1545],[535,1090]]);
+ fence([[535,1074],[535,-890],[422,-930]]);
+ const patrol=[[480,-869],[480,1440],[430,1490],[-480,1490],[-530,1440],[-530,91]].map(p=>point(...p));
+ street(patrol,10,true);
+ traffic.push({points:[...along(patrol,-2.3),...along(patrol,2.3).reverse()],service:true,speed:12});
+ for(const t of [-785,-524,-203,33,206,379,552,725,898])street([point(t<0?406:426,t),point(475,t)],8);
+ street([point(485,1082),point(604,1082)],10);
+ slab(531,2.19,1068,10,4.1,9,white);
+ slab(531,4,1068,10.1,1.54,9.1,glass,'windows');
+ slab(531,6.29,1068,12,.4,11,steel);
+ slab(535,3.62,1082,.3,1.55,.3,red);
+ for(let k=0;k<12;k++)slab(535,4.97,1076.5+k,.21,.28,1,k%2?white:red,'trim');
+ for(let t=-845;t<1440;t+=75){
+  slab(489,2.18,t,.28,8,.28,steel,'trim');
+  light(489,10.18,t,1.2,.38,1.2,'#ffe9af');
+ }
+ // Link the stands to OSM taxiways A and B. Paint the curves from the flight tracks.
+ function guide(track,start,end){
+  let previous;
+  for(let t=start;t<=end;t+=.5){
+   const {u,v}=track(t),p=point(u,v);
+   if(previous){
+    stripe(previous,p,23,2.24,.11,'#858a87','city',1.9);
+    stripe(previous,p,.46,2.391,.016,'#ffcd50','trim',.13);
+   }
+   previous=p;
+  }
+ }
+ const {departure,arrival}=window.fukuokaAirport;
+ guide(departure,9,32);
+ guide(departure,83,99);
+ guide(departure,112,128);
+ guide(arrival,60,82);
+ guide(arrival,219,247);
+ for(const offset of [0,1.1])slab(60+offset,2.41,-1380,.47,.03,21,'#ffd154');
+ for(const side of [-1,1]){
+  const t=-1380+side*15;
+  slab(60,2.19,t,1.1,2.2,7,red);
+  sign(...place(60.6,3.34,t),'16L',red,angle+Math.PI/2,6,.31);
+ }
+ views.push(['활주로 대기선',...place(80,6,-1380),223,angle+.45,.54]);
+ views.push(['공항 순찰로',...place(519,5,1082),166,angle+.94,.48]);
  const runwayView=point(-126,-1122);
  views.push(['활주로 · 관제탑',...place(36,17,-183),619,angle-1.25,.54]);
  views.push(['착륙 지점',runwayView[0],7,runwayView[1],368,angle+.15,.34]);
@@ -392,24 +498,39 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
  const reserved=new Set();
  const key=(i,j)=>i*1000+j;
  function clear(x,z,r){
-  for(let i=Math.floor((x-r)/14);i<=Math.floor((x+r)/14);i++)
-   for(let j=Math.floor((z-r)/14);j<=Math.floor((z+r)/14);j++)reserved.add(key(i,j));
+  for(let i=Math.floor((x-r)/6);i<=Math.floor((x+r)/6);i++)
+   for(let j=Math.floor((z-r)/6);j<=Math.floor((z+r)/6);j++)reserved.add(key(i,j));
  }
  function protect(path,r){
   for(let i=1;i<path.length;i++){
-   const [a,b]=path[i-1],[x,z]=path[i],n=Math.ceil(Math.hypot(x-a,z-b)/10);
+   const [a,b]=path[i-1],[x,z]=path[i],n=Math.ceil(Math.hypot(x-a,z-b)/5);
    for(let j=0;j<=n;j++)clear(a+(x-a)*j/n,b+(z-b)*j/n,r);
   }
  }
- const within=([x,z])=>x>1100&&x<5390&&z> -1390&&z<2290;
+ const within=([x,z])=>x>1112&&x<5388&&z> -1388&&z<2288;
  const insideAirport=(x,z,pad=0)=>{
   const [u,v]=local(x,z);
   return u> -740-pad&&u<620+pad&&v> -1610-pad&&v<1610+pad||
    u>124-pad&&u<550+pad&&v> -1810-pad&&v<= -1610;
  };
  // Keep the river banks continuous up to the edge of the eastern tile.
+ // Clip the full rotated bank, including the overlap used at bends.
+ function clipBank(a,b,width){
+  const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+  if(length<.05)return;
+  const mx=.05+(Math.abs(dz)*width+Math.abs(dx)*2.5)/length;
+  const mz=.05+(Math.abs(dx)*width+Math.abs(dz)*2.5)/length;
+  let lo=0,hi=1;
+  for(const [p,d,min,max] of [[a[0],dx,1100+mx,5400-mx],[a[1],dz,-1400+mz,2300-mz]]){
+   if(!d){if(p<min||p>max)return;continue}
+   const first=(min-p)/d,last=(max-p)/d;
+   lo=Math.max(lo,Math.min(first,last));
+   hi=Math.min(hi,Math.max(first,last));
+  }
+  if((hi-lo)*length>.05)return [lo,hi].map(t=>[a[0]+dx*t,a[1]+dz*t]);
+ }
  const water=[];
- const blocked=(x,z)=>reserved.has(key(Math.floor(x/14),Math.floor(z/14)));
+ const blocked=(x,z)=>reserved.has(key(Math.floor(x/6),Math.floor(z/6)));
  const distanceTo=([x,z],[[a,b],[c,d]])=>{
   const t=Math.max(0,Math.min(1,((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2||1)));
   return Math.hypot(x-a-(c-a)*t,z-b-(d-b)*t);
@@ -418,8 +539,10 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
   if(points.length<2||!name)continue;
   const w=/御笠|Mikasa/.test(name)?42:24;
   for(let i=1;i<points.length;i++){
-   const a=points[i-1],b=points[i];
-   if(a[0]<1100||b[0]<1100||a[1]>2290||b[1]>2290||insideAirport(...a)||insideAirport(...b))continue;
+   const segment=clipBank(points[i-1],points[i],w/2+8);
+   if(!segment)continue;
+   const [a,b]=segment;
+   if(insideAirport(...a)||insideAirport(...b))continue;
    stripe(a,b,w+16,2,.17,'#759260','city',5);
    stripe(a,b,w+6,2.17,.09,'#9c998c','city',3);
    stripe(a,b,w,2.26,.27,'#398495','city',4);
@@ -449,14 +572,14 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
   }
  }
  // A continuous surface from the Chikushi exit to the river and Higashi-Hie.
- const boulevard=[[1100,227],[1290,227],[1500,223],[1720,208],[1900,181],[2115,120],[2275,71],[2457,5],[2642,8],[2758,-79]];
+ const boulevard=[[1102,227],[1290,227],[1500,223],[1720,208],[1900,181],[2115,120],[2275,71],[2457,5],[2642,8],[2758,-79]];
  street(boulevard,26,true);
- const paths=[boulevard,[[1100,-64],[1333,-64],[1630,-94],[1850,-142],[2110,-185],[2370,-296]],
- [[1100,610],[1380,610],[1600,594],[1870,532],[2120,460],[2450,368],[2670,313]],
- [[1100,757],[1470,757],[1760,688],[1970,654],[2150,600],[2310,541],[2490,480],[2740,445]],
- [[1100,-321],[1520,-321],[1830,-385],[2070,-484],[2330,-534]],
- [[1100,-447],[1410,-447],[1740,-510],[2130,-678]],
- [[1100,-672],[1370,-672],[1660,-805],[2110,-982]]];
+ const paths=[boulevard,[[1102,-64],[1333,-64],[1630,-94],[1850,-142],[2110,-185],[2370,-296]],
+ [[1102,610],[1380,610],[1600,594],[1870,532],[2120,460],[2450,368],[2670,313]],
+ [[1102,757],[1470,757],[1760,688],[1970,654],[2150,600],[2310,541],[2490,480],[2740,445]],
+ [[1102,-321],[1520,-321],[1830,-385],[2070,-484],[2330,-534]],
+ [[1102,-447],[1410,-447],[1740,-510],[2130,-678]],
+ [[1102,-672],[1370,-672],[1660,-805],[2110,-982]]];
  for(const path of paths.slice(1))street(path,15,true);
  const spine=along(boulevard,17.3);
  pavement(spine,6,'east',36);
@@ -505,10 +628,10 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
  for(const z of [-1130,-951,923,1110,1293,1517,1685,1920,2133]){
   let end=3100;
   while(end>1200&&insideAirport(end,z,65))end-=64;
-  if(z>880&&z<1100)street([[1100,z],[1780,z],[1970,z+80]],12);
-  else street([[1100,z],[1780,z],[end,z-92]],12);
+  if(z>880&&z<1100)street([[1102,z],[1780,z],[1970,z+80]],12);
+  else street([[1102,z],[1780,z],[end,z-92]],12);
  }
- for(const {points,width} of roadPaths)protect(points,width/2+6);
+ for(const {points,width} of roadPaths)protect(points,width/2+3);
  // Retain the park's diagonal outline and its tree-lined walk in Sanno.
  for(const [name,ring] of data.parks){
   if(!ring.every(within))continue;
@@ -554,12 +677,12 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
   streetLamp(x-9,z+side*13.6,2.16);
   frontageSites.push([x,z]);clear(x,z,30);
  }
- for(let x=1119;x<5390;x+=39)for(let z=-1378;z<2290;z+=38){
-  const px=x+random()*7,pz=z+random()*7;
-  if(insideAirport(px,pz,25)||blocked(px,pz)||[-11,11].some(dx=>blocked(px+dx,pz+10)||blocked(px+dx,pz-10)))continue;
-  const w=17+random()*13,d=16+random()*13;
+ for(let x=1119;x<5390;x+=30)for(let z=-1378;z<2290;z+=30){
+  const px=x+random()*3,pz=z+random()*3;
+  if(insideAirport(px,pz,25)||blocked(px,pz)||[-13,0,13].some(dx=>[-13,0,13].some(dz=>blocked(px+dx,pz+dz))))continue;
+  const w=14+random()*9,d=13+random()*10;
   if(px+w/2>5400||pz+d/2>2300)continue;
-  if(random()<(x>2500?.25:.055)){
+  if(random()<(x>2500?.12:.045)){
    if(random()<.59)tree(px,pz,8+random()*5,2.03);
    continue;
   }

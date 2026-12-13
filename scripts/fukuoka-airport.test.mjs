@@ -23,12 +23,35 @@ test("airport alignment matches both published runway axes",()=>{
 
 test("shuttle stays landside and the eastern promenades are walkable",()=>{
   const routes=[],frontages=[];
+  let buildings=0;
   const noop=()=>{};
   const district=window.buildAirportDistrict({
-    part(x,y,z,w,h,d){assert.ok(Number.isFinite(x+y+z+w+h+d)&&w>0&&h>0&&d>0)},
+    part(x,y,z,w,h,d,color,rot=0,shape,group){
+      assert.ok(Number.isFinite(x+y+z+w+h+d)&&w>0&&h>0&&d>0);
+      if(group==="homes")buildings++;
+      const c=Math.abs(Math.cos(rot)),s=Math.abs(Math.sin(rot));
+      const dx=(c*w+s*d)/2,dz=(s*w+c*d)/2;
+      assert.ok(x-dx>=1100&&x+dx<=5400&&z-dz>=-1400&&z+dz<=2300);
+    },
     trail(points){const path={points};routes.push(path);return path},
     sign:noop,streetLamp:noop,tree:noop,rect:noop,bench:noop,poolLight:noop,frontages
   });
+  assert.ok(buildings>5000);
+  assert.ok(district.traffic.some(t=>t.service));
+  const {departure,arrival}=window.fukuokaAirport;
+  assert.deepEqual(departure(101),departure(110));
+  assert.equal(departure(101).status,"활주로 진입 대기");
+  assert.ok(departure(173).y>50);
+  assert.equal(arrival(260).u,-447.5);
+  for(const [track,end] of [[departure,179],[arrival,277]]){
+    let prev=track(0);
+    for(let i=1;i<end*10;i++){
+      const p=track(i/10);
+      assert.ok(Math.hypot(p.u-prev.u,p.v-prev.v,p.y-prev.y)<13);
+      for(const [u,v] of district.planes)assert.ok(Math.hypot(u-p.u,v-p.v)>40);
+      prev=p;
+    }
+  }
   const bus=district.traffic.find(t=>t.shuttle);
   for(const [i,[a,b]] of bus.points.entries()){
     const [c,d]=bus.points.at(i-1);
