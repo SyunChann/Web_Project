@@ -127,6 +127,12 @@ try {
   await until(()=>evaluate('document.querySelectorAll("#places button").length===6'));
   await pause(1200);
   async function checkDetail(name){
+    assert.equal(await evaluate(`(async()=>{
+      const icon=document.querySelector('link[rel="icon"]');
+      if(!icon || new URL(icon.href).pathname !== "/icon.svg")return false;
+      const response=await fetch(icon.href);
+      return response.ok && response.headers.get("content-type")?.startsWith("image/svg+xml");
+    })()`),true, name+" map tab icon");
     await until(()=>evaluate('!!document.querySelector("canvas")?.dataset.overview'));
     assert.equal(await evaluate(`(async()=>{
       await document.fonts.ready;
