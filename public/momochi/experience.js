@@ -17,6 +17,8 @@ window.createCityExperience=function({T,scene,city,east,paths,transit,height,sky
   ['텐진 중앙공원',x=>x.spans[0].x===-406]
  ]:[
   ['해변 데크',x=>x.spans[0].x===-924],
+  ['마리존 부두',x=>x.marizon],
+  ['모모치 물가',x=>x.beach],
   ['타워 광장',x=>x.loop&&x.spans[0].z===-284],
   ['박물관 정원',x=>x.loop&&x.spans[0].z===128],
   ['모모치 식당가',x=>x.shops],
