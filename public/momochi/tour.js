@@ -1015,6 +1015,7 @@ function promenade(x,z,y,n){
 }
 // The cherry avenue below uses one crown per sapling.
 const airport=east?window.buildAirportDistrict({part,rect,tree,trail,sign:shopSign,poolLight,frontages,streetLamp,bench}):null;
+let fieldMaterial;
 if(airport){
  deck.height=airport.height;
  // Airport rivers and profiled road decks use shared world coordinates.
@@ -1036,7 +1037,20 @@ if(airport){
   geometry.setAttribute('position',new T.BufferAttribute(vertices,3));
   if(kind==='land')geometry.setAttribute('color',new T.BufferAttribute(rgb,3));
   geometry.computeVertexNormals();
-  const mesh=new T.Mesh(geometry,kind==='water'?water:stone);
+  let material=kind==='water'?water:stone;
+  if(kind==='field'){
+   // Alternate subtle mowing bands across the grass in runway coordinates.
+   const {local}=window.fukuokaAirport;
+   const uv=[];
+   for(let i=0;i<vertices.length;i+=3){
+    const [u,v]=local(vertices[i],vertices[i+2]);
+    uv.push(u/68,v/68);
+   }
+   geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+   fieldMaterial=new T.MeshLambertMaterial({color:'#93a673',side:T.DoubleSide});
+   material=fieldMaterial;
+  }
+  const mesh=new T.Mesh(geometry,material);
   mesh.receiveShadow=true;
   scene.add(mesh);
   triangles.length=0;
@@ -1443,6 +1457,14 @@ function ground(kind,period){
 }
 const surfaces={grass:ground('grass',11),paving:ground('paving',14),water,sand:ground('sand',7)};
 if(east){
+ fieldMaterial.map=pattern(ctx=>{
+  ctx.fillStyle='#f5f5f5';ctx.fillRect(0,0,256,256);
+  ctx.fillStyle='#e7ebe2';ctx.fillRect(0,0,128,256);
+  for(let i=0;i<9800;i++){
+   ctx.fillStyle=noise()<.45?'#ffffff44':'#1d260d15';
+   ctx.fillRect(noise()*256,noise()*256,1,1+noise()*4);
+  }
+ });
  // World-scale diamond mesh. Fade to fine gauze at distance instead of aliasing.
  const chain=surfaces.chain=new T.MeshLambertMaterial({transparent:true,depthWrite:false});
  chain.onBeforeCompile=shader=>{
@@ -1732,6 +1754,7 @@ group('#season',['봄','여름','가을','겨울'].map(s=>'<b></b>'+s),i=>{
  season=i;winter=i===3;
  tide.winter.value=Number(winter);
  previousLevel=-1;renderer.shadowMap.needsUpdate=true;
+ if(fieldMaterial)fieldMaterial.color.set(winter?'#c3ccbd':'#93a673');
  surfaces.grass.color.set(winter?'#d7e2da':'#ffffff');
  if(winter)return;
  const mesh=meshes['trees-leaf'];

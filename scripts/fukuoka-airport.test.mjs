@@ -45,6 +45,11 @@ test("shuttle stays landside and the eastern promenades are walkable",()=>{
   }
   const [,mx,,mz]=district.views.find(([name])=>name==="미카사강");
   assert.ok(height(mx,mz)>3);
+  // The oblique crossing must not tilt across the road.
+  for(const along of [-62,-30,0,30,62]){
+    const edge=r=>height(mx+(along*215-r*61)/Math.hypot(215,61),mz-(along*61+r*215)/Math.hypot(215,61));
+    assert.ok(Math.abs(edge(-19)-edge(19))<.01);
+  }
   assert.equal(height(1320,225),0);
   assert.ok(bridges.some(([x,z])=>Math.hypot(x-mx,z-mz)>450));
   assert.ok(routes.find(r=>r.airportPath==="east").bridge);

@@ -109,7 +109,7 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
  }
  // Surfaces are batched by the renderer. Clip the actual faces so both banks
  // reach the cut edge of the model, including on oblique river crossings.
- const surfaces={water:[],land:[]};
+ const surfaces={water:[],land:[],field:[]};
  function face(vertices,tint){
   for(const [axis,limit,dir] of [[0,1100,1],[0,5400,-1],[2,-1400,1],[2,2300,-1]]){
    if(!vertices.length)return;
@@ -123,10 +123,10 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
    }
    vertices=output;
   }
-  const batch=tint?surfaces.land:surfaces.water;
+  const batch=tint===grass?surfaces.field:tint?surfaces.land:surfaces.water;
   for(let i=2;i<vertices.length;i++)batch.push([vertices[0],vertices[i-1],vertices[i],tint]);
  }
- // Both the grass and fence use these survey-style local stations.
+ // The field and fence use the same local perimeter.
  const north=[[-505,-609],[-505,-1316],[-412,-1518],[-353,-1550],[49,-1550],[91,-1592],[143,-1810],[324,-1810],[377,-1730]];
  const south=[[-580,39],[-580,1435],[-495,1538],[467,1538],[535,1468],[535,1090],[535,1074],[535,-870],[438,-930]];
  const outline=[...north,[377,-930],...south.slice().reverse(),[-505,39]];
@@ -149,12 +149,17 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
  }
 
  // Use the extracted taxiway curves. The apron and runways have separate surface heights.
- for(const [,line] of data.taxiway){
+ for(const [name,line] of data.taxiway){
+  // The animated E2 turn is painted by guide(). Do not superimpose
+  // the older shortcut on the stop bars or draw two centre lines.
+  const [u,v]=local(...line[0]),[,last]=local(...line.at(-1));
+  if(!name&&Math.abs(u-72)<2&&Math.abs(v+1380)<2)continue;
+  const guided=name==='E2'&&u<158&&last>=-1381;
   for(let k=1;k<line.length;k++){
    const a=line[k-1],b=line[k];
    if(Math.hypot(b[0]-a[0],b[1]-a[1])<.6)continue;
    stripe(a,b,24,2.28,.08,'#7e8582','city',2.7);
-   stripe(a,b,.49,2.37,.015,'#f2c758','trim',.16);
+   if(!guided)stripe(a,b,.49,2.37,.015,'#f2c758','trim',.16);
   }
  }
  for(const {u,v,length,top,end} of runways){
@@ -520,7 +525,11 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
  slab(531,2.19,1068,10,4.1,9,white);
  slab(531,4,1068,10.1,1.54,9.1,glass,'windows');
  slab(531,6.29,1068,12,.4,11,steel);
- slab(535,3.62,1082,.3,1.55,.3,red);
+ slab(535,3.62,1076,.3,1.55,.3,red);
+ for(const d of [-1,1]){
+  slab(535+8*d,3.67,1082,.38,.045,9.5,white,'trim');
+  for(let k=0;k<3;k++)slab(535+13*d,3.67,1082-2+k*2,3,.045,.28,'#edbb50','trim');
+ }
  for(let k=0;k<12;k++)slab(535,4.97,1076.5+k,.21,.28,1,k%2?white:red,'trim');
  for(let t=-845;t<1440;t+=75){
   slab(489,2.18,t,.28,8,.28,steel,'trim');
@@ -643,7 +652,21 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
   for(const span of nearby(channels,x,z))best=Math.min(best,distanceTo([x,z],span)-span[2]);
   return best;
  }
- const height=(x,z)=>3.45*Math.max(0,Math.min(1,(59-bankDistance(x,z))/46));
+ // The main span crosses diagonally. Keep its cross-section level even
+ // where the quay is closer to one end of the crossbeam than the other.
+ const axis=[[1900,181],[2115,120]];
+ const run=Math.hypot(215,61),sx=215/run,sz=-61/run;
+ function bridgePoint(x,z){
+  const along=(x-1900)*sx+(z-181)*sz;
+  return [along,(x-1900)*sz-(z-181)*sx];
+ }
+ const height=(x,z)=>{
+  const [u,v]=bridgePoint(x,z);
+  const slope=Math.max(0,Math.min(1,(59-bankDistance(x,z))/46));
+  const approach=Math.max(0,Math.min(1,(98-Math.abs(u-99))/50));
+  const blend=Math.max(0,Math.min(1,(35-Math.abs(v))/13))*Math.max(0,Math.min(1,(112-Math.abs(u-99))/10));
+  return 3.45*(slope+(approach-slope)*blend);
+ };
  const rivers=new Map();
  for(const [name,points] of data.river){
   if(!name||points.length<2)continue;
@@ -664,8 +687,8 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
   const radius=name==='御笠川'?21:name==='吉塚新川'?6:name==='上牟田川'?7:12;
   // Keep the drainage canal outside the domestic forecourt. Terminate minor
   // streams at a masonry culvert instead of leaving a square end on the paving.
-  if(name==='吉塚新川')line.splice(0,2,point(630,-1290),point(635,-1360));
   if(name==='吉塚新川'){
+   line.splice(0,2,point(630,-1290),point(635,-1360));
    // The canal runs beside the approach road, not down the bus lane.
    const bend=line.findIndex(([x,z])=>x===3459&&z===-1341);
    if(bend>=0)line.splice(bend,2,[3570,-1348],[3455,-1378]);
@@ -727,7 +750,7 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
   }
  }
  // A continuous surface from the Chikushi exit to the river and Higashi-Hie.
- const boulevard=[[1102,227],[1290,227],[1500,223],[1720,208],[1900,181],[2115,120],[2275,71],[2457,5],[2642,8],[2758,-79]];
+ const boulevard=[[1102,227],[1290,227],[1500,223],[1720,208],...axis,[2275,71],[2457,5],[2642,8],[2758,-79]];
  street(boulevard,26,true);
  const paths=[boulevard,[[1102,-64],[1333,-64],[1630,-94],[1850,-142],[2110,-185],[2370,-296]],
  [[1102,610],[1380,610],[1600,594],[1870,532],[2120,460],[2450,368],[2670,313]],
@@ -828,6 +851,17 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
    if(overpass)strip(-.145,.145,3.69,'#e2bd75');
    else stripe(a,b,.29,3.66,.04,'#e0ba68','trim');
   }
+  if(broad&&overpass){
+   const [station]=bridgePoint(mx,mz);
+   if(Math.abs(station-99)<95){
+    for(const d of [-1,1]){
+     strip(d*12.52,d*12.69,3.703,white);
+     if(Math.floor(station/5)%3===0)strip(d*6.43,d*6.63,3.708,white);
+    }
+    if(lift>3.4)bridges.push([mx,mz,w]);
+    return;
+   }
+  }
   if(lift<3.35)return;
   bridges.push([mx,mz,w]);
   // Outboard steel girders, expansion joints, stone abutments and railings.
@@ -844,7 +878,7 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
     const [rx,rz]=loc(j,side);
     part(rx,4.07+height(rx,rz),rz,.14,1.05,.16,steel,rot,'box','trim');
    }
-   if(major)part(px,3.68+lift,pz,.17,.05,len,white,rot,'box','fine');
+
   }
   if(bank>=7&&bank<11){
    part(mx,2,mz,w+3,4.14,1.55,'#a7a69b',rot);
@@ -859,11 +893,18 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
    const coarse=sample([a,b],28);
    if(!coarse.some(([x,z])=>bankDistance(x,z)<90))roadSection(road,a,b,false);
    else{
+    // Only subdivide at the bank. Merge the flat approaches into one
+    // segment each, even on long streets which cross several channels.
     const path=sample([a,b],5);
+    let start=0;
     for(let j=1;j<path.length;j++){
      const [x,z]=path[j-1];
-     roadSection(road,path[j-1],path[j],bankDistance(x,z)<79);
+     if(bankDistance(x,z)>64+width/2+(points===boulevard?7:3))continue;
+     if(j-1>start)roadSection(road,path[start],path[j-1],false);
+     roadSection(road,path[j-1],path[j],true);
+     start=j;
     }
+    if(start<path.length-1)roadSection(road,path[start],b,false);
    }
    if(major)for(let t=7;t<length-3;t+=13){
     const x=a[0]+dx*t/length,z=a[1]+dz*t/length;
@@ -873,6 +914,37 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
      if(!height(px,pz)&&width>13)fine(px,3.67,pz,.2,.04,4.6,white,Math.atan2(dx,dz));
     }
    }
+  }
+ }
+ // Continuous girders, a soffit and two river piers below the main carriageway.
+ const atBridge=(t,r)=>[1900+sx*(99+t)+sz*r,181+sz*(99+t)-sx*r];
+ const yaw=Math.atan2(sx,sz);
+ function beam(t,r,y,w,h,len,color,level='city'){
+  const [x,z]=atBridge(t,r);
+  part(x,y,z,w,h,len,color,yaw,'box',level);
+ }
+ beam(0,0,6.02,39.72,.38,96,'#758282');
+ for(const side of [-1,1]){
+  const r=side*19.52;
+  beam(0,r,5.56,.56,1.03,96,'#42646a');
+  beam(0,r,5.56,.94,.18,96,steel);
+  beam(0,r,7.27,.58,.36,96,'#dad9cc');
+  for(const y of [7.88,8.49])beam(0,r,y,.13,.14,96,ink);
+  for(let t=-48;t<=48;t+=2){
+   beam(t,r,7.63,.14,.94,.18,steel,'trim');
+   if(t%4===0)beam(t,r,5.7,.68,.76,.19,steel,'trim');
+  }
+  for(const t of [-42,-14,14,42]){
+   const [x,z]=atBridge(t,r-side*.72);
+   streetLamp(x,z,7.32);
+   beam(t,r-side*.72,7.31,.52,.58,.52,ink);
+  }
+  beam(side*46,0,2,38,4.04,3.4,'#9c9a91');
+  beam(side*46,0,7.11,26,.04,.32,steel,'trim');
+  beam(side*16,0,5.16,36,.86,2.5,'#a1a59f');
+  for(const offset of [-12,0,12]){
+   beam(side*16,offset,2,3.4,3.16,2.3,'#a5a9a3');
+   beam(side*16,offset,2,4.2,.91,3,'#7c8784');
   }
  }
  const center=bridges.find(([x,z,w])=>w===26&&bankDistance(x,z)<-18);
