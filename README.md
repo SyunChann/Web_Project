@@ -4,6 +4,13 @@
 
 [취향 보관소 열기](https://syun-archive.vercel.app/) · [하카타·텐진](https://syun-archive.vercel.app/hakata.html) · [모모치 해변](https://syun-archive.vercel.app/fukuoka.html) · [후쿠오카공항](https://syun-archive.vercel.app/airport.html#airport)
 
+## 소식 받기
+
+새 기록과 개발 패치노트는 SNS에서도 전합니다.
+
+- [Instagram @syunarchive_0101](https://www.instagram.com/syunarchive_0101)
+- [Threads @syunarchive_0101](https://www.threads.com/@syunarchive_0101)
+
 [![여행 정보와 게임 할인, 3D 도시 산책이 보이는 취향 보관소 홈](docs/screenshots/home.jpg)](https://syun-archive.vercel.app/)
 
 촬영 시점에 인천공항 대기 시간은 ‘조회 지연’으로 표시됐습니다.
@@ -16,11 +23,13 @@
 
 [![하카타역에서 나카강을 지나 텐진까지 이어지는 후쿠오카 도심](docs/screenshots/hakata.jpg)](https://syun-archive.vercel.app/hakata.html)
 
-하카타역 광장과 신칸센 승강장을 구경한 뒤 캐널시티 분수와 구시다 신사를 둘러보세요. 도시 시각을 오후 5시 이후로 바꾸면 나카강을 따라 야타이에 불이 켜집니다.
+하카타역 광장과 신칸센 승강장을 구경한 뒤 캐널시티 분수와 구시다 신사를 둘러보세요. 도시 시각으로 오후 5시부터 새벽 1시까지는 나카강을 따라 야타이에 불이 켜집니다.
 
 | 나카강 다리 | 나카스 이자카야 거리 |
 | --- | --- |
 | ![나카강 아치교와 강변 보행로](docs/screenshots/bridge.jpg) | ![해 질 무렵 나카스의 점포와 간판](docs/screenshots/shops.jpg) |
+
+세 지역 모두 **거리 산책**에서 요시노야, 스키야, 마츠야, 야요이켄, 이자카야, 야키토리집을 찾을 수 있습니다. 밤에는 영업 중인 점포와 가로등을 따라 불빛이 이어지고 새벽에는 건물 안의 불빛이 약해집니다.
 
 ### [모모치 해변](https://syun-archive.vercel.app/fukuoka.html)
 
@@ -28,7 +37,7 @@
 | --- | --- |
 | ![모모치 해변과 바다 위의 마리존](docs/screenshots/momochi.jpg) | ![해 질 무렵의 후쿠오카 타워](docs/screenshots/tower.jpg) |
 
-해변 데크에서 마리존 부두로 걸어가거나 해안 다리를 건너 보세요. 계절을 바꾸면 파라솔과 선베드, 나뭇잎과 눈의 모습이 달라집니다. 바다의 물결에는 시각과 날씨가 반영됩니다.
+해변 데크에서 마리존 부두로 걸어가거나 해안 다리를 건너 보세요. 여름엔 모래사장에 파라솔과 선베드가 놓이고, 겨울엔 낙엽수의 가지가 드러나고 상록수에 눈이 쌓입니다. 바다의 물결에는 시각과 날씨가 반영됩니다.
 
 ### [하카타역 동쪽](https://syun-archive.vercel.app/airport.html) · [후쿠오카공항](https://syun-archive.vercel.app/airport.html#airport)
 
@@ -87,13 +96,6 @@
 | 애니 신작·LCK | 분기별 애니 일정, LCK 경기 일정과 밴픽 분석을 제공합니다. |
 
 이메일 인증 후 글과 사진을 등록할 수 있습니다. 마이페이지에서 프로필 사진과 닉네임, 비밀번호를 관리합니다. 관리자는 콘텐츠와 외부 API의 운영 현황을 확인하고 OpenAPI 문서에서 내부 API의 요청과 응답을 살펴볼 수 있습니다.
-
-## 소식 받기
-
-새 기록과 개발 패치노트는 SNS에서도 전합니다.
-
-- [Instagram @syunarchive_0101](https://www.instagram.com/syunarchive_0101)
-- [Threads @syunarchive_0101](https://www.threads.com/@syunarchive_0101)
 
 ## 기술과 실행 환경
 
