@@ -127,13 +127,32 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
   }
   slab(u,h+2.35,v,depth+7,2.2,length+5,white);
   for(let k=-length/2+8;k<length/2;k+=17){
+   if(!international&&Math.abs(v+k+1300)<86)continue;
    slab(u,h+4.52,v+k,depth*.89,.82,15,'#bbc7c6','trim');
    slab(u,h+5.34,v+k,depth*.42,.46,9,'#6a919c','trim');
+  }
+  // Glazed clerestories, roof ribs and the international entrance hall.
+  if(international){
+   for(let k=-5;k<=5;k++){
+    const t=v+k*33;
+    slab(u,36,t,54,3.3,28,glass,'windows');
+    slab(u,39.3,t,56,.64,30,white);
+    for(let j=-3;j<=3;j++)slab(u+j*7,39.94,t,.36,.36,30,steel,'trim');
+    slab(face-7,11,t,15,1.22,31,white);
+    for(const d of [-1,1])slab(face-13,12,t+d*13,.6,15,.6,white,'trim');
+   }
+   views.push(['국제선 출입구',...place(face-4,8,v),84,angle-1.53,.23]);
   }
   for(let i=0;i<gates;i++){
    const t=v+(i-(gates-1)/2)*(length-45)/gates;
    slab(back-dir*16,6,t,32,4.2,5,'#7f948f');
    slab(back-dir*16,10.2,t,33,.36,5.74,white);
+   for(const s of [-1,1]){
+    slab(back-dir*16,7.25,t+s*2.52,30,2.14,.14,glass,'windows');
+    for(let k=3;k<32;k+=4)slab(back-dir*k,7,t+s*2.64,.21,2.68,.2,white,'trim');
+   }
+   slab(back-dir*33,9.46,t,5.4,.6,7,white);
+   sign(...place(back-dir*35.57,8.21,t),String(i+1).padStart(2,'0'),'#17384f',angle-dir*Math.PI/2,4.5,.45);
    for(const pos of [6,22])slab(back-dir*pos,2.43,t,1.1,3.69,1.65,steel);
    slab(back-dir*33,3.97,t,5,5.48,6.62,white);
    slab(back-dir*33,2.45,t,3.41,1.52,4.64,ink);
@@ -162,6 +181,12 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
    slab(face+dir*2.1,3.5,t,1.27,5.5,11,ink,'trim');
    slab(face+dir*2.8,3.5,t,.28,5.42,8,'#7798ab','trim');
    sign(...place(face+dir*3.12,8,t),String(i+4)+'   '+(i%2?'ARRIVALS':'DEPARTURES'),'#134d5b',angle+dir*Math.PI/2,10,.162);
+   for(const side of [-1,1]){
+    slab(face+dir*2.99,3.86,t+side*1.97,.11,3.1,.11,white,'fine');
+    slab(face+dir*3.02,5.21,t+side*2,.06,.14,3.8,white,'fine');
+    slab(face+dir*1.6,3.87,t+side*6.42,1.1,3.27,1.63,ink,'fine');
+    light(face+dir*2.18,4.85,t+side*6.42,.1,1.81,1.31,'#8fe4ef');
+   }
    const [x,z]=point(face+dir*11,t+7);
    bench(x,z,3.87);
   }
@@ -241,11 +266,124 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
  for(let i=0;i<6;i++){
   const t=33+i*173;
   apron(305,t,280,165);
-  slab(361,2.41,t,122,17,135,white);
+  const cargo=i%2===1;
+  slab(361,2.41,t,122,17,135,cargo?'#b8bec2':white);
+  if(cargo){
+   slab(361,22.41,t,57,5.42,102,glass,'windows');
+   slab(361,27.83,t,60,.82,105,white);
+   for(let k=-3;k<=3;k++){
+    const z=t+k*17;
+    slab(295,2.46,z,5,6,11,ink);
+    slab(285,2.55,z,15,4.1,4.78,k%2?white:'#637e93','trim');
+    slab(276,2.55,z,3,3.65,4.66,red,'trim');
+    slab(274.4,4.59,z,.34,1.27,4.1,glass,'trim');
+   }
+  }else for(let k=-4;k<=4;k++)slab(361,22.41,t+k*14,95,1.17,7,'#abc5cd','trim');
+  sign(...place(297.39,17.18,t),(cargo?'CARGO  ':'HANGAR  ')+(i+1),'#25415c',angle-Math.PI/2,30,.12);
   slab(361,19.41,t,125,3,138,'#889ba4');
   slab(299,2.5,t,3,13,121,'#4c5f65');
   for(let j=-4;j<=4;j++)slab(297,2.5,t+j*14,.7,13,.91,steel,'trim');
  }
+ // The public roof terrace looks west across the domestic apron.
+ function terrace(){
+  const u=387,v=-1300,y=26.55;
+  slab(u,y,v,35,.72,152,'#986c4c');
+  for(let i=-74;i<=74;i+=2)slab(u,y+.72,v+i,35,.055,1.89,i%4?'#c89f73':'#d0ac81','trim');
+  for(const s of [-1,1]){
+   slab(u+17*s,28.76,v,.14,.16,152,steel);
+   slab(u,28.76,v+75.7*s,34,.16,.14,steel);
+   for(let i=-75;i<=75;i+=3)slab(u+s*17,27.28,v+i,.1,1.5,.1,steel,'trim');
+   for(let i=-16;i<=16;i+=4)slab(u+i,27.28,v+s*75.7,.1,1.5,.1,steel,'trim');
+  }
+  for(let i=-3;i<=3;i++){
+   const t=v+i*19;
+   for(const k of [-1,1])slab(u+4,27.28,t+k*5,.34,4.25,.34,ink);
+   slab(u+8,31.53,t,11,.32,12,white);
+   for(let j=-2;j<=2;j++)slab(u+8+j*2,31.85,t,1.77,.12,11,'#506e7d','trim');
+   slab(u+8,27.28,t,1.4,.64,7,'#a96d40','trim');
+   slab(u+8.63,27.92,t,.14,.68,7,'#a96d40','trim');
+   light(u+6,31.37,t,.36,.16,9,'#ffdd99');
+   slab(u-15,27.28,t,.38,1.19,.38,ink,'fine');
+   slab(u-15,28.47,t,.88,.44,.68,steel,'fine');
+  }
+  const path=trail([point(u-9,v-69),point(u-9,v+69)],27.36,5,17,'#ccad8a');
+  path.airportPath='roof';
+  views.push(['국내선 전망 데크',...place(u,29,v),111,angle-1.24,.57]);
+ }
+ terrace();
+
+ // Split-level garages are set behind the curb, clear of the shuttle circuit.
+ function garage(u,v,dir,floors){
+  const face=u-dir*22;
+  slab(u,2.36,v,44,.46,128,steel);
+  for(let i=0;i<floors;i++){
+   const y=2.82+i*3.65;
+   slab(u,y,v,44,.45,128,white);
+   slab(u,y+.46,v,39,3.18,124,ink);
+   for(const s of [-1,1]){
+    slab(u+s*21.9,y+.46,v,.25,.7,128,steel,'trim');
+    for(let k=-5;k<=5;k++)light(u+s*20.1,y+3.13,v+k*11,.34,.13,5.1,'#e1ecfa');
+   }
+  }
+  const roof=2.82+floors*3.65;
+  slab(u,roof,v,44,.5,128,asphalt);
+  for(let k=-8;k<=8;k++)for(const s of [-1,1]){
+   slab(u+s*21.4,2.85,v+7.9*k,1.1,roof-1,1.1,white,'trim');
+   slab(u+s*13,roof+.53,v+k*3.42,7,.06,.13,white,'trim');
+   if(k%3===s||k%4===0)continue;
+   const t=v+k*3.42+1.71;
+   slab(u+s*13,roof+.55,t,5,.91,2.15,[white,red,'#618bb0',ink][(k+9+s)%4],'trim');
+   slab(u+s*13,roof+1.46,t,3.1,.68,2,glass,'trim');
+  }
+  slab(u,roof+.5,v-48,31,4,15,white);
+  slab(face-dir*2,2.4,v,6,roof+2,13,'#206587');
+  slab(face-dir*5.1,3,v,.5,roof-3,8,glass,'windows');
+  sign(...place(face-dir*5.5,roof-1,v),'P  '+(dir<0?'INTL':'DOM'),'#185079',angle-dir*Math.PI/2,12,.4);
+ }
+ garage(-693,-101,-1,4);
+ garage(553,-1140,1,5);
+ views.push(['국제선 주차동',...place(-693,12,-101),177,angle+.96,.68]);
+
+ // Operations centre and rescue station between the domestic gates and cargo.
+ function office(u,v,w,d,floors,label){
+  const h=floors*4;
+  slab(u,2.4,v,w,h,d,'#d3d4cb');
+  for(let i=0;i<floors;i++)slab(u,3.6+i*4,v,w+.34,2.38,d+.34,glass,'windows');
+  for(let k=3;k<d;k+=6)slab(u-w/2-.4,2.4,v-d/2+k,.72,h,.54,white,'trim');
+  slab(u,h+2.4,v,w+2,.65,d+2,white);
+  slab(u,h+3.05,v-11,w*.56,3.6,14,steel);
+  for(let i=0;i<5;i++)slab(u,h+3.05,v+5+i*4,6,1.88,3.4,'#9ca5a6','trim');
+  slab(u-w/2-3,6.4,v,6,.5,21,white);
+  sign(...place(u-w/2-.96,h+.36,v),label,'#214563',angle-Math.PI/2,27,.145);
+ }
+ office(344,-203,64,94,5,'FUK  OPERATIONS');
+ office(364,-785,72,130,4,'AIRPORT SERVICES');
+ slab(298,2.38,-206,32,7,14,steel);
+ slab(255,2.38,-186,58,9,56,'#c1c8c8');
+ slab(255,5.77,-186,59,3.6,57,glass,'windows');
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/6;
+  slab(242+12.8*Math.sin(a),64,-186+12.8*Math.cos(a),.32,1.64,.32,steel,'trim');
+ }
+ for(let i=-2;i<=2;i++)slab(242,52.4,-186+i*4,25,.5,.48,steel,'trim');
+ views.push(['관제탑 청사',...place(259,30,-186),173,angle-1.12,.54]);
+ slab(342,2.36,-524,84,14,126,'#c24b37');
+ slab(342,16.36,-524,87,1.12,129,white);
+ slab(354,17.48,-524,51,6,90,glass,'windows');
+ slab(354,23.48,-524,54,.64,93,white);
+ sign(...place(299.6,14.4,-524),'FUK  RESCUE','#a72c20',angle-Math.PI/2,31,.115);
+ for(let i=-3;i<=3;i++){
+  const t=-524+i*17;
+  slab(299.6,2.42,t,1,10,14,ink);
+  for(let k=0;k<5;k++)slab(298.96,8.1+k*.77,t,.44,.69,13.8,steel,'trim');
+  const x=i%2?290:281;
+  slab(x,3.36,t,12,3.1,3.9,red);
+  slab(x-4,6.46,t,4,1.3,3.8,glass);
+  light(x-4,7.76,t,1,.34,3.1,'#e03829');
+  for(const d of [-4,1,4])slab(x+d,2.42,t,1.61,1.64,4.1,ink,'trim');
+ }
+ views.push(['공항 소방대',...place(305,9,-524),144,angle-1.31,.47]);
+ views.push(['화물 터미널',...place(315,11,206),213,angle-1.28,.56]);
  const runwayView=point(-126,-1122);
  views.push(['활주로 · 관제탑',...place(36,17,-183),619,angle-1.25,.54]);
  views.push(['착륙 지점',runwayView[0],7,runwayView[1],368,angle+.15,.34]);

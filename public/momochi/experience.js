@@ -5,7 +5,8 @@ window.createCityExperience=function({T,scene,city,east,paths,transit,height,sky
  const routes=east?[
   ['하카타역 동쪽',x=>x.airportPath==='east'],
   ['공항 국제선',x=>x.airportPath==='intl'],
-  ['공항 국내선',x=>x.airportPath==='dom']
+  ['공항 국내선',x=>x.airportPath==='dom'],
+  ['국내선 전망 데크',x=>x.airportPath==='roof']
  ]:city?[
   ['강변 야타이',x=>x.spans[0].z===-45&&x.spans.length===25],
   ['구시다 신사',x=>x.width===10&&x.spans[0].x===177],
