@@ -21,7 +21,7 @@ test("airport alignment matches both published runway axes",()=>{
   }
 });
 
-test("shuttle stays landside and the three eastern promenades are walkable",()=>{
+test("shuttle stays landside and the eastern promenades are walkable",()=>{
   const routes=[],frontages=[];
   const noop=()=>{};
   const district=window.buildAirportDistrict({
@@ -37,7 +37,7 @@ test("shuttle stays landside and the three eastern promenades are walkable",()=>
       for(const r of runways)assert.ok(Math.abs(u-r.u)>60||Math.abs(v-r.v)>r.length/2+70);
     }
   }
-  for(const id of ["intl","dom","east"]){
+  for(const id of ["intl","dom","east","roof"]){
     const route=routes.find(p=>p.airportPath===id);
     assert.ok(route.points.length>=2);
   }
