@@ -344,32 +344,65 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
    }
   }
  }
+ // Instance each aircraft as a complete shell instead of moving individual
+ // panels each frame. Other maps do not allocate aircraft geometry.
+ function jetModel(detail){
+  const model={};
+  for(const [key,faces] of Object.entries(window.fukuokaJet(detail))){
+   if(!faces.length)continue;
+   const geometry=new T.BufferGeometry(),pos=[],colors=[];
+   for(const [paint,a,b,c] of faces){
+    pos.push(...a,...b,...c);
+    color.set(paint);
+    for(let j=0;j<3;j++)colors.push(color.r,color.g,color.b);
+   }
+   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+   geometry.computeVertexNormals();
+   const mesh=model[key]=pool(geometry,airport.planes.length+2,key==='cabin');
+   mesh.material.vertexColors=true;
+   mesh.material.side=T.DoubleSide;
+   mesh.receiveShadow=true;
+   pools.push(mesh);
+  }
+  return model;
+ }
+ const jets=airport?[jetModel(false),jetModel(true)]:null;
+ const shadow=airport?pool(new T.PlaneGeometry().rotateX(-pi/2),airport.planes.length+2,true):null;
+ if(shadow){
+  const tile=document.createElement('canvas');tile.width=tile.height=128;
+  const ctx=tile.getContext('2d');
+  ctx.filter='blur(3px)';ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.ellipse(64,64,8,55,0,0,pi*2);ctx.fill();
+  for(const dir of [-1,1]){
+   ctx.beginPath();ctx.moveTo(64,49);ctx.lineTo(64+dir*52,84);ctx.lineTo(64+dir*52,89);
+   ctx.lineTo(64,78);ctx.fill();
+   ctx.beginPath();ctx.moveTo(64,99);ctx.lineTo(64+dir*21,118);ctx.lineTo(64,112);ctx.fill();
+  }
+  Object.assign(shadow.material,{transparent:true,depthWrite:false,map:new T.CanvasTexture(tile)});
+  pools.push(shadow);
+ }
  function aircraft(u,v,y,heading,livery,detail=true,climb=0){
   const [x,z]=window.fukuokaAirport.point(u,v);
   root(x,z,window.fukuokaAirport.angle+heading);
-  lift=y;pitch=-climb;
-  part(0,3.41,0,4.66,4.83,38,white,rounds);
-  part(0,4.04,15.3,3.47,1.39,3.76,ink,rounds);
-  part(0,6.77,-14,.46,6.87,4.61,livery);
-  part(0,9.6,-15.9,.48,3.15,2.85,livery);
-  for(const side of [-1,1]){
-   part(side*9.64,3.38,-1,17.5,.58,4.5,white,boxes,side*.32);
-   part(side*16.8,3.97,-3.55,.52,1.68,2.48,livery);
-   part(side*4.36,4.67,-14.8,8,.39,1.95,white,boxes,side*.31);
-   part(side*6.55,2.05,2,2.3,2.3,4.71,livery,rounds);
-   if(night)part(side*17,4.79,-3.6,.63,.49,.53,side>0?'#00ff97':'#ff3e37',lamps);
-   if(!detail)continue;
-   part(side*6.55,2.05,4.01,1.89,1.89,.46,ink,rounds);
-   if(y<22){
-    part(side*2.34,1,-1.9,.3,1.74,.41,steelGray);
-    part(side*2.34,.54,-1.9,.74,1.1,1.1,tire,rounds);
-   }
-   for(let j=-10;j<=11;j+=1.42)
-    part(side*2.19*Math.sqrt(1-j*j/361),3.99,j,.27,.51,.58,night?'#ffd595':ink,night?lamps:boxes);
+  if(y<7){
+   shadow.material.opacity=night?.17:.36;
+   part(-.78,2.53,1,43,1,43,'#172029',shadow);
   }
-  if(y<22)part(0,.81,11.34,.54,1.59,.98,tire);
+  lift=y;pitch=-climb;
+  const jet=jets[detail?1:0];
+  part(0,0,0,1,1,1,'#ffffff',jet.shell);
+  part(0,0,0,1,1,1,livery,jet.paint);
+  if(y<22)part(0,0,0,1,1,1,'#ffffff',jet.gear);
+  if(detail)part(0,0,0,1,1,1,night?'#ffde9f':ink,jet.cabin);
+  if(night){
+   for(const side of [-1,1]){
+    part(side*17.5,4.64,-7.4,.29,.19,.28,side>0?'#54ffad':'#ff3e37',lamps);
+    if(y<32)part(side*2.6,2.83,3.37,.42,.28,.32,'#fff5cb',lamps);
+   }
+   if(time%1.4<.17)part(0,5.49,2.46,.32,.18,.32,'#ff3939',lamps);
+  }
  }
- const steelGray='#7b888c';
  function airportTraffic(close){
   const {departure,arrival,point,angle}=window.fukuokaAirport;
   const outgoing=departure(time%179);

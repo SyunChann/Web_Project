@@ -37,6 +37,24 @@ test("shuttle stays landside and the eastern promenades are walkable",()=>{
     sign:noop,streetLamp:noop,tree:noop,rect:noop,bench:noop,poolLight:noop,frontages
   });
   assert.ok(buildings>5000);
+  const {surfaces,height,bridges}=district;
+  for(const faces of Object.values(surfaces)){
+    assert.ok(faces.length>0);
+    for(const [a,b,c] of faces)for(const [x,y,z] of [a,b,c])
+      assert.ok(x>=1100&&x<=5400&&z>=-1400&&z<=2300&&Number.isFinite(y));
+  }
+  const [,mx,,mz]=district.views.find(([name])=>name==="미카사강");
+  assert.ok(height(mx,mz)>3);
+  // The oblique crossing must not tilt across the road.
+  for(const along of [-62,-30,0,30,62]){
+    const edge=r=>height(mx+(along*215-r*61)/Math.hypot(215,61),mz-(along*61+r*215)/Math.hypot(215,61));
+    assert.ok(Math.abs(edge(-19)-edge(19))<.01);
+  }
+  assert.equal(height(1320,225),0);
+  assert.ok(bridges.some(([x,z])=>Math.hypot(x-mx,z-mz)>450));
+  assert.ok(routes.find(r=>r.airportPath==="east").bridge);
+  for(const p of district.traffic)for(const [x,z] of p.points)
+    assert.ok(Math.abs(height(x+1,z)-height(x,z))<.1);
   assert.ok(district.traffic.some(t=>t.service));
   const {departure,arrival}=window.fukuokaAirport;
   assert.deepEqual(departure(101),departure(110));
@@ -68,4 +86,16 @@ test("shuttle stays landside and the eastern promenades are walkable",()=>{
   assert.ok(frontages.some(lot=>lot.x>3000));
   assert.ok(frontages.some(lot=>lot.x<1600));
   assert.ok(data.shops.every(([x,z,k])=>Number.isFinite(x+z)&&k>=0&&k<=9));
+});
+
+test("jet has a tapered fuselage, full span and grounded landing gear",()=>{
+  const model=window.fukuokaJet(true);
+  assert.ok(model.shell.length>window.fukuokaJet(false).shell.length);
+  assert.ok(model.cabin.length>0);
+  const verts=group=>group.flatMap(t=>t.slice(1));
+  for(const group of Object.values(model))for(const p of verts(group))assert.ok(p.every(Number.isFinite));
+  const tips=verts(model.paint).map(p=>p[0]);
+  assert.ok(Math.max(...tips)>17&&Math.min(...tips)<-17);
+  assert.ok(verts(model.shell).filter(p=>p[2]>18.5).every(p=>Math.abs(p[0])<.6));
+  assert.ok(Math.abs(Math.min(...verts(model.gear).map(p=>p[1])))<.01);
 });

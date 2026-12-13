@@ -153,10 +153,10 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
     await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?8:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'),90000);
-    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?26:name==="airport"?25:18);
+    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?26:name==="airport"?26:18);
     const walks=await evaluate(`Array.from(document.querySelector('#street').options).map(o=>o.text)`);
     for(const shop of ["요시노야","스키야","마츠야","야요이켄","이자카야","야키토리집"])assert.ok(walks.includes(shop));
-    for(const walk of name==="city"?["구시다 신사 참배길","텐진 중앙공원"]:name==="airport"?["공항 국내선","국내선 전망 데크"]:["박물관 산책로"]){
+    for(const walk of name==="city"?["구시다 신사 참배길","텐진 중앙공원"]:name==="airport"?["공항 국내선","국내선 전망 데크","미카사강","국제선 주기장","공항 순찰로"]:["박물관 산책로"]){
       assert.ok(walks.includes(walk));
       await evaluate(`(()=>{
         const select=document.querySelector('#street');
@@ -166,7 +166,7 @@ try {
       })()`);
       await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && document.querySelector("canvas").dataset.detail==="2"'));
     }
-    for(const walk of name==="city"?["나카강 다리","나카스 이자카야 거리"]:name==="airport"?["하카타역 동쪽","공항 국제선","공항 국내선","활주로 · 관제탑","착륙 지점","미카사강","산노 공원","관제탑 청사","공항 소방대","화물 터미널","국제선 주차동","국제선 출입구","활주로 대기선","공항 순찰로"]:["해안 다리","모모치 식당가","마리존 부두","모모치 물가"]){
+    for(const walk of name==="city"?["나카강 다리","나카스 이자카야 거리"]:name==="airport"?["하카타역 동쪽","공항 국제선","공항 국내선","활주로 · 관제탑","착륙 지점","미카사강","산노 공원","관제탑 청사","공항 소방대","화물 터미널","국제선 주차동","국제선 출입구","활주로 대기선","공항 순찰로","국제선 주기장"]:["해안 다리","모모치 식당가","마리존 부두","모모치 물가"]){
       assert.ok(walks.includes(walk));
     }
     if(name==="city"){
