@@ -123,7 +123,7 @@ window.createCityExperience=function({T,scene,city,east,paths,transit,height,sky
   const flight=mode==='plane',rail=mode==='train'||mode==='local';
   const width=(flight?196:rail?157:mode==='boat'?90:68)*Math.max(1,innerWidth/innerHeight*.64);
   Object.assign(target,{x:p.x,y:flight?p.y:rail?15:5+(p.lift||0),z:p.z,width,a:flight?-1.84:rail?-1.2:mode==='boat'?-.95:-.87,p:rail?.91:.79});
-  const label=labels[mode]+(flight?(p.waiting?' · 이륙 대기':p.y>3?' · 상승 중':' · 활주 중'):p.held?' · 신호 대기':p.bridge?' · 다리 아래 통과 중':p.waiting?(mode==='boat'?' · 선착장':' · 정차 중'):' · 이동 중');
+  const label=labels[mode]+(flight?' · '+p.status:p.held?' · 신호 대기':p.bridge?' · 다리 아래 통과 중':p.waiting?(mode==='boat'?' · 선착장':' · 정차 중'):' · 이동 중');
   if(name.textContent!==label)name.textContent=label;
  }
  function clock(){
