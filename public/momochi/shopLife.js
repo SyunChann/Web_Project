@@ -52,7 +52,7 @@ window.createFukuokaShopLife=function(venues){
   person(v,id,x,z,role,walking,sitting,face);
   if(role==='pay'){
    const p=point(v,v.w*.273+.18,2.14);
-   items.push({...p,y:v.y+1.12,w:.26,h:.25,d:.25,color:'#dbc192'});
+   items.push({...p,y:v.y+1.24,w:.26,h:.25,d:.25,color:'#dbc192'});
   }
  }
  function step(time,hour,near,isOpen){
