@@ -375,13 +375,13 @@ function buildNeighborhoods(){
    return;
   }
   const style=window.fukuokaNeighborhood(area,x,z,naka);
-  const h=rand(),high=w>17&&d>17&&h>(style==='office'||style==='hotel'?.52:style==='nightlife'?.78:.86);
+  const h=rand(),high=w>17&&d>17&&h>.72;
   if(high&&h>.92){block(x,z,w,d,17+Math.floor(rand()*9)*5);return}
-  const height=high?(style==='hotel'?27:23)+Math.floor(rand()*5)*4:style==='nightlife'?11+Math.floor(h*3)*4:7+Math.floor(h*4)*4;
+  const height=high?(style==='hotel'?27:23)+Math.floor(rand()*5)*4:7+Math.floor(h*4)*4;
   const wall=pick(['#c5c2bc','#e8dbcb','#c5d0cf','#cc9a7b','#e8dfcf','#bcbab1','#b8a198','#f2eee4']);
   part(x,2,z,w,height,d,wall,0,'box','homes');
   window.detailFukuokaBuilding({part,x,z,w,d,h:height,style});
-  if(!high&&rand()<.47&&style!=='office'&&style!=='hotel'&&style!=='nightlife'){
+  if(!high&&rand()<.47){
    const a=rand()<.5;
    part(x,height+2,z,(a?w:d)+.7,2+rand()*3,(a?d:w)+.7,pick(['#6c777f','#935849','#566570','#8f8783','#728d90','#456079']),a?0:Math.PI/2,'gable');
   }else{
