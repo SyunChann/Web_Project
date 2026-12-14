@@ -207,6 +207,7 @@ try {
     await until(()=>evaluate('document.body.hasAttribute("data-foot") && document.querySelector("canvas").dataset.detail==="2"'));
     assert.equal(await evaluate('document.querySelector("#dial").textContent'),"13:00");
     assert.equal(await evaluate("document.body.dataset.weather"),"rain");
+    assert.ok(await evaluate('Number(document.querySelector("canvas").dataset.wet)>.7'),"rain wets paving even while paused");
     await evaluate('document.querySelector("#ahead").click()');
     await pause(400);
     await evaluate('document.querySelector("#leave").click()');

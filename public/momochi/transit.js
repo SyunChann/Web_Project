@@ -185,6 +185,7 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
   part(0,bus?5.47:4.6,0,w,bus?3.18:1.09,length,paint);
   part(0,bus?5.98:5.32,0,w-(bus?-.04:.34),bus?1.4:.84,bus?length-.3:3.1,bus&&night?'#ffe1a3':ink,bus&&night?lamps:boxes);
   if(!close)return;
+  if(spray.length<54&&(p.velocity!==undefined?p.velocity>.6:!p.waiting))spray.push({x:p.x,z:p.z,a:p.a,y:3.73+lift,w,length});
   part(0,bus?7.1:5.8,0,w-.26,.19,bus?12.5:3,paint);
   if(bus){
    part(0,4.92,0,3.34,.32,length,'#d44438');
@@ -243,10 +244,10 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
    if(i>=(peak?5:dawn?2:3))continue;
    const x=vertical?line+dir*2.7:pos,z=vertical?pos:line-dir*3;
    const kind=dawn&&c.id%10===0?'clean':c.id%(hour>=18?4:13)===0?'taxi':'car';
-   vehicle({x,z,a:vertical?(dir<0?pi:0):dir*pi/2},kind,kind==='taxi'?'#353f4a':c.paint,close(x,z));
+   vehicle({x,z,a:vertical?(dir<0?pi:0):dir*pi/2,velocity:c.velocity},kind,kind==='taxi'?'#353f4a':c.paint,close(x,z));
   }
  }
- const targets={},passengers=[];
+ const targets={},passengers=[],spray=[];
  function train(local,elapsed,close){
   const x=rail.first+(local?rail.local:rail.express)*rail.spacing,n=local?4:6,dir=local?-1:1,spacing=local?23:27;
   const duration=local?58:44,wait=local?13:9,station=rail.center;
@@ -454,7 +455,7 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
   near=detail;night=hour<6||hour>=17;
   boxes.material.emissive.set(night?0x192535:0);
   const close=(x,z)=>near&&Math.abs(view.x-x)<view.range&&Math.abs(view.z-z)<view.range;
-  passengers.length=0;
+  passengers.length=0;spray.length=0;
   for(const mesh of pools)mesh.count=0;
   if(airport){
    airportTraffic(close);
@@ -491,5 +492,5 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
   cruise(close);
   for(const mesh of pools)upload(mesh);
  }
- return {targets,passengers,step,get clock(){return time}};
+ return {targets,passengers,spray,step,get clock(){return time}};
 };

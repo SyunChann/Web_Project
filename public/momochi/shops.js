@@ -190,6 +190,12 @@ window.addFukuokaShops=function({city,east,frontages,part,fine,sign,trail,poolLi
    }
    if(index===13)for(let j=-1;j<=1;j++)f(j*.67,2.51,3.17,.634,.96,.06,'#1d3450');
   }else for(let k=-2;k<=2;k++)f(k*.45,2.74,3.17,.424,.65,.06,grill?cream:color);
+  // A cantilevered canopy covers a short waiting strip outside the doorway.
+  // Its floor and walkers share the same height, clear of the shop stools.
+  f(0,.025,4.12,w*.82,.12,1.9,market?'#d7dbce':'#b9a78e');
+  f(0,3.36,4.15,w*.84,.13,2.02,market?'#688b98':color);
+  const covered=trail([[x-w*.31,z+side*4.2],[x+w*.31,z+side*4.2]],y+.17,0,2);
+  covered.sheltered=true;
   const width=Math.min(w*.83,market?7.3:9.6);
   sign(x,y+4.43,z+side*3.32,name,color,angle,width,1.63/width);
   labels.at(-1).userData.hours=hours;

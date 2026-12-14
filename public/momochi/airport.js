@@ -1009,6 +1009,7 @@ window.buildAirportDistrict=function({part,rect,tree,trail,sign,poolLight,fronta
   const tint=['#cdc3b8','#f8eee1','#b1b2ae','#cfb49b','#ccb6ae','#aaa299'][Math.floor(random()*6)];
   const turn=x>3650&&local(px,pz)[0]>620?angle:Math.sin(z*.002)*.06+(x<2130?-.09:.12);
   part(px,2,pz,w,h,d,tint,turn,'box','homes');
+  window.detailFukuokaBuilding?.({part,x:px,z:pz,w,d,h,turn,style:window.fukuokaNeighborhood('airport',px,pz)});
   if(h<10&&random()<.59)part(px,h+2,pz,w+.52,3.4,d+.52,random()<.7?'#5c6a71':'#ae6944',turn,'gable');
   else{
    part(px,2+h,pz,w+.32,.62,d+.32,random()<.66?'#aab3b1':'#887d72',turn);
