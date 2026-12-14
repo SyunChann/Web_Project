@@ -1980,7 +1980,8 @@ if(downtown)closeups.push(
  ['야타이 보행로',naka(42)+55,4,42,88,-.95,.83],
  ['버스 승강장',724,6,network.bays[0].z,147,-1.38,.99],
  ['택시 승강장',724,6,network.bays[1].z,143,-1.38,.99],
- ['하카타 한큐 · KITTE',771,27,519,208,-2.14,.68]
+ ['하카타 한큐 · KITTE',771,27,519,208,-2.14,.68],
+ ['역 환승 통로',878,8,290,305,-.8,.55]
 );
 closeups.forEach(([label],i)=>{
  const option=document.createElement('option');option.value=String(i);option.textContent=label;picker.append(option);
