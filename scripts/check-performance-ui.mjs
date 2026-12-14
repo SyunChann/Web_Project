@@ -183,8 +183,8 @@ try {
     if(name==="city"){
       assert.equal(await evaluate('!!window.fukuokaData || !!window.buildAirportDistrict || !!document.querySelector("#ride-plane")'),false);
       assert.ok(!walks.some(label=>/공항|동쪽|활주로/.test(label)));
-      const destinations=await evaluate(`Array.from(document.querySelector('#street').options).slice(-4).map(o=>o.text)`);
-      assert.deepEqual(destinations,["야타이 보행로","버스 승강장","택시 승강장","하카타 한큐 · KITTE"]);
+      const destinations=await evaluate(`Array.from(document.querySelector('#street').options).slice(-5).map(o=>o.text)`);
+      assert.deepEqual(destinations,["야타이 보행로","버스 승강장","택시 승강장","하카타 한큐 · KITTE","역 환승 통로"]);
     }
     await evaluate(`document.querySelector('#experience').click()`);
     assert.equal(await evaluate('document.querySelector("#explore").hidden'),false);
