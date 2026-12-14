@@ -1,31 +1,36 @@
 // Join only footpaths that physically meet at the same level. Roads are never
 // crossed by proximity. Disconnected sidewalks retain their local walkers.
-window.createFukuokaJourneys=function(paths,{area,naka,shops}){
+window.createFukuokaJourneys=function(paths,{area,naka,shops,height=()=>0}){
  const edges=[],nodes=[],lookup=new Map(),cache=new Map();
+ const level=(p,x,z)=>p.y+((p.bridge||p.y===3.89||p.y===3.73)?height(x,z):0);
+ const key=(x,z,y)=>Math.round(x*50)+","+Math.round(z*50)+","+Math.round(y*10);
  const eligible=paths.filter(p=>!p.bike&&!p.shrine&&!p.sheltered&&!p.shops&&p.y!==2.33&&p.length>18);
  for(const path of eligible)for(const span of path.spans){
   edges.push({...span,path,cuts:[0,1]});
  }
  for(let i=0;i<edges.length;i++)for(let j=i+1;j<edges.length;j++){
   const a=edges[i],b=edges[j];
-  if(Math.abs(a.path.y-b.path.y)>.08)continue;
+  if(Math.abs(a.path.y-b.path.y)>30)continue;
   if(Math.max(a.x,a.x+a.dx)+.03<Math.min(b.x,b.x+b.dx)||Math.max(b.x,b.x+b.dx)+.03<Math.min(a.x,a.x+a.dx)||
      Math.max(a.z,a.z+a.dz)+.03<Math.min(b.z,b.z+b.dz)||Math.max(b.z,b.z+b.dz)+.03<Math.min(a.z,a.z+a.dz))continue;
   const cross=a.dx*b.dz-a.dz*b.dx;
   if(Math.abs(cross)<.001)continue;
   const dx=b.x-a.x,dz=b.z-a.z,t=(dx*b.dz-dz*b.dx)/cross,u=(dx*a.dz-dz*a.dx)/cross;
-  if(t>=0&&t<=1&&u>=0&&u<=1){a.cuts.push(t);b.cuts.push(u)}
+  if(t>=0&&t<=1&&u>=0&&u<=1){
+   const x=a.x+a.dx*t,z=a.z+a.dz*t;
+   if(Math.abs(level(a.path,x,z)-level(b.path,x,z))<.06){a.cuts.push(t);b.cuts.push(u)}
+  }
  }
  function node(x,z,y){
-  const key=[x,z,y].map(v=>Math.round(v*50)).join(',');
-  if(!lookup.has(key)){lookup.set(key,nodes.length);nodes.push({x,z,y,links:[]})}
-  return lookup.get(key);
+  const k=key(x,z,y);
+  if(!lookup.has(k)){lookup.set(k,nodes.length);nodes.push({x,z,y,links:[]})}
+  return lookup.get(k);
  }
  for(const e of edges){
   const cuts=[...new Set(e.cuts)].sort((a,b)=>a-b);
   for(let i=1;i<cuts.length;i++){
-   const a=node(e.x+e.dx*cuts[i-1],e.z+e.dz*cuts[i-1],e.path.y);
-   const b=node(e.x+e.dx*cuts[i],e.z+e.dz*cuts[i],e.path.y);
+   const ax=e.x+e.dx*cuts[i-1],az=e.z+e.dz*cuts[i-1],bx=e.x+e.dx*cuts[i],bz=e.z+e.dz*cuts[i];
+   const a=node(ax,az,level(e.path,ax,az)),b=node(bx,bz,level(e.path,bx,bz));
    if(a===b)continue;
    const length=(cuts[i]-cuts[i-1])*e.size;
    nodes[a].links.push({to:b,length,path:e.path});
@@ -65,7 +70,7 @@ window.createFukuokaJourneys=function(paths,{area,naka,shops}){
  }
  return (path,id)=>{
   if(!eligible.includes(path)||id%4!==0)return null;
-  const first=path.spans[0],start=lookup.get([first.x,first.z,path.y].map(v=>Math.round(v*50)).join(','));
+  const first=path.spans[0],start=lookup.get(key(first.x,first.z,level(path,first.x,first.z)));
   const purpose=['commute','lunch','tourist','errand'][Math.floor(id/4)%4];
   const options=routes(start,purpose),route=options[id%Math.max(1,options.length)];
   if(!route)return null;

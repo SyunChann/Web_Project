@@ -59,6 +59,18 @@ test("errands use connected sidewalks without jumping to a nearby road or upper 
  }
  assert.equal(plan({...a,bike:true},8),null);
 });
+test("a raised footbridge never connects to the path passing below it",()=>{
+ const low=path([[-100,50],[100,50]],3.87);
+ const high=path([[0,0],[0,100]],3.87);high.bridge=true;
+ const plan=window.createFukuokaJourneys([low,high],{
+  area:"city",naka:()=>-400,shops:new Map(),height:()=>6
+ });
+ const trip=plan(low,4);assert.ok(trip);
+ for(let t=0;t<400;t+=.7){
+  const p=trip(t,12);if(p.hidden)continue;
+  assert.equal(p.z,50);assert.equal(p.path,low);
+ }
+});
 test("wet paving responds while paused and dries gradually, with lightweight effects disabled",()=>{
  const context={window:{},document:{createElement:()=>({width:0,height:0,getContext:()=>({
   createLinearGradient:()=>({addColorStop(){}}),fillRect(){}

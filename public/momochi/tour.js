@@ -1200,7 +1200,7 @@ if(downtown){
 }
 const shopViews=window.addFukuokaShops({city:downtown,east,frontages,part,fine,sign:shopSign,trail,poolLight,clerks,labels,seats});
 if(!east)window.addFukuokaStreets({city:downtown,roads:roadCenters,streets,naka,height:deck.height,part,fine,glow,rect,trail,sign:shopSign,bench,tree});
-const journeys=window.createFukuokaJourneys(paths,{area,naka,shops:shopViews});
+const journeys=window.createFukuokaJourneys(paths,{area,naka,shops:shopViews,height:deck.height});
 const walkers=[];
 for(const path of paths)for(let i=0;i<path.count;i++){
  const offset=(i+.2+.6*rand())*path.length/path.count;
