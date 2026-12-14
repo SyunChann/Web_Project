@@ -24,9 +24,7 @@ export function ExchangeRateExplorer({ snapshot }: { snapshot: ExchangeRateSnaps
         <p><span className="mr-2 inline-block h-2 w-2 rounded-full bg-teal-600 dark:bg-teal-300" />{snapshot.sourceLabel}</p>
         <p className="tabular-nums"><time dateTime={snapshot.date}>{snapshot.date.replaceAll("-", ". ")}</time> 고시 · {snapshot.rates.length}개 통화</p>
       </div>
-      {snapshot.source === "frankfurter" ? (
-        <p role="status" className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-4 py-3 text-sm leading-6 text-[var(--muted)]">한국수출입은행 자료를 사용할 수 없어 ECB 기준 원화 환산값을 표시합니다. 제공 통화와 고시일은 한국수출입은행과 다를 수 있습니다.</p>
-      ) : null}
+
 
       <div className="grid gap-3 sm:gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section aria-labelledby="currency-heading" className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 sm:rounded-2xl sm:p-7">

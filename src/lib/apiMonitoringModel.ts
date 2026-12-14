@@ -10,6 +10,7 @@ export const apiServices = {
   "lck-naver": { name: "LCK 보조 일정", provider: "네이버 e스포츠", href: "/lck-calendar", idleMinutes: 1440 },
   anilist: { name: "애니메이션 공개 일정", provider: "AniList", href: "/release-calendar", idleMinutes: 1440 },
 } as const;
+export function isRetiredApiService(service: string) { return service === "exchange-ecb" || service === "toss"; }
 export type ApiService = keyof typeof apiServices;
 export const apiStates = ["ok", "empty", "partial", "stale", "authentication", "rate-limit", "timeout", "invalid-response", "upstream-error", "network-error"] as const;
 export type ApiState = typeof apiStates[number];
@@ -43,13 +44,13 @@ export function batchObservation(results: PromiseSettledResult<unknown>[]): ApiO
 }
 export function monitoringConfigured() { return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() && process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()); }
 // Provider confirmed API access withdrawal. Re-enable only after access is restored.
-export function serviceSuspended(service: ApiService) { return service === "toss"; }
+export function serviceSuspended(service: ApiService) { return isRetiredApiService(service); }
 export function serviceConfigured(service: ApiService) {
   const has = (key: string) => Boolean(process.env[key]?.trim());
   if (service === "icn-flights") return has("DATA_GO_KR_API_KEY");
   if (service === "icn-t1" || service === "icn-t2") return has(service === "icn-t1" ? "ICN_CONGESTION_T1_API_KEY" : "ICN_CONGESTION_T2_API_KEY") || has("DATA_GO_KR_API_KEY");
   if (service === "exchange-koreaexim") return has("KOREAEXIM_API_KEY");
-  if (service === "toss") return has("TOSS_PROXY_BASE_URL") && has("TOSS_PROXY_API_KEY");
+  if (isRetiredApiService(service)) return false;
   if (service === "naver-shopping") return has("NAVER_CLIENT_ID") && has("NAVER_CLIENT_SECRET");
   return true;
 }
@@ -65,7 +66,7 @@ export const apiStateLabels: Record<ApiState, string> = { ok: "정상", empty: "
 export function apiHealthPresentation(service: ApiService, row: ApiHealthRow | undefined, now: number) {
   if (serviceSuspended(service)) return { label: "이용 중단", tone: "gray" };
   if (!serviceConfigured(service)) return service === "exchange-koreaexim"
-    ? { label: "선택 연동 미설정", tone: "gray" }
+    ? { label: "API 설정 필요", tone: "gray" }
     : { label: "API 설정 필요", tone: "amber" };
   if (!row) return { label: "확인 기록 없음", tone: "gray" };
   if (now - Date.parse(row.checked_at) > apiServices[service].idleMinutes * 60000) return { label: "최근 조회 없음", tone: "gray" };

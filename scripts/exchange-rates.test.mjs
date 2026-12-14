@@ -48,17 +48,6 @@ test("graph points are sorted, deduplicated and limited to seven publications; s
   assert.equal(rate.points.length, 7); assert.equal(rate.points[0].date, "2026-11-06");
   assert.equal(model.buildKoreaEximRates([days[0]])[0].changePercent, null);
 });
-test("ECB KRW-base quotes are inverted exactly once and 100-unit quotes stay comparable to Korea Exim", () => {
-  const rates = model.buildFrankfurterRates([
-    { date: "2026-11-20", base: "KRW", quote: "JPY", rate: 0.1 },
-    { date: "2026-11-20", base: "KRW", quote: "USD", rate: 0.0008 },
-    { date: "2026-11-20", base: "KRW", quote: "EUR", rate: 0.000625 },
-    { date: "2026-11-20", base: "USD", quote: "KRW", rate: 9999 },
-    { date: "2026-11-20", base: "KRW", quote: "BAD", rate: 0 },
-  ]);
-  assert.equal(rates[0].value, 1000); assert.equal(rates[1].value, 1250); assert.equal(rates[2].value, 1600);
-  assert.equal(model.convertCurrency("100", rates[0], "to-krw"), 1000);
-});
 test("conversion honors quote units in both directions and refuses malformed or excessive inputs", () => {
   const rate = { value: 900.5, unit: 100 };
   assert.equal(model.convertCurrency("100", rate, "to-krw"), 900.5);
@@ -81,28 +70,22 @@ test("official keys stay server-side and the same cached request supplies all cu
   assert.ok(calls.every(({ url, options }) => url.searchParams.get("data") === "AP01" && [3600,86400].includes(options.next.revalidate)));
   assert.ok(!JSON.stringify(snapshot).includes("private-test-key"));
 });
-test("ECB fallback is a single cached request explicitly scoped to ECB and both providers failing returns null", async () => {
+test("official-only lookup returns null without credentials and never requests a fallback", async () => {
   const calls = [];
   const modules = { "@/lib/exchangeRateModel": model, "@/lib/apiMonitoring": { observeApi: async (_, operation) => operation() }, "@/lib/apiMonitoringModel": { ApiRequestError: Error, httpObservation: () => ({ state: "network-error" }) } };
-  const data = load("src/data/exchangeRates.ts", modules, { fetch: async (raw, options) => {
-    calls.push({ url: new URL(raw), options }); return { ok: true, json: async () => [
-      { date: "2026-11-20", base: "KRW", quote: "JPY", rate: 0.1 }, { date: "2026-11-20", base: "KRW", quote: "USD", rate: 0.001 },
-    ] };
-  } });
-  assert.equal((await data.getExchangeRateSnapshot()).source, "frankfurter");
-  assert.equal(calls.length, 1); assert.equal(calls[0].url.searchParams.get("providers"), "ecb");
-  assert.equal(calls[0].options.next.revalidate, 3600);
-  let failedRequests = 0;
-  const failed = load("src/data/exchangeRates.ts", modules, { fetch: async () => { failedRequests++; throw Error("private-test-key"); } });
+  const data = load("src/data/exchangeRates.ts", modules, { fetch: async url => { calls.push(url); throw Error("unexpected request"); } });
+  assert.equal(await data.getExchangeRateSnapshot(), null);
+  assert.equal(calls.length, 0);
+  const failed = load("src/data/exchangeRates.ts", modules, { process: { env: { KOREAEXIM_API_KEY: "private-test-key" } }, fetch: async url => { calls.push(url); throw Error("network failure"); } });
   assert.equal(await failed.getExchangeRateSnapshot(), null);
-  assert.equal(failedRequests, 1);
+  assert.ok(calls.length > 0 && calls.every(url => new URL(url).hostname === "oapi.koreaexim.go.kr"));
 });
-test("explorer renders accessible calculator, searchable currencies, chart and a clear fallback notice", () => {
+test("explorer renders accessible calculator, searchable currencies, chart and official source attribution", () => {
   const { ExchangeRateExplorer } = load("src/components/exchange/ExchangeRateExplorer.tsx", {
     react: React, "react/jsx-runtime": jsx, "lucide-react": icons, "@/lib/exchangeRateModel": model,
   });
-  const html = renderToStaticMarkup(React.createElement(ExchangeRateExplorer, { snapshot: { date: "2026-11-20", source: "frankfurter", sourceLabel: "ECB 기준 원화 환산", rates: model.buildKoreaEximRates(days) } }));
-  for (const text of ["환율 우대", "ECB", "통화 검색", "환산 방향 바꾸기", "EUR", "IDR", "100단위"]) assert.ok(html.includes(text), text);
+  const html = renderToStaticMarkup(React.createElement(ExchangeRateExplorer, { snapshot: { date: "2026-11-20", source: "koreaexim", sourceLabel: "한국수출입은행 매매기준율", rates: model.buildKoreaEximRates(days) } }));
+  for (const text of ["환율 우대", "통화 검색", "환산 방향 바꾸기", "EUR", "IDR", "100단위"]) assert.ok(html.includes(text), text);
   assert.ok(!html.includes("NaN") && !html.includes("Infinity"));
 });
 test("homepage keeps only yen and dollars while preserving the detail link during an outage", async () => {

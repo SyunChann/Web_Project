@@ -11,12 +11,11 @@ export type ExchangeRate = {
 export type ExchangeRateSnapshot = {
   date: string;
   rates: ExchangeRate[];
-  source: "koreaexim" | "frankfurter";
+  source: "koreaexim";
   sourceLabel: string;
 };
 export type KoreaEximRate = { result?: number; cur_unit?: string; cur_nm?: string; deal_bas_r?: string };
 export type DatedKoreaEximRates = { date: string; rows: KoreaEximRate[] };
-export type FrankfurterRate = { date: string; base: string; quote: string; rate: number };
 
 const names: Record<string, string> = {
   JPY: "일본 엔", USD: "미국 달러", EUR: "유로", GBP: "영국 파운드", CNH: "중국 위안(역외)",
@@ -72,18 +71,6 @@ export function buildKoreaEximRates(days: DatedKoreaEximRates[]) {
       return value ? [{ date: day.date, value }] : [];
     });
     const rate = buildRate(currency.code, currency.unit, points, row.cur_nm);
-    return rate ? [rate] : [];
-  }));
-}
-export function buildFrankfurterRates(rows: FrankfurterRate[]) {
-  const valid = rows.filter((row) => row.base === "KRW" && /^[A-Z]{3}$/.test(row.quote) && row.quote !== "KRW"
-    && /^\d{4}-\d{2}-\d{2}$/.test(row.date) && positiveNumber(row.rate));
-  const latestDate = valid.map((row) => row.date).sort().at(-1);
-  const codes = [...new Set(valid.filter((row) => row.date === latestDate).map((row) => row.quote))];
-  return sortRates(codes.flatMap((code) => {
-    const unit = code === "JPY" || code === "IDR" ? 100 : 1;
-    const rate = buildRate(code, unit, valid.filter((row) => row.quote === code)
-      .map((row) => ({ date: row.date, value: unit / row.rate })));
     return rate ? [rate] : [];
   }));
 }

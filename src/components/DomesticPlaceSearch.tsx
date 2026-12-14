@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2, MapPin, Search } from "lucide-react";
-import { useState, type KeyboardEvent } from "react";
+import { useState, useRef, useEffect, useId, type KeyboardEvent } from "react";
 import { loadKakaoMapsScript } from "@/lib/kakaoMaps";
 
 // 리뷰 폼에서 저장/사용하는 최종 데이터 형태
@@ -45,53 +45,51 @@ export function DomesticPlaceSearch({
   const [isSearching, setIsSearching] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
+  const inputId = useId();
+  const sequence = useRef(0);
+  const [selected, setSelected] = useState<SelectedPlaceData | null>(null);
+  useEffect(() => () => { sequence.current++; }, []);
+
   async function handleSearch() {
     const trimmed = query.trim();
     if (!trimmed) return;
-
-    setIsSearching(true);
-    setErrorMessage("");
-    setResults([]);
-
+    const version = ++sequence.current;
+    setIsSearching(true); setErrorMessage(""); setResults([]); setSelected(null);
     try {
-      // services 라이브러리(키워드 장소 검색)까지 포함해서 로드
       await loadKakaoMapsScript();
-
+      if (version !== sequence.current) return;
       const places = new window.kakao.maps.services.Places();
-
-      places.keywordSearch(trimmed, (data, status) => {
-        setIsSearching(false);
-
-        if (status !== window.kakao.maps.services.Status.OK) {
-          setResults([]);
-          setErrorMessage("검색 결과가 없습니다. 다른 상호명으로 시도해보세요.");
-          return;
-        }
-
-        const mapped: KakaoPlaceResult[] = data.map((place) => ({
-          id: place.id,
-          placeName: place.place_name,
-          categoryName: place.category_name,
-          address: place.road_address_name || place.address_name,
-          phone: place.phone,
-          latitude: Number(place.y),
-          longitude: Number(place.x),
-          placeUrl: place.place_url,
-        }));
-
-        setResults(mapped);
+      const data = await new Promise<kakao.maps.services.PlacesSearchResultItem[]>((resolve, reject) => {
+        const timer = window.setTimeout(() => reject(new Error("장소 검색 시간이 초과됐습니다. 다시 검색해 주세요.")), 10000);
+        try {
+          places.keywordSearch(trimmed, (items, status) => {
+            window.clearTimeout(timer);
+            if (status === window.kakao.maps.services.Status.OK) resolve(items);
+            else if (status === window.kakao.maps.services.Status.ZERO_RESULT) resolve([]);
+            else reject(new Error("카카오 장소 검색 요청에 실패했습니다. 키·도메인 설정과 호출 한도를 확인해 주세요."));
+          });
+        } catch (error) { window.clearTimeout(timer); reject(error); }
       });
+      if (version !== sequence.current) return;
+      const mapped = data.map(place => ({
+        id: place.id, placeName: place.place_name, categoryName: place.category_name,
+        address: place.road_address_name || place.address_name, phone: place.phone,
+        latitude: Number(place.y), longitude: Number(place.x), placeUrl: place.place_url,
+      })).filter(place => Number.isFinite(place.latitude) && Number.isFinite(place.longitude)
+        && place.latitude >= -90 && place.latitude <= 90 && place.longitude >= -180 && place.longitude <= 180);
+      setResults(mapped);
+      if (!mapped.length) setErrorMessage("검색 결과가 없습니다. 다른 상호명으로 시도해 주세요.");
     } catch (error) {
-      console.error("카카오맵 상호명 검색 실패:", error);
-      setErrorMessage("검색 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
-      setIsSearching(false);
+      if (version === sequence.current) setErrorMessage(error instanceof Error ? error.message : "장소를 검색하지 못했습니다.");
+    } finally {
+      if (version === sequence.current) setIsSearching(false);
     }
   }
 
   function handleInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     // 상위 리뷰 작성 폼(<form>) 안에 중첩된 컴포넌트라 실제 <form> 태그를 쓸 수 없습니다.
     // 그래서 Enter 키를 직접 감지해 검색을 실행하고, 상위 폼이 제출되는 것을 막습니다.
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
       event.preventDefault();
       handleSearch();
     }
@@ -108,6 +106,9 @@ export function DomesticPlaceSearch({
       placeId: place.id,
     };
 
+    sequence.current++;
+    setIsSearching(false);
+    setSelected(selected);
     onSelectPlace(selected);
     setResults([]);
     setQuery(place.placeName);
@@ -116,7 +117,7 @@ export function DomesticPlaceSearch({
   return (
     <div className="relative">
       {label ? (
-        <p className="mb-1 text-sm font-bold text-[#17202a]">{label}</p>
+        <label htmlFor={inputId} className="mb-1 block text-sm font-bold text-[#17202a]">{label}</label>
       ) : null}
       {description ? (
         <p className="mb-2 text-xs leading-5 text-[#52616b]">{description}</p>
@@ -126,12 +127,14 @@ export function DomesticPlaceSearch({
           여기서는 절대 <form> 태그를 쓰면 안 됩니다 (HTML은 form 중첩을 허용하지 않음). */}
       <div className="flex gap-2">
         <input
+          id={inputId}
+          aria-label={label ?? "맛집 장소 검색"}
           type="text"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => { sequence.current++; setQuery(event.target.value); setResults([]); setErrorMessage(""); setSelected(null); setIsSearching(false); }}
           onKeyDown={handleInputKeyDown}
           placeholder={placeholder}
-          className="flex-1 rounded-md border border-[#fdddba] px-3 py-2 text-sm outline-none focus:border-[#e57632]"
+          className="min-w-0 flex-1 rounded-md border border-[#fdddba] px-3 py-2 text-sm outline-none focus:border-[#e57632]"
         />
         <button
           type="button"
@@ -154,6 +157,13 @@ export function DomesticPlaceSearch({
         </p>
       ) : null}
 
+      {selected ? (
+        <div role="status" className="mt-3 rounded-md border border-[#d8cfc2] bg-[#fbfaf7] p-3 text-sm">
+          <p className="font-bold">선택 완료 · {selected.storeName}</p>
+          <p className="mt-1 text-[#52616b]">{selected.address}</p>
+          <p className="mt-1 text-xs text-[#52616b]">위도 {selected.latitude} · 경도 {selected.longitude}</p>
+        </div>
+      ) : null}
       {results.length > 0 ? (
         <ul className="absolute z-10 mt-2 max-h-72 w-full overflow-y-auto rounded-md border border-[#fdddba] bg-white shadow-lg">
           {results.map((place) => (
