@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
 const context={window:{},console:{warn(){}}};
-for(const file of ["three.min.js","roads.js","transit.js"]){
+for(const file of ["three.min.js","roads.js","transfers.js","transit.js"]){
   runInNewContext(readFileSync("public/momochi/"+file,"utf8"),context);
 }
 const T=context.THREE;
