@@ -71,7 +71,7 @@ window.createFukuokaSigns=function({T,scene,labels}){
  };
 };
 
-window.addFukuokaShops=function({city,east,frontages,part,fine,sign,trail,poolLight,clerks,labels,seats}){
+window.addFukuokaShops=function({city,east,frontages,part,fine,sign,trail,poolLight,clerks,labels,seats,venues=[]}){
  const shops=[
   ['居酒屋  •  IZAKAYA','#832f22'],['博多ラーメン  RAMEN','#3b3636'],
   ['うどん  UDON','#214963'],['焼鳥  YAKITORI','#6d3428'],['寿司  SUSHI','#26594d'],
@@ -84,6 +84,8 @@ window.addFukuokaShops=function({city,east,frontages,part,fine,sign,trail,poolLi
   const [name,color]=shops[index],market=index>=6&&index<=8,angle=side>0?0:Math.PI;
   const bowls=index>=10&&index<=12,chain=bowls||index===13,pub=index===0,grill=index===3;
   const hours=market?'market':bowls?'gyudon':pub||grill?'pub':index===5?'cafe':'diner';
+  const venue={id:venues.length,x,z,y:y+.15,w,side,market,grill,hours};venues.push(venue);
+  const firstSeat=seats.length;
   const f=(dx,dy,dz,b,h,d,c,kind='fine')=>part(x+dx,y+dy,z+side*dz,b,h,d,c,0,'box',kind);
   const cream='#f4deba',wood='#976036',frame=market?'#d4dfdf':'#643c28',ink='#253239';
   const palette=['#e2a735','#87543e','#c74932','#58724a','#f1e5ba','#6787a4'];
@@ -190,12 +192,14 @@ window.addFukuokaShops=function({city,east,frontages,part,fine,sign,trail,poolLi
    }
    if(index===13)for(let j=-1;j<=1;j++)f(j*.67,2.51,3.17,.634,.96,.06,'#1d3450');
   }else for(let k=-2;k<=2;k++)f(k*.45,2.74,3.17,.424,.65,.06,grill?cream:color);
+  for(let i=firstSeat;i<seats.length;i++)seats[i].venue=venue.id;
+  if(grill)f(w*.272,3.5,2.7,.34,.8,.34,ink);
   // A cantilevered canopy covers a short waiting strip outside the doorway.
   // Its floor and walkers share the same height, clear of the shop stools.
   f(0,.025,4.12,w*.82,.12,1.9,market?'#d7dbce':'#b9a78e');
   f(0,3.36,4.15,w*.84,.13,2.02,market?'#688b98':color);
   const covered=trail([[x-w*.31,z+side*4.2],[x+w*.31,z+side*4.2]],y+.17,0,2);
-  covered.sheltered=true;
+  covered.sheltered=true;covered.shopService=true;
   const width=Math.min(w*.83,market?7.3:9.6);
   sign(x,y+4.43,z+side*3.32,name,color,angle,width,1.63/width);
   labels.at(-1).userData.hours=hours;

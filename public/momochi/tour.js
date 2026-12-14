@@ -52,7 +52,7 @@ if(east){
  part(0,-9,0,2200,9,1660,'#429ead');
 }
 const network=window.fukuokaTraffic;
-const paths=[],seats=[],glassPanels=[],frontages=[],poolsOfLight=[],clerks=[];
+const paths=[],seats=[],glassPanels=[],frontages=[],poolsOfLight=[],clerks=[],venues=[];
 const poolLight=(x,y,z,w,d,shade,kind='street')=>poolsOfLight.push({x,y,z,w,d,shade,kind});
 const streets=east?[]:downtown?[-672,-447,-321,-64,227,610,757]:[-321,105,299,545,761];
 const roadCenters=east?[]:downtown?[-1020,-815,-616,334,522,697,1059]:[-1000,-800,-645,-302,-110,72,290,718,952];
@@ -299,7 +299,7 @@ function terminal(){
    part(x+s*6.28,8.52,z,.46,3.53,13.5,shade);
    shopSign(x+s*6.57,10.27,z,bus?'BUS':'TAXI',shade,-s*west,13);
   }
-  trail([[x+8,z-20],[x+8,z+20]],3.98,0,7);
+  trail([[x+8,z-20],[x+8,z+20]],3.98,0,7).terminalQueue=true;
  }
  network.bays.forEach(stop);
  // South wing of JR Hakata City
@@ -609,7 +609,9 @@ function buildDowntown(){
   }
  }
  // Hakata station, platforms, concourse, forecourt and clock.
- rect(960,0,120,1660,'#858b8e',10,2);
+ // Open stairwells through the viaduct rather than drawing visitors through its slab.
+ rect(960,(-830+274)/2,120,1104,'#858b8e',10,2);
+ rect(960,(300+830)/2,120,530,'#858b8e',10,2);
  for(let z=-800;z<820;z+=38){
   if(streets.some(b=>Math.abs(b-z)<20))continue;
   for(const x of [905,960,1015])part(x,2,z,3.5,8,4.5,'#a59f94');
@@ -618,11 +620,23 @@ function buildDowntown(){
  const rail=network.rails;
  for(let lane=0;lane<rail.count;lane++){
   const x=rail.first+lane*rail.spacing,platform=x+rail.platformOffset;
+  rect(x,287,7.4,26,'#858b8e',10,2);
   rect(x,0,7.4,1660,'#787675',12,.09);
   for(let z=-824;z<830;z+=4)fine(x,12.09,z,5.55,.11,.6,'#65635d');
   for(const d of [-2,2])rect(x+d,0,.37,1660,metal,12.2,rail.top-12.2);
   if(lane===rail.count-1)continue;
-  rect(platform,rail.center,7.9,450,white,12,3);
+  rect(platform,(183+274)/2,7.9,91,white,12,3);
+  rect(platform,(300+633)/2,7.9,333,white,12,3);
+  for(const side of [-1,1])rect(platform+side*3.5,287,.9,26,white,12,3);
+  for(let step=0;step<42;step++){
+   const z=300-(step+.5)*26/42,top=15-(step+.5)*11.75/42;
+   fine(platform,top-.2,z,6,.2,26/42+.025,white);
+   if(step%7===0)for(const side of [-1,1])fine(platform+side*2.8,top,z,.12,1.08,.12,metal);
+  }
+  for(const side of [-1,1]){
+   const length=Math.hypot(26,11.75);
+   part(platform+side*2.8,10.225-length/2,287,.11,length,.11,metal,Math.PI/2,'box','fine',Math.atan2(26,11.75));
+  }
   for(const z of [238,578]){
    rect(platform,z,7.78,88,'#91a6ab',20,.72);
    for(const j of [-39,0,39])fine(platform,15,z+j,.45,5,.45,'#b4bdbf');
@@ -632,6 +646,15 @@ function buildDowntown(){
    fine(platform+s*3.25,15,rail.center,.52,.06,448,'#e1b94e');
    fine(platform+s*3.85,15,rail.center,.15,.07,448,'#dad8cc');
   }
+ }
+ // The north concourse runs below the rails and opens directly onto the plaza.
+ rect(899,274,222,7,'#dad6ca',3.1,.15);
+ rect(899,274,222,6.6,metal,7.8,.22);
+ for(const z of [271.8,276.2])fine(899,7.48,z,220,.15,.21,'#f4dfac');
+ rect(785,274,28,8,'#dad6ca',3.1,.15);
+ for(const z of [272.4,275.6]){
+  fine(790,3.25,z,2.2,1.1,.42,'#6b807e');
+  glow(790,4.37,z,.68,.06,.33,'#53c79a');
  }
  rect(815,414,196,330,'#dad6ca',2,1);
  part(853,3,415,98,54,255,'#eae6dc');
@@ -1079,6 +1102,7 @@ for(const side of [-1,1]){
 }
 if(downtown){
  terminal();
+ shopSign(786.8,6.1,274,'改札  EXIT','#285a65',-Math.PI/2,6.2);
  part(790.92,18.21,408,.93,9.1,36,'#24434b');
  shopSign(790.33,22.76,408,'博多駅','#24434b',-Math.PI/2,35);
  for(let j=-4;j<=4;j++)fine(787,3,408+j*4,2,8,3.74,'#324f59');
@@ -1198,11 +1222,12 @@ if(downtown){
  }
  trail([[457,39],[580,39]],6.1,4,27);
 }
-const shopViews=window.addFukuokaShops({city:downtown,east,frontages,part,fine,sign:shopSign,trail,poolLight,clerks,labels,seats});
+const shopViews=window.addFukuokaShops({city:downtown,east,frontages,part,fine,sign:shopSign,trail,poolLight,clerks,labels,seats,venues});
 if(!east)window.addFukuokaStreets({city:downtown,roads:roadCenters,streets,naka,height:deck.height,part,fine,glow,rect,trail,sign:shopSign,bench,tree});
 const journeys=window.createFukuokaJourneys(paths,{area,naka,shops:shopViews,height:deck.height});
+const shopLife=window.createFukuokaShopLife(venues);
 const walkers=[];
-for(const path of paths)for(let i=0;i<path.count;i++){
+for(const path of paths)for(let i=0;i<(path.shopService||path.terminalQueue?0:path.count);i++){
  const offset=(i+.2+.6*rand())*path.length/path.count;
  const speed=(i%2?-1:1)*(path.bike?4.8:1+rand()*.67);
  walkers.push(path.shrine?{
@@ -1215,7 +1240,7 @@ const rainWaits=new Map();
 const photoSpots=[[188.8,-136.6,3.54],[195,-141,3.76],[163,-131.8,2.69],[161,-141.4,2.5]];
 const crossing=east?null:window.createFukuokaCrossing(Math.floor(Math.random()*0xffffffff));
 const crossers=24;
-const crowd=new T.InstancedMesh(shapes.box,new T.MeshLambertMaterial(),(walkers.length*2+seats.length+crossers+260)*9);
+const crowd=new T.InstancedMesh(shapes.box,new T.MeshLambertMaterial(),(walkers.length*2+seats.length+crossers+1000)*9);
 crowd.frustumCulled=false;scene.add(crowd);
 const wheels=new T.InstancedMesh(new T.TorusGeometry(.37,.055,5,16),new T.MeshLambertMaterial({color:0x293842}),80);
 wheels.frustumCulled=false;scene.add(wheels);
@@ -1229,11 +1254,14 @@ const clip=new T.Matrix4(),screen=new T.Vector3();
 const fountain=new T.InstancedMesh(shapes.box,new T.MeshBasicMaterial({color:0xbffbff}),24);
 fountain.frustumCulled=false;scene.add(fountain);
 const props=new T.InstancedMesh(shapes.box,new T.MeshLambertMaterial(),4800);
+const shopSmoke=new T.InstancedMesh(new T.SphereGeometry(.5,6,4),new T.MeshLambertMaterial({color:0xc6c1b9,transparent:true,opacity:.21,depthWrite:false}),240);
+shopSmoke.frustumCulled=false;scene.add(shopSmoke);
 const umbrellas=new T.InstancedMesh(new T.ConeGeometry(.82,.5,10),new T.MeshLambertMaterial({side:T.DoubleSide}),1200);
 for(const m of [props,umbrellas]){m.frustumCulled=false;scene.add(m)}
 function pedestrians(viewer){
  const walked=transit.clock,hour=experience.hour;
- props.visible=umbrellas.visible=crowd.visible;
+ props.visible=umbrellas.visible=shopSmoke.visible=crowd.visible;
+ shopSmoke.count=0;
  fountain.visible=downtown&&crowd.visible;
  if(fountain.visible){
   for(let i=0;i<24;i++){
@@ -1252,7 +1280,7 @@ function pedestrians(viewer){
  let wheel=0,visible=0;
  props.count=umbrellas.count=0;
  clip.multiplyMatrices(viewer.projectionMatrix,viewer.matrixWorldInverse);
- function person(id,x,z,y,a,stride,sitting=false,bike=false,role=''){
+ function person(id,x,z,y,a,stride,sitting=false,bike=false,role='',covered=false){
   const index=(Math.imul(id,7919)>>>0)%(wardrobe.length/27);
   screen.set(x,y+1,z).applyMatrix4(clip);
   if(Math.abs(screen.z)>1||Math.abs(screen.x)>1.09||Math.abs(screen.y)>1.15||
@@ -1282,7 +1310,7 @@ function pedestrians(viewer){
    visible++;return;
   }
   const base=sitting?.35:role==='bow'?.19:0;
-  if(experience.rain&&!bike&&!sitting&&role!=='inside'&&role!=='cook'&&role!=='shelter'){
+  if(experience.rain&&!covered&&!bike&&!sitting&&role!=='inside'&&role!=='cook'&&role!=='shelter'){
    prop(.28,1.82,0,.042,1.19,.042,'#463b32');
    prop(.06,2.29,0,1,1,1,['#f6decd','#6486ac','#b4524d','#4a685d'][index%4],0,umbrellas);
   }
@@ -1294,6 +1322,20 @@ function pedestrians(viewer){
    }
    prop(0,1.69-base,lean-.177,.365,.194,.06,index%4?'#392f2b':white);
   }
+  if(['stock','prepare','handoff','delivery'].includes(role)){
+   prop(0,.95,.39,.43,.34,.34,role==='delivery'?'#427c65':'#b99667');
+   prop(0,1.125,.39,.39,.035,.29,'#d7bf93');
+  }
+  if(role==='clean'){
+   prop(.25,.82,.4,.035,1.5,.035,'#ac9167',.28);
+   prop(.25,.09,.61,.49,.07,.21,'#899fa0');
+  }
+  if(role==='eat'){
+   prop(-.13,.84,.4,.28,.15,.28,'#e8dfc8');
+   prop(-.13,.925,.4,.23,.028,.23,'#a36d38');
+   for(const j of [-1,1])prop(.19+j*.018,1.05,.45,.018,.3,.018,'#c4a273',.85+stride*.1);
+  }
+  if(role==='pay')prop(.2,1.12,.32,.14,.025,.1,'#d3c9a5');
   if(role==='cook'){
    prop(0,1.96,0,.44,.18,.47,'#fff6e1');prop(0,1.07,.181,.376,.68,.048,'#ece4ce');
   }
@@ -1328,11 +1370,12 @@ function pedestrians(viewer){
   }
   if(index%11===0)prop(0,1.31-base,.18,.065,.34,.035,'#a03739');
   if(index%13===0&&role!=='cook')prop(0,1.84-base,.08,.42,.14,.45,'#dbad40');
+  if(role==='delivery')prop(0,1.88,-.05,.46,.17,.45,'#3c8b75');
   piece(0,0,1.64-base,role==='bow'?.33:0,.35,.36,.35);piece(6,0,1.82-base,role==='bow'?.33:0,.38,.13,.39);
   piece(1,0,1.12-base,role==='bow'?.15:0,.46,.73,.34,role==='bow'?.59:0);
   for(const j of [-1,1]){
    piece(j<0?2:3,j*.13,sitting ? .29:.4,sitting ? .26:0,.19,.8,.21,sitting?-1.15:j*stride);
-   if(role==='cook')piece(j<0?4:5,.29*j,1.27,.24,.16,.67,.156,-1.12+stride);
+   if(['cook','stock','prepare','handoff','delivery','eat','pay','cashier','clean'].includes(role))piece(j<0?4:5,.29*j,1.27,.24,.16,.67,.156,-1.12+stride);
    else if(j===1&&role==='luggage')piece(5,.34,1.17,-.12,.137,.55,.15,.32);
    else if(photo){
     const elbowY=1.1+lift*.105;
@@ -1404,15 +1447,25 @@ function pedestrians(viewer){
    if(id%3===0&&path.width>=8)person(3*id+2,x+1.54*Math.cos(a),z-1.54*Math.sin(a),y,a,gait);
   }
  }
- for(const [id,c] of clerks.entries()){
-  if(!isOpen(c.hours,hour))continue;
-  person(37000+id,c.x+Math.sin(walked*.46+id)*.45,c.z,c.y,c.angle,.11,false,false,c.market?'inside':'cook');
+ const nearShop=(x,z)=>Math.abs(x-(viewer.isPerspectiveCamera?viewer.position.x:v.x))<(viewer.isPerspectiveCamera?210:v.width)&&Math.abs(z-(viewer.isPerspectiveCamera?viewer.position.z:v.z))<(viewer.isPerspectiveCamera?210:v.width);
+ const activity=shopLife.step(walked,hour,nearShop,isOpen);
+ for(const p of activity.people)person(p.id,p.x,p.z,p.y,p.a,p.walking?Math.sin(walked*6+p.id)*.4:p.role==='eat'?.13*Math.sin(walked*1.8+p.id):.06,p.sitting,false,p.role,p.covered);
+ for(const item of activity.items){
+  if(props.count>=props.instanceMatrix.count)break;
+  obj.position.set(item.x,item.y,item.z);obj.rotation.set(0,0,0);obj.scale.set(item.w,item.h,item.d);obj.updateMatrix();props.setMatrixAt(props.count,obj.matrix);props.setColorAt(props.count++,color.set(item.color));
  }
- for(const [id,[x,z,y,a,hours]] of seats.entries()){
-  if(hours&&!isOpen(hours,hour))continue;
+ for(const puff of activity.smoke){
+  if(shopSmoke.count>=240)break;
+  obj.position.set(puff.x,puff.y,puff.z);obj.rotation.set(0,0,0);obj.scale.setScalar(puff.size);obj.updateMatrix();shopSmoke.setMatrixAt(shopSmoke.count++,obj.matrix);
+ }
+ upload(shopSmoke);
+ for(const [id,seat] of seats.entries()){
+  const [x,z,y,a,hours]=seat;
+  if(seat.venue!==undefined||hours&&!isOpen(hours,hour))continue;
   person(16000+id,x,z,y-.43,a,0,true);
  }
  for(const [x,z,y,a,q,id] of transit.passengers)person(19000+id,x,z,y,a,q===1?0:Math.sin(q*41)*.42,false,false,id%3?'':'luggage');
+ for(const p of transit.transfers?.actors||[])person(p.id,p.x,p.z,p.y,p.a,p.walking?Math.sin(p.walked*6+p.id)*.42:0,false,false,p.role,p.x>785&&p.y<8);
  if(downtown){
   for(let j=0;j<12;j++){
    const z=-35+j*15;
@@ -1928,7 +1981,8 @@ if(downtown)closeups.push(
  ['야타이 보행로',naka(42)+55,4,42,88,-.95,.83],
  ['버스 승강장',724,6,network.bays[0].z,147,-1.38,.99],
  ['택시 승강장',724,6,network.bays[1].z,143,-1.38,.99],
- ['하카타 한큐 · KITTE',771,27,519,208,-2.14,.68]
+ ['하카타 한큐 · KITTE',771,27,519,208,-2.14,.68],
+ ['역 환승 통로',878,8,290,305,-.8,.55]
 );
 closeups.forEach(([label],i)=>{
  const option=document.createElement('option');option.value=String(i);option.textContent=label;picker.append(option);
