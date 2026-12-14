@@ -627,14 +627,15 @@ function buildDowntown(){
   if(lane===rail.count-1)continue;
   rect(platform,(183+274)/2,7.9,91,white,12,3);
   rect(platform,(300+633)/2,7.9,333,white,12,3);
+  for(const side of [-1,1])rect(platform+side*3.5,287,.9,26,white,12,3);
   for(let step=0;step<42;step++){
    const z=300-(step+.5)*26/42,top=15-(step+.5)*11.75/42;
-   fine(platform,top-.2,z,6.4,.2,26/42+.025,white);
-   if(step%7===0)for(const side of [-1,1])fine(platform+side*3.5,top,z,.12,1.08,.12,metal);
+   fine(platform,top-.2,z,6,.2,26/42+.025,white);
+   if(step%7===0)for(const side of [-1,1])fine(platform+side*2.8,top,z,.12,1.08,.12,metal);
   }
   for(const side of [-1,1]){
    const length=Math.hypot(26,11.75);
-   part(platform+side*3.5,10.225-length/2,287,.11,length,.11,metal,Math.PI/2,'box','fine',Math.atan2(26,11.75));
+   part(platform+side*2.8,10.225-length/2,287,.11,length,.11,metal,Math.PI/2,'box','fine',Math.atan2(26,11.75));
   }
   for(const z of [238,578]){
    rect(platform,z,7.78,88,'#91a6ab',20,.72);
