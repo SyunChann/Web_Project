@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { RestaurantsReview } from "@/data/restaurants";
 import { PlaceSearch, type SelectedPlaceData } from "@/components/PlaceSearch";
+import { DomesticPlaceSearch } from "@/components/DomesticPlaceSearch";
 
 type RestaurantsReviewFormProps = {
   action: (formData: FormData) => unknown | Promise<unknown>;
@@ -232,6 +233,15 @@ export function RestaurantsReviewForm({
         includedRegionCodes={isOverseas ? ["jp"] : undefined}
         tone={ "overseas" }
       />
+      ) : null}
+
+      {reviewScope === "domestic" ? (
+        <DomesticPlaceSearch
+          onSelectPlace={(data) => setPlaceData(data as SelectedPlaceData)}
+          label={"맛집 장소 검색"}
+          description={"Kakao Maps에서 장소를 선택하면 상호명, 주소, 위도/경도가 자동으로 입력됩니다."}
+          placeholder={"예: 강남 라멘, 성수 카페, 홍대 스시"}
+          />
       ) : null}
 
       {placeData && (
