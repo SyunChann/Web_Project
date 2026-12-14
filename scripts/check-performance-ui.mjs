@@ -10,8 +10,9 @@ const server=spawn(process.execPath,["node_modules/next/dist/bin/next","start","
 let serverLog="";server.stdout.on("data",d=>serverLog+=d);server.stderr.on("data",d=>serverLog+=d);
 const chrome=spawn(chromePath,["--enable-unsafe-swiftshader","--headless=new","--no-sandbox","--disable-dev-shm-usage","--remote-debugging-address=127.0.0.1","--remote-debugging-port=9433","--remote-allow-origins=*","--user-data-dir="+profile,"about:blank"],{stdio:"ignore"});
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const sceneErrors=[];
 async function until(check,timeout=30000){
-  const start=Date.now();while(Date.now()-start<timeout){try{const value=await check();if(value)return value;}catch{}await pause(150);}
+  const start=Date.now();while(Date.now()-start<timeout){if(sceneErrors.length)throw Error(sceneErrors.join("\n"));try{const value=await check();if(value)return value;}catch{}await pause(150);}
   throw Error("Browser check timed out");
 }
 let socket;
@@ -28,6 +29,10 @@ try {
   const shaderErrors=[];
   socket.addEventListener("message",event=>{
     const data=JSON.parse(event.data);
+    if(data.method==="Runtime.exceptionThrown"){
+      const detail=data.params.exceptionDetails;
+      if(detail.stackTrace?.callFrames?.some(f=>f.url.includes("/momochi/")))sceneErrors.push(detail.exception?.description||detail.text);
+    }
     if(data.method==="Runtime.consoleAPICalled" && data.params.type==="error"){
       const message=data.params.args.map(a=>a.value).join(" ");
       if(/Shader Error|VALIDATE_STATUS|WebGLProgram/.test(message))shaderErrors.push(message.slice(0,1100));

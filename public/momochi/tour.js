@@ -656,7 +656,6 @@ function buildDowntown(){
   fine(790,3.25,z,2.2,1.1,.42,'#6b807e');
   glow(790,4.37,z,.68,.06,.33,'#53c79a');
  }
- shopSign(786.8,6.1,274,'改札  EXIT','#285a65',-Math.PI/2,6.2);
  rect(815,414,196,330,'#dad6ca',2,1);
  part(853,3,415,98,54,255,'#eae6dc');
  for(let y=9;y<56;y+=5)part(803,y,415,3,3,245,glass,0,'box','windows');
@@ -1103,6 +1102,7 @@ for(const side of [-1,1]){
 }
 if(downtown){
  terminal();
+ shopSign(786.8,6.1,274,'改札  EXIT','#285a65',-Math.PI/2,6.2);
  part(790.92,18.21,408,.93,9.1,36,'#24434b');
  shopSign(790.33,22.76,408,'博多駅','#24434b',-Math.PI/2,35);
  for(let j=-4;j<=4;j++)fine(787,3,408+j*4,2,8,3.74,'#324f59');
