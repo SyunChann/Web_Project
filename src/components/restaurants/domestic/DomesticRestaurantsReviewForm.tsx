@@ -162,7 +162,7 @@ export function DomesticRestaurantsReviewForm({
           address: restaurantsReview.address ?? "",
           latitude: restaurantsReview.latitude ?? 0,
           longitude: restaurantsReview.longitude ?? 0,
-          // placeId: restaurantsReview.placeId ?? "",
+          placeId: restaurantsReview.placeId ?? "",
           mapUrl: restaurantsReview.mapUrl ?? "",
           // photoUrl: restaurantsReview.thumbnail,
       }
@@ -355,7 +355,7 @@ export function DomesticRestaurantsReviewForm({
           <input type="hidden" name="address" value={placeData.address} />
           <input type="hidden" name="latitude" value={placeData.latitude} />
           <input type="hidden" name="longitude" value={placeData.longitude} />
-          {/* <input type="hidden" name="placeId" value={placeData.placeId} /> */}
+          <input type="hidden" name="placeId" value={placeData.placeId ?? ""} />
           <input type="hidden" name="mapUrl" value={placeData.mapUrl} />
           {/* <input type="hidden" name="thumbnail" value={placeData.photoUrl} /> */}
         </>
@@ -387,7 +387,7 @@ export function DomesticRestaurantsReviewForm({
             )
           }
           required
-          placeholder="위에 있는 구글 지도 검색을 이용하면 자동 입력됩니다."
+          placeholder="위의 카카오 장소 검색에서 선택하면 자동 입력됩니다."
           className={`rounded-md border border-[#d8cfc2] bg-[#fbfaf7] px-4 py-3 text-base font-normal outline-none transition focus:bg-white ${focusInputClass}`}
         />
       </label>

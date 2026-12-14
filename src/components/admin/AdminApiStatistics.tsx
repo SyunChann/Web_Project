@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { apiServices, apiStateLabels, type ApiService } from "@/lib/apiMonitoringModel";
+import { apiServices, apiStateLabels, isRetiredApiService, type ApiService } from "@/lib/apiMonitoringModel";
 import { apiDayDuration, apiDayRate, incidentKind, summarizeApiDays, type ApiStatistics, type ApiDaySummary } from "@/lib/apiStatisticsModel";
 import styles from "./AdminApiStatistics.module.css";
 
@@ -13,15 +13,16 @@ const duration = (value: number | null) => value === null ? "—" : `${number(va
 
 export function AdminApiStatistics({ data }: { data: ApiStatistics }) {
   const [service, setService] = useState<ApiService | "all">("all");
-  const days = summarizeApiDays(data, service);
+  const visibleData = { ...data, daily: data.daily.filter(row => !isRetiredApiService(row.service)), incidents: data.incidents.filter(row => !isRetiredApiService(row.service)) };
+  const days = summarizeApiDays(visibleData, service);
   const totals = days.reduce((sum, day) => ({ total: sum.total + day.total, success: sum.success + day.success, limited: sum.limited + day.limited, duration: sum.duration + day.duration }), { total: 0, success: 0, limited: 0, duration: 0 });
-  const incidents = data.incidents.filter(event => service === "all" || event.service === service).slice(0, 50);
+  const incidents = visibleData.incidents.filter(event => service === "all" || event.service === service).slice(0, 50);
   const selectedName = service === "all" ? "전체 연동" : apiServices[service].name;
   return <section className={styles.panel} aria-labelledby="api-statistics-title">
     <header className={styles.heading}>
       <div><h2 id="api-statistics-title">최근 7일 운영 통계</h2><p>{time(data.window_start)} ~ {time(data.window_end)} · 한국 시간(KST)</p></div>
       <label className={styles.filter}>연동 선택<select value={service} onChange={event => setService(event.target.value as ApiService | "all")}>
-        <option value="all">전체 연동</option>{(Object.keys(apiServices) as ApiService[]).map(id => <option key={id} value={id}>{apiServices[id].name}</option>)}
+        <option value="all">전체 연동</option>{(Object.keys(apiServices) as ApiService[]).filter(id => !isRetiredApiService(id)).map(id => <option key={id} value={id}>{apiServices[id].name}</option>)}
       </select></label>
     </header>
     <p className={styles.note}>통계 기능 적용 이후 저장된 관측 기록을 집계합니다. 같은 상태는 인스턴스별 1분 간격으로 기록하며, 실제 API 호출 횟수·가동률과 다릅니다.</p>

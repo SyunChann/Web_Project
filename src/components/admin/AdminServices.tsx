@@ -24,7 +24,6 @@ export function AdminServices({ headingLevel = "h2" }: { headingLevel?: "h1" | "
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{services.map((service) => <Link key={service.title} href={service.href} className="rounded-lg border border-[#d8cfc2] bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{service.title}</h3><span className={`rounded px-2 py-1 text-xs font-bold ${service.ready ? "bg-[#e4f4f2] text-[#2f7f7a]" : "bg-[#fff4da] text-[#9a5a13]"}`}>{service.ready ? "환경변수 등록" : "설정 필요"}</span></div><p className="mt-2 text-xs leading-6 text-[#64748b]">{service.note}</p>
     </Link>)}</div>
-    <p className="rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-4 text-sm leading-7 text-[var(--muted)]">토스 상품 연동은 제공기관의 API 이용 권한 회수로 중단했습니다. 메뉴·상품 조회·점검 호출은 중단했으며, 기존 운영 기록은 외부 API 운영 현황에서 확인할 수 있습니다.</p>
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{links.map(([href, title, note]) => <Link key={href} href={href} className="flex min-h-24 flex-col justify-between gap-2 rounded-lg border border-[#d8cfc2] bg-white p-4 shadow-sm hover:border-[#8fc9c4]"><h3 className="font-bold text-[#17202a]">{title} ↗</h3><p className="text-xs leading-5 text-[#64748b]">{note}</p></Link>)}</div>
   </section>;
 }

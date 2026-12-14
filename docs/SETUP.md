@@ -15,17 +15,17 @@
 | 관리자 API 운영 기록 | `SUPABASE_SERVICE_ROLE_KEY` — 서버 전용, 브라우저에 공개 금지 |
 | 자동 가입 방지 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` — 선택, 비밀키는 Supabase Auth에 등록 |
 | 공개 문의 이메일 | `PUBLIC_CONTACT_EMAIL` — 미설정 시 업무용 Gmail 사용 |
-| 지도·장소 검색 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` |
-| 공식 환율 | `KOREAEXIM_API_KEY` — 미설정·오류 시 ECB 기준 데이터 사용 |
+| 해외 지도·장소 검색 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` |
+| 국내 지도·장소 검색 | `NEXT_PUBLIC_KAKAO_JS_KEY` — 카카오 JavaScript 키 |
+| 공식 환율 | `KOREAEXIM_API_KEY` — 한국수출입은행 고시 환율만 사용 |
 | 항공편 | `DATA_GO_KR_API_KEY` |
 | 출국장 혼잡도 | `ICN_CONGESTION_T1_API_KEY`, `ICN_CONGESTION_T2_API_KEY` — 미설정 시 공통 키 사용 |
-| 추천 상품 | `TOSS_PROXY_BASE_URL`, `TOSS_PROXY_API_KEY` |
-| 상품 이미지 차단 | `TOSS_IMAGE_BLOCKED_IDS` — 상품 ID를 쉼표로 구분 |
 | 네이버 상품 검색 | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` |
 | 앱 알림 | `DISCORD_MONITORING_WEBHOOK_URL` |
 
 `.env.local`은 커밋하지 않습니다. 서버 인증키에는 `NEXT_PUBLIC_`을 붙이지 않습니다.
 Google Maps 키는 운영·로컬 도메인으로 HTTP 리퍼러를 제한합니다.
+카카오 Developers에서 JavaScript 키를 사용하고, 카카오맵 사용 설정 및 웹 플랫폼 도메인에 `https://syun-archive.vercel.app`과 사용하는 로컬 주소를 등록합니다. REST API 키를 JavaScript 키 대신 사용하지 않습니다. 환경변수 변경 후 재배포합니다. 장소 선택 시 식당명·주소·좌표·장소 ID가 폼에 전달되며, 선택 완료 영역에 주소와 좌표가 표시됩니다.
 
 ## Supabase
 
@@ -53,27 +53,6 @@ Google Maps 키는 운영·로컬 도메인으로 HTTP 리퍼러를 제한합니
 - [미사용 테이블 정리](../supabase/retire-unused-tables.sql) — 초기화·기능·공개 회원가입 SQL 적용 후 마지막에 실행. [보관·검증 안내](./DATABASE-CLEANUP.md).
 
 관리자 이메일은 앱의 `ADMIN_EMAILS`와 DB 권한 정책에 동일하게 지정합니다.
-추천 상품의 **전체 베스트 / 패션** 메뉴에서 `/recommendations/fashion`으로 이동합니다. 패션은 API의 카테고리 트리와 카테고리별 베스트를 사용하며, 상품명 키워드나 전체 베스트 목록으로 대체하지 않습니다. 분류별 상품 캐시는 전체 베스트와 분리하고 최대 16개를 보관합니다. 전체 베스트는 1시간, 패션 상품은 다음 KST 오전 9시까지, 카테고리 트리는 6시간 캐시하며 장애 시에도 마지막 정상 자료를 24시간 넘겨 사용하지 않습니다.
-
-패션 조회를 위해 기존 토스 프록시에 다음 전달 경로가 필요합니다. 인증·토큰 발급은 기존 방식을 유지하며 응답의 `success.categories`, `success.category`, `success.items`를 그대로 전달해야 합니다.
-
-| 프록시 경로 | 토스 공식 API 경로 |
-| --- | --- |
-| `GET /v1/categories` | `GET /openapi/categories` |
-| `GET /v1/products/best-categories/{categoryId}?size=50` | `GET /openapi/products/best-categories/{categoryId}?size=50` |
-
-카테고리 ID는 API 응답에서 찾으며 문서 예시 번호를 고정하지 않습니다. 지원하지 않으면 패션 페이지는 오류 안내를 표시하며 일반 상품을 대신 노출하지 않습니다. [공식 카테고리 안내](https://sharelink-docs.toss.im/developers/open-api/api/categories) · [카테고리 베스트 안내](https://sharelink-docs.toss.im/developers/open-api/api/products).
-
-선택 목록은 API 트리의 패션·남성패션·여성패션·유아동패션과 각각의 바로 아래 분류로 구성합니다. 독립된 가방·시계 이름만으로 패션에 포함하지 않으며 반려동물 경로의 동명 패션도 제외합니다. 기본 분류는 패션을 우선하고 없으면 남성패션·여성패션·유아동패션 순으로 선택합니다. 하위 분류는 `남성패션 > 가방`처럼 표시해 같은 이름을 구분합니다. 과거의 잘못된 분류 URL은 허용 목록 확인 후 기본 분류로 전환하며, 빈 목록은 해당 분류의 인기 상품 없음으로 안내합니다.
-
-운영 서버에서 공유받은 코드에는 위 두 경로가 없습니다. `scripts/patch-toss-fashion-proxy.cjs`는 확인한 Express 구조에만 두 경로를 추가하는 설치 도구입니다. 서버에서 검토한 파일을 `sudo node patch-toss-fashion-proxy.cjs /opt/toss-sharelink-proxy/server.js`로 실행합니다. 원본을 권한 600으로 백업하고 문법 검사 후 파일을 교체하며 `toss-sharelink-proxy.service`만 재시작합니다. 실패하면 원본을 복구합니다. 기존 인증 미들웨어·토스 요청 함수를 재사용하며 키 값을 출력하지 않습니다.
-
-카테고리 목록은 6시간, 순위는 다음 오전 9시(KST)까지 성공 응답만 캐시합니다. 설치 뒤 로컬 인증 차단과 패션 상품 응답을 확인합니다. 포트·키를 자동으로 찾지 못하면 종료 코드 2로 검증 미완료를 알리므로 실제 사이트에서 확인해야 합니다. 도구의 로컬 테스트 통과와 운영 서버 적용·토스 권한 확인은 별개입니다.
-
-분류별 빈 목록은 서버에서 `sudo node scripts/check-toss-fashion.cjs`로 점검합니다. 사이트와 같은 분류 선택·`size=50`을 사용해 HTTP 상태, 원본 상품 수, 품절 제외 수, 오류 코드와 캐시 여부만 출력합니다. 파일 변경·서비스 재시작·링크 생성은 하지 않습니다. `EMPTY`는 해당 순위 API의 빈 응답을 뜻하며 전체 상품 부재를 뜻하지 않습니다. `HAS_PRODUCTS`인데 사이트가 비어 있으면 상세 조회·품절 필터·링크 발급 경로를 추가 확인합니다. `HIT` 응답은 프록시 캐시임을 구분합니다.
-
-관리자 → 토스 이미지 관리에서도 **패션**과 하위 분류를 조회할 수 있습니다. `TOSS_IMAGE_BLOCKED_IDS`는 두 페이지에 동일하게 적용하고 원본 이미지 URL·광고 표시·발급된 쉐어링크 사용을 유지합니다. 프런트엔드 환경변수나 DB 추가는 없습니다.
-
 글과 사진은 공개 조회가 가능하며, 술 글은 관리자도 본인 글만 수정·삭제할 수 있습니다.
 술 사진은 최대 5장, 장당 5MB를 지원합니다.
 
@@ -129,13 +108,12 @@ Confirm sign up의 제목은 `[취향보관소] 환영합니다! 이메일을 �
 
 ## 공항·추천 상품
 
-메인의 공식 환율은 `https://oapi.koreaexim.go.kr/site/program/financial/exchangeJSON`으로 요청하며 `searchdate`는 `YYYYMMDD` 형식입니다. 기존 `www.koreaexim.go.kr` 홈페이지 호스트를 API 호출에 사용하지 않습니다. 키는 서버에서만 사용하고 조회 실패 시 ECB 환율을 유지합니다.
+메인의 공식 환율은 `https://oapi.koreaexim.go.kr/site/program/financial/exchangeJSON`으로 요청하며 `searchdate`는 `YYYYMMDD` 형식입니다. 기존 `www.koreaexim.go.kr` 홈페이지 호스트를 API 호출에 사용하지 않습니다. 키는 서버에서만 사용하며 조회 실패·미설정 시 환율 조회 불가를 안내합니다.
 
 - 공항 API는 항공편·T1 혼잡도·T2 혼잡도별 활용 승인이 필요합니다. 인증키는 서버에서만 사용합니다.
 - 혼잡도 자료가 10분 넘게 오래되면 대기 수치를 숨깁니다. 미운영 표시는 안내 운영시간 기준입니다.
 - 첫 조회가 오래된 혼잡도 캐시이면 캐시를 우회해 한 번 더 확인합니다. 추가 확인은 서버 인스턴스 내에서 2분간 공유하며, 원본도 오래됐으면 갱신 지연 안내를 유지합니다.
 - 항공편은 오늘 남은 일본행을 표시하고, 없으면 내일 오전 9시까지 표시합니다. 모든 시각은 KST입니다.
-- 토스 이미지는 공식 응답의 원본 썸네일을 사용합니다. 가공하지 않으며 사용 금지·삭제 요청 상품은 차단합니다.
 - `/admin/toss-images`는 조회용입니다. 차단 목록은 Vercel 환경변수에서 변경하고 재배포합니다.
 
 ## 검사·배포
@@ -170,7 +148,7 @@ npm run build
 
 main 푸시 후 Vercel 자동 배포를 사용합니다.
 메인 환율 카드는 달러·엔화만 표시하며 클릭하면 `/exchange-rates`에서 제공되는 전체 통화·최근 최대 7회 고시 그래프·양방향 계산기를 확인합니다. 통화 선택·검색·금액 변경은 브라우저에서 처리하며 별도 API 호출이나 DB 변경이 없습니다. 엔화·루피아의 100단위 고시는 계산할 때 1단위로 환산합니다.
-한국수출입은행은 기존 날짜별 전체 응답의 6시간 캐시를 재사용합니다. 장애·미설정 시 ECB 제공 자료를 `base=KRW&providers=ecb`로 한 번 조회하고 역환산하며 1시간 캐시합니다. 상세 페이지는 대체 출처와 고시일을 표시하고, 양쪽 조회가 모두 실패하면 계산기 대신 재시도 안내를 표시합니다. 별도 환경변수 추가는 없습니다.
+한국수출입은행은 기존 날짜별 전체 응답의 6시간 캐시를 재사용합니다. 장애·미설정 시 대체 제공기관을 호출하지 않고 조회 불가를 안내합니다.
 보안 패치·DB 보완 내용과 Supabase에서 확인할 항목은 [보안 점검 안내](./SECURITY-MAINTENANCE.md)를 참고합니다.
 GitHub Actions의 빌드 검사는 `.github/workflows/build-check.yml`에서 관리합니다.
 빌드 알림을 사용하면 Repository Secret에 `DISCORD_BUILD_WEBHOOK_URL`도 등록합니다.

@@ -62,19 +62,15 @@ test("no traffic is neutral; stale source data is a separate warning", () => {
 });
 test("optional official exchange setup is neutral without masking required provider configuration", () => {
   const { model } = harness({ env: { KOREAEXIM_API_KEY: "", DATA_GO_KR_API_KEY: "" } });
-  assert.equal(model.apiHealthPresentation("exchange-koreaexim", undefined, instant).label, "선택 연동 미설정");
+  assert.equal(model.apiHealthPresentation("exchange-koreaexim", undefined, instant).label, "API 설정 필요");
   assert.equal(model.apiHealthPresentation("exchange-koreaexim", undefined, instant).tone, "gray");
   assert.equal(model.apiHealthPresentation("icn-flights", undefined, instant).label, "API 설정 필요");
 });
-test("homepage exchange lookup records ECB reads when the optional official key is absent", async () => {
-  const h = harness({ env: { KOREAEXIM_API_KEY: "" } }); const urls = [];
-  const { getExchangeRateSnapshot } = h.load("src/data/exchangeRates.ts", {}, { fetch: async url => {
-    urls.push(url); const base = new URL(url).searchParams.get("base");
-    return { ok: true, json: async () => [{ date: "2026-11-17", base, quote: "JPY", rate: 0.1 }, { date: "2026-11-17", base, quote: "USD", rate: 0.001 }] };
-  } });
-  assert.equal((await getExchangeRateSnapshot()).source, "frankfurter");
-  assert.ok(urls.length > 0 && urls.every(url => !url.includes("koreaexim")));
-  await h.afters.shift()(); assert.equal(h.writes[0].p_events.length, 1); assert.equal(h.writes[0].p_events[0].service, "exchange-ecb");
+test("missing official credentials do not request or observe a fallback provider", async () => {
+ const h = harness({ env: { KOREAEXIM_API_KEY: "" } }); const urls = [];
+ const { getExchangeRateSnapshot } = h.load("src/data/exchangeRates.ts", {}, { fetch: async url => { urls.push(url); throw Error("unexpected"); } });
+ assert.equal(await getExchangeRateSnapshot(), null);
+ assert.equal(urls.length, 0); assert.equal(h.afters.length, 0);
 });
 test("responses return before persistence; repeated state is throttled and batched", async () => {
   const h = harness();
@@ -139,15 +135,15 @@ test("admin panel renders safe configuration guidance without service key values
   const h = harness();
   const { AdminApiStatus } = h.load("src/components/admin/AdminApiStatus.tsx", {
     "react/jsx-runtime": jsx, "next/link": { default: ({ href, children, ...props }) => React.createElement("a", { href, ...props }, children) },
-    "./TossDiagnostic": { TossDiagnostic: () => null },
     "./AdminApiRefresh": { AdminApiRefresh: () => React.createElement("button", null, "기록 새로고침") },
     "@/lib/apiMonitoring": { getApiHealth: async () => ({ state: "unconfigured", rows: [] }), getApiStatistics: async () => ({ state: "unconfigured", data: null }) },
   });
   const html = renderToStaticMarkup(await AdminApiStatus({ user: admin, now: instant }));
   assert.ok(html.includes("외부 API 운영 현황") && html.includes("기록 저장 설정 필요") && html.includes("SUPABASE_SERVICE_ROLE_KEY"));
+  assert.ok(!html.includes("토스 추천 상품") && !html.includes("ECB 환율"));
   assert.ok(!html.includes("private-fixture-marker") && !html.includes("upstream-fixture-key"));
 });
-test("official exchange authentication failures preserve the ECB fallback and record both sources", async () => {
+test("official authentication failures remain unavailable and record only the official source", async () => {
   const h = harness(); const observations = [];
   const { getExchangeRateSnapshot } = h.load("src/data/exchangeRates.ts", { "@/lib/apiMonitoring": { observeApi: async (service, operation, classify) => {
     try { const value = await operation(); observations.push({ service, ...classify(value) }); return value; } catch (error) { observations.push({ service, ...h.model.failureObservation(error) }); throw error; }
@@ -155,7 +151,7 @@ test("official exchange authentication failures preserve the ECB fallback and re
     if (url.includes("koreaexim")) return { ok: true, json: async () => [{ result: 3 }] };
     const base = new URL(url).searchParams.get("base"); return { ok: true, json: async () => [{ date: "2026-11-17", base, quote: "JPY", rate: 0.1 }, { date: "2026-11-17", base, quote: "USD", rate: 0.001 }] };
   } });
-  const result = await getExchangeRateSnapshot(); assert.equal(result.source, "frankfurter"); assert.equal(observations.find((x) => x.service === "exchange-koreaexim").state, "authentication"); assert.equal(observations.find((x) => x.service === "exchange-ecb").state, "ok");
+  const result = await getExchangeRateSnapshot(); assert.equal(result, null); assert.equal(observations.find((x) => x.service === "exchange-koreaexim").state, "authentication"); assert.ok(observations.every(x => x.service === "exchange-koreaexim"));
 });
 test("official exchange uses the API host and compact dates, preserving currency units and source priority", async () => {
   const h = harness(); let requests = 0;
@@ -179,17 +175,17 @@ test("official exchange uses the API host and compact dates, preserving currency
   await h.afters.shift()(); assert.equal(h.writes[0].p_events.length, 1);
   assert.equal(h.writes[0].p_events[0].service, "exchange-koreaexim"); assert.equal(h.writes[0].p_events[0].state, "ok");
 });
-test("official exchange connection failures still serve ECB and preserve the real failure state", async () => {
+test("official connection failures return unavailable and preserve the real failure state", async () => {
   const h = harness();
   const { getExchangeRateSnapshot } = h.load("src/data/exchangeRates.ts", {}, { fetch: async raw => {
     const url = new URL(raw);
     if (url.hostname === "oapi.koreaexim.go.kr") throw new TypeError("fetch failed");
     return { ok: true, json: async () => [{ date: "2026-11-17", base: "KRW", quote: "JPY", rate: 0.1 }, { date: "2026-11-17", base: "KRW", quote: "USD", rate: 0.001 }] };
   } });
-  assert.equal((await getExchangeRateSnapshot()).source, "frankfurter");
+  assert.equal(await getExchangeRateSnapshot(), null);
   await h.afters.shift()();
   assert.equal(h.writes[0].p_events.find(event => event.service === "exchange-koreaexim").state, "network-error");
-  assert.equal(h.writes[0].p_events.find(event => event.service === "exchange-ecb").state, "ok");
+  assert.ok(h.writes[0].p_events.every(event => event.service === "exchange-koreaexim"));
 });
 
 test("suspended Toss status takes priority over previous success, failure and missing credentials", () => {

@@ -2,33 +2,13 @@ import { unstable_cache } from "next/cache";
 import { observeApi } from "@/lib/apiMonitoring";
 import { ApiRequestError, httpObservation } from "@/lib/apiMonitoringModel";
 
-import { buildKoreaEximRates, buildFrankfurterRates, type ExchangeRateSnapshot, type KoreaEximRate, type FrankfurterRate } from "@/lib/exchangeRateModel";
+import { buildKoreaEximRates, type ExchangeRateSnapshot, type KoreaEximRate } from "@/lib/exchangeRateModel";
 export type { ExchangeRatePoint, ExchangeRate, ExchangeRateSnapshot } from "@/lib/exchangeRateModel";
 
-const frankfurterEndpoint = "https://api.frankfurter.dev/v2/rates";
 const koreaEximEndpoint = "https://oapi.koreaexim.go.kr/site/program/financial/exchangeJSON";
 
 function formatDate(date: Date) {
   return date.toISOString().slice(0, 10);
-}
-
-async function fetchFrankfurterRates(from: string, to: string) {
-  const searchParams = new URLSearchParams({
-    base: "KRW",
-    providers: "ecb",
-    from,
-    to,
-  });
-  const response = await fetch(`${frankfurterEndpoint}?${searchParams}`, {
-    next: { revalidate: 60 * 60 },
-    signal: AbortSignal.timeout(5_000),
-  });
-
-  if (!response.ok) throw new ApiRequestError(httpObservation(response.status).state, response.status);
-
-  const rows = (await response.json()) as FrankfurterRate[];
-  if (!Array.isArray(rows)) throw new ApiRequestError("invalid-response");
-  return rows.filter((row) => row && typeof row === "object");
 }
 
 function getRecentSeoulDates(length: number) {
@@ -93,32 +73,13 @@ async function loadKoreaEximSnapshot(authKey: string, compact = false): Promise<
     : null;
 }
 
-async function getFrankfurterSnapshot(): Promise<ExchangeRateSnapshot | null> {
-  return observeApi("exchange-ecb", loadFrankfurterSnapshot, (snapshot) => ({ state: snapshot ? "ok" : "empty" }));
-}
-async function loadFrankfurterSnapshot(): Promise<ExchangeRateSnapshot | null> {
-  const today = new Date();
-  const from = new Date(today);
-  from.setUTCDate(from.getUTCDate() - 10);
-
-  const rows = await fetchFrankfurterRates(formatDate(from), formatDate(today));
-  const rates = buildFrankfurterRates(rows);
-  if (!rates.some((rate) => rate.code === "JPY") || !rates.some((rate) => rate.code === "USD")) return null;
-
-  const date = rates[0].points.at(-1)?.date;
-  return date
-    ? { date, rates, source: "frankfurter", sourceLabel: "ECB 기준 원화 환산" }
-    : null;
-}
-
 async function loadSnapshot(compact:boolean):Promise<ExchangeRateSnapshot> {
   let snapshot:ExchangeRateSnapshot|null=null;
-  try { snapshot=await getKoreaEximSnapshot(compact); } catch { /* Try the independent fallback once. */ }
-  if(!snapshot){try{snapshot=await getFrankfurterSnapshot();}catch{/* Do not cache failed reads. */}}
+  snapshot=await getKoreaEximSnapshot(compact);
   if(!snapshot)throw Error("Exchange snapshot unavailable");
   return compact ? {...snapshot,rates:snapshot.rates.filter(rate=>rate.code==="JPY"||rate.code==="USD").map(rate=>({...rate,points:rate.points.slice(-2)}))} : snapshot;
 }
-const readSnapshot=unstable_cache(async(day:string,compact:boolean)=>{void day;return loadSnapshot(compact);},["exchange-complete-snapshot-v2"],{revalidate:300});
+const readSnapshot=unstable_cache(async(day:string,compact:boolean)=>{void day;return loadSnapshot(compact);},["exchange-official-only-v3"],{revalidate:300});
 export async function getExchangeRateSnapshot(compact=false):Promise<ExchangeRateSnapshot|null> {
  try{return await readSnapshot(getRecentSeoulDates(1)[0],compact);}catch{return null;}
 }

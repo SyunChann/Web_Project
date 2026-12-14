@@ -57,8 +57,9 @@ test("statistics render accessible charts, daily data and an honest empty-histor
     "./AdminApiStatistics.module.css": { default: new Proxy({}, { get: (_, name) => String(name) }) },
   });
   const populated = renderToStaticMarkup(React.createElement(AdminApiStatistics, { data: sample() }));
-  assert.ok(populated.includes("80.0%") && populated.includes("190ms") && populated.includes('role="img"'));
+  assert.ok(populated.includes("100.0%") && populated.includes("1,000ms") && populated.includes('role="img"'));
   assert.ok(populated.includes("일별 수치 보기") && populated.includes("조회 소요") && populated.includes("한국 시간(KST)"));
+  assert.ok(!populated.includes("토스 추천 상품") && !populated.includes("ECB 환율"));
   const empty = renderToStaticMarkup(React.createElement(AdminApiStatistics, { data: { ...sample(), first_observation_at: null, daily: [] } }));
   assert.ok(empty.includes("관측 기록이 없습니다") && !empty.includes("100.0%"));
 });
