@@ -84,6 +84,8 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
   };
  }
  const {stationX,laneX,exitLine,bays:[busBay,cabBay]}=network;
+ const transfers=city?window.createFukuokaTransfers(network):null;
+ transfers?.prime();
  const crossing=network.crossing(city);
  const north=stationX-8,south=stationX+8;
  const busRoute=airport?null:service(city?
@@ -111,6 +113,7 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
  if(city){
   const gate=(x,z,key)=>gates.push({d:locate(busRoute,x,z),key});
   gate(exitLine+7.25,busBay.outlet,'exit');
+  gate(laneX,busBay.z+21-7.3,'transfer');
   for(const z of streets){
    if(z>=-64&&z<=227)gate(north,z+28.25,'ns');
    if(z> -64&&z<=227)gate(-807,z-28.25,'ns');
@@ -134,7 +137,7 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
    let gap=toStop;
    for(const {d,key} of gates){
     const distance=ahead(d);
-    if(lights[key]!==0)gap=Math.min(gap,distance>length-.0001?0:distance);
+    if(key==='transfer'?transfers.holds.bus:lights[key]!==0)gap=Math.min(gap,distance>length-.0001?0:distance);
    }
    const inBay=b.d<stations[2]||b.d>stations[11];
    b.speed=Math.min(b.speed+dt*3,inBay?8:16,Math.sqrt(7*gap));
@@ -292,12 +295,12 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
     if(waiting&&t-arrive<wait-.65)part(dir*3.48,16.16,door,.13,2.33,1.87,ink);
    }
    part(0,floor+4.58,shift,3.5,.39,Math.min(8,length*.43),'#adb9ba');
-   if(waiting)for(let j=0;j<1+(i*7+Math.floor(elapsed/(duration+wait)))%3;j++){
+   if(waiting&&!transfers)for(let j=0;j<1+(i*7+Math.floor(elapsed/(duration+wait)))%3;j++){
     const q=clamp((t-arrive-j*.94)/4,0,1),door=doors[j%doors.length];
     if(q>0)passengers.push([x+3.7+q*3.28,center+dir*door+q*(j-1)*3.4,15.06,pi/2,q,(local?40:0)+i*4+j]);
    }
   }
-  return {x,z,a:dir<0?pi:0,waiting,arrived:t-arrive,dir};
+  return {x,z,a:dir<0?pi:0,waiting,arrived:t-arrive,dir,trip:Math.floor(elapsed/(duration+wait))};
  }
  const landing=city?network.landing(naka):null;
  function cruise(close){
@@ -469,7 +472,7 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
   for(let i=0;i<(peak?4:hour<6?1:2);i++){
    const b=city?services[i]:i?busAt(roadTime+2+bus.period*i/4):bus;
    vehicle(b,'bus',white,close(b.x,b.z));
-   if(b.waiting&&close(b.x,b.z))for(let k=0;k<4;k++){
+   if(!city&&b.waiting&&close(b.x,b.z))for(let k=0;k<4;k++){
     const u=clamp((b.phase-.12*k)*1.8,0,1);
     const side=(city&&b.stop===0?-1:1)*(1.66+(1-u)*(city?4.86:b.stop<2?10.3:4.86));
     if(u<1)passengers.push([b.x+side*Math.cos(b.a)+k*.85*(1-u)*Math.sin(b.a),b.z-side*Math.sin(b.a)+k*.85*(1-u)*Math.cos(b.a),city&&b.stop===0?3.94:3.88,b.a-Math.sign(side)*pi/2,u,80+i*4+k]);
@@ -478,19 +481,16 @@ window.createFukuokaTransit=function({T,scene,city,streets,roads,naka,clamp,uplo
   if(city){
    targets.train=train(false,railTime+28,close);
    targets.local=train(true,railTime+14,close);
-   const t=targets.train.arrived;
-   if(t>=5&&t<36)for(let i=0;i<14;i++){
-    const q=clamp((t-5-i*.6)/19,0,1);
-    if(q<1)passengers.push([790-23*q,407+(i%4-1.5)*1.6+q*(i%2?40:-51),3.33,i%2?-0.55:-2.6,q,110+i]);
-   }
+   const taxis=[];
    for(let i=0;i<4;i++){
-    const taxi=taxiAt(time,i);
+    const taxi=taxiAt(time,i);taxis.push(taxi);
     vehicle(taxi,'taxi',i%2?tire:white,close(taxi.x,taxi.z));
-    if(taxi.waiting)passengers.push([laneX-7+5*taxi.phase,cabBay.z+8,3.95,pi/2,taxi.phase,140+i]);
+
    }
+   transfers.step(dt,hour,{train:targets.train,local:targets.local,buses:services.slice(0,peak?4:hour<6?1:2),taxis,taxiPhase:time%32});
   }else seafront();
   cruise(close);
   for(const mesh of pools)upload(mesh);
  }
- return {targets,passengers,spray,step,get clock(){return time}};
+ return {targets,passengers,spray,transfers,step,get clock(){return time}};
 };

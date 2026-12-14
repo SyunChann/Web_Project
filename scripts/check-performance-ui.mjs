@@ -10,8 +10,9 @@ const server=spawn(process.execPath,["node_modules/next/dist/bin/next","start","
 let serverLog="";server.stdout.on("data",d=>serverLog+=d);server.stderr.on("data",d=>serverLog+=d);
 const chrome=spawn(chromePath,["--enable-unsafe-swiftshader","--headless=new","--no-sandbox","--disable-dev-shm-usage","--remote-debugging-address=127.0.0.1","--remote-debugging-port=9433","--remote-allow-origins=*","--user-data-dir="+profile,"about:blank"],{stdio:"ignore"});
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const sceneErrors=[];
 async function until(check,timeout=30000){
-  const start=Date.now();while(Date.now()-start<timeout){try{const value=await check();if(value)return value;}catch{}await pause(150);}
+  const start=Date.now();while(Date.now()-start<timeout){if(sceneErrors.length)throw Error(sceneErrors.join("\n"));try{const value=await check();if(value)return value;}catch{}await pause(150);}
   throw Error("Browser check timed out");
 }
 let socket;
@@ -28,6 +29,10 @@ try {
   const shaderErrors=[];
   socket.addEventListener("message",event=>{
     const data=JSON.parse(event.data);
+    if(data.method==="Runtime.exceptionThrown"){
+      const detail=data.params.exceptionDetails;
+      if(detail.stackTrace?.callFrames?.some(f=>f.url.includes("/momochi/")))sceneErrors.push(detail.exception?.description||detail.text);
+    }
     if(data.method==="Runtime.consoleAPICalled" && data.params.type==="error"){
       const message=data.params.args.map(a=>a.value).join(" ");
       if(/Shader Error|VALIDATE_STATUS|WebGLProgram/.test(message))shaderErrors.push(message.slice(0,1100));
@@ -159,10 +164,10 @@ try {
     await until(()=>evaluate('document.querySelector("canvas").dataset.detail==="2"'));
     await evaluate(`document.querySelector('canvas').dataset.idle='false';document.querySelector('#street').value=String(${name==='city'?8:0});document.querySelector('#street').dispatchEvent(new Event('change'))`);
     await until(()=>evaluate('document.querySelector("canvas").dataset.idle==="true" && !document.querySelector("#places .on") && document.querySelector("#scale").innerText.length>0'),90000);
-    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?26:name==="airport"?26:18);
+    assert.equal(await evaluate('document.querySelector("#street").options.length'), name==="city"?27:name==="airport"?26:18);
     const walks=await evaluate(`Array.from(document.querySelector('#street').options).map(o=>o.text)`);
     for(const shop of ["요시노야","스키야","마츠야","야요이켄","이자카야","야키토리집"])assert.ok(walks.includes(shop));
-    for(const walk of name==="city"?["구시다 신사 참배길","텐진 중앙공원"]:name==="airport"?["공항 국내선","국내선 전망 데크","미카사강","국제선 주기장","공항 순찰로"]:["박물관 산책로"]){
+    for(const walk of name==="city"?["구시다 신사 참배길","텐진 중앙공원","역 환승 통로"]:name==="airport"?["공항 국내선","국내선 전망 데크","미카사강","국제선 주기장","공항 순찰로"]:["박물관 산책로"]){
       assert.ok(walks.includes(walk));
       await evaluate(`(()=>{
         const select=document.querySelector('#street');
@@ -178,8 +183,8 @@ try {
     if(name==="city"){
       assert.equal(await evaluate('!!window.fukuokaData || !!window.buildAirportDistrict || !!document.querySelector("#ride-plane")'),false);
       assert.ok(!walks.some(label=>/공항|동쪽|활주로/.test(label)));
-      const destinations=await evaluate(`Array.from(document.querySelector('#street').options).slice(-4).map(o=>o.text)`);
-      assert.deepEqual(destinations,["야타이 보행로","버스 승강장","택시 승강장","하카타 한큐 · KITTE"]);
+      const destinations=await evaluate(`Array.from(document.querySelector('#street').options).slice(-5).map(o=>o.text)`);
+      assert.deepEqual(destinations,["야타이 보행로","버스 승강장","택시 승강장","하카타 한큐 · KITTE","역 환승 통로"]);
     }
     await evaluate(`document.querySelector('#experience').click()`);
     assert.equal(await evaluate('document.querySelector("#explore").hidden'),false);
