@@ -97,3 +97,9 @@ test("Korean calendar day bounds include yesterday only, with fallback explicitl
   const invalid = await h.api.chickenPricesGET(request("collected_at=2026-12-13T00%3A00%3A00Z"));
   assert.equal(invalid.status, 400);
 });
+
+test("success caches expire at the Korean midnight boundary", async () => {
+  const h = harness({ now: "2026-12-14T14:59:50Z" });
+  const response = await h.api.chickenPricesGET(request());
+  assert.equal(response.headers.get("cache-control"), "public, max-age=10, s-maxage=10");
+});

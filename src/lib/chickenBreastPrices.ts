@@ -7,6 +7,11 @@ const cors = {
   "Access-Control-Allow-Headers": "Accept, Content-Type",
 };
 const fields = "product_name,brand,store,product_url,price_krw,shipping_krw,total_weight_g,category,price_per_100g,collected_at";
+type ChickenPrice = {
+  product_name: string; brand: string | null; store: string; product_url: string;
+  price_krw: number; shipping_krw: number | null; total_weight_g: number;
+  category: string; price_per_100g: number | null; collected_at: string;
+};
 const allowed = new Set(["limit", "offset", "brand", "store", "category", "collected_at"]);
 
 export function koreaPriceDates(now = Date.now()) {
@@ -43,8 +48,9 @@ export function parseChickenPriceQuery(url: URL) {
 }
 
 function json(body: unknown, status = 200) {
+  const ttl = Math.max(0, Math.min(300, Math.floor((Date.parse(koreaPriceDates().until) - Date.now()) / 1000)));
   return Response.json(body, { status, headers: { ...cors,
-    "Cache-Control": status === 200 ? "public, max-age=60, s-maxage=300" : "no-store",
+    "Cache-Control": status === 200 ? `public, max-age=${Math.min(60, ttl)}, s-maxage=${ttl}` : "no-store",
   } });
 }
 
@@ -69,7 +75,7 @@ export async function chickenPricesGET(request: Request) {
       if (latest.error) throw Error("Latest query failed");
       collectedAt = latest.data?.collected_at ?? null;
     }
-    let items = [];
+    let items: ChickenPrice[] = [];
     if (collectedAt) {
       let query = db.from("chicken_breast_prices").select(fields).eq("collected_at", collectedAt);
       for (const [key, value] of Object.entries(options.filters)) query = query.eq(key, value);

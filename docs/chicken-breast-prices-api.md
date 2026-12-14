@@ -46,7 +46,7 @@ console.log(data, meta.data_date, meta.is_fallback);
 
 price_per_100g는 수집기가 저장한 비교 단가를 그대로 제공합니다. 샘플은 배송비가 포함된 계산값이지만, 모든 판매처의 배송 조건을 API가 재계산하거나 보증하지 않습니다. shipping_krw의 null은 무료 배송이 아닌 미확인입니다. 단가 null은 마지막으로 정렬하며 동률은 상품 가격·내부 ID 순으로 고정합니다. 반환값은 필드 목록을 명시해 제한하고 내부 ID·created_at은 노출하지 않습니다.
 
-meta.date는 호출일의 한국 날짜, data_date는 실제 자료의 한국 날짜입니다. is_fallback=true면 전날 자료이므로 소비 사이트에서 표시해 주세요. 조회 가능한 수집 이력이 없으면 data=[], collected_at=null, data_date=null, is_fallback=false입니다. 정상 결과는 브라우저 60초·CDN 300초 캐시될 수 있으므로 실시간 결제 가격은 판매처에서 확인해야 합니다.
+meta.date는 호출일의 한국 날짜, data_date는 실제 자료의 한국 날짜입니다. is_fallback=true면 전날 자료이므로 소비 사이트에서 표시해 주세요. 조회 가능한 수집 이력이 없으면 data=[], collected_at=null, data_date=null, is_fallback=false입니다. 정상 결과는 브라우저 최대 60초·CDN 최대 300초 캐시되며 한국 날짜 변경 시각에 만료됩니다. 따라서 수집 직후에는 최대 5분의 반영 지연이 있을 수 있습니다.  실시간 결제 가격은 판매처에서 확인해야 합니다.
 
 성공 200, 파라미터 오류 400(INVALID_QUERY), DB 미설정·조회 실패·시간 초과 503(DATA_UNAVAILABLE). 오류는 no-store이며 DB 오류 내용·키는 반환하지 않습니다. OPTIONS는 204입니다. 다음 페이지는 has_more와 next_offset을 사용하세요.
 
