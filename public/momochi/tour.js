@@ -105,6 +105,7 @@ function block(x,z,w,d,h){
  for(let i=-d/2+4;i<d/2;i+=8)trim(x,3,z+i,w+1.1,h,1,wall);
  rect(x,z,w+1,d+1,white,h+2);rect(x,z,w-2,d-2,pick([metal,'#849c9c','#97a5a1']),h+3);
  trim(x-w*.19,h+4,z,w*.33,4,d*.38,white);trim(x+w*.23,h+4,z+3,4,2,4,'#5f7276');
+ window.detailFukuokaBuilding({part,x,z,w,d,h,style:window.fukuokaNeighborhood(area,x,z,naka)});
 }
 
 // Central Fukuoka: approximate local metres east/south of 33.590 N, 130.408 E.
@@ -373,11 +374,13 @@ function buildNeighborhoods(){
    for(let k=0;k<7;k++)tree(x+(rand()-.5)*Math.max(0,w-11),z+(rand()-.5)*Math.max(0,d-11),6+rand()*6,2.24);
    return;
   }
+  const style=window.fukuokaNeighborhood(area,x,z,naka);
   const h=rand(),high=w>17&&d>17&&h>.72;
   if(high&&h>.92){block(x,z,w,d,17+Math.floor(rand()*9)*5);return}
-  const height=high?23+Math.floor(rand()*5)*4:7+Math.floor(h*4)*4;
+  const height=high?(style==='hotel'?27:23)+Math.floor(rand()*5)*4:7+Math.floor(h*4)*4;
   const wall=pick(['#c5c2bc','#e8dbcb','#c5d0cf','#cc9a7b','#e8dfcf','#bcbab1','#b8a198','#f2eee4']);
   part(x,2,z,w,height,d,wall,0,'box','homes');
+  window.detailFukuokaBuilding({part,x,z,w,d,h:height,style});
   if(!high&&rand()<.47){
    const a=rand()<.5;
    part(x,height+2,z,(a?w:d)+.7,2+rand()*3,(a?d:w)+.7,pick(['#6c777f','#935849','#566570','#8f8783','#728d90','#456079']),a?0:Math.PI/2,'gable');
@@ -1015,12 +1018,14 @@ function promenade(x,z,y,n){
 }
 // The cherry avenue below uses one crown per sapling.
 const airport=east?window.buildAirportDistrict({part,rect,tree,trail,sign:shopSign,poolLight,frontages,streetLamp,bench}):null;
+const wetMaterials=[];
 let fieldMaterial;
 if(airport){
  deck.height=airport.height;
  // Airport rivers and profiled road decks use shared world coordinates.
  // Keep them in a handful of static buffers, including on mobile.
  const stone=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9});
+ wetMaterials.push(stone);
  water.side=T.DoubleSide;
  for(const [kind,triangles] of Object.entries(airport.surfaces)){
   const vertices=new Float32Array(triangles.length*9),rgb=new Float32Array(vertices.length);
@@ -1195,6 +1200,7 @@ if(downtown){
 }
 const shopViews=window.addFukuokaShops({city:downtown,east,frontages,part,fine,sign:shopSign,trail,poolLight,clerks,labels,seats});
 if(!east)window.addFukuokaStreets({city:downtown,roads:roadCenters,streets,naka,height:deck.height,part,fine,glow,rect,trail,sign:shopSign,bench,tree});
+const journeys=window.createFukuokaJourneys(paths,{area,naka,shops:shopViews,height:deck.height});
 const walkers=[];
 for(const path of paths)for(let i=0;i<path.count;i++){
  const offset=(i+.2+.6*rand())*path.length/path.count;
@@ -1204,6 +1210,8 @@ for(const path of paths)for(let i=0;i<path.count;i++){
  }:{path,offset,speed});
 }
 // Camera stops are off the paths, away from lanterns, stairs and planters.
+walkers.forEach((w,id)=>{w.journey=journeys(w.path,id)});
+const rainWaits=new Map();
 const photoSpots=[[188.8,-136.6,3.54],[195,-141,3.76],[163,-131.8,2.69],[161,-141.4,2.5]];
 const crossing=east?null:window.createFukuokaCrossing(Math.floor(Math.random()*0xffffffff));
 const crossers=24;
@@ -1274,7 +1282,7 @@ function pedestrians(viewer){
    visible++;return;
   }
   const base=sitting?.35:role==='bow'?.19:0;
-  if(experience.rain&&!bike&&!sitting&&role!=='inside'&&role!=='cook'){
+  if(experience.rain&&!bike&&!sitting&&role!=='inside'&&role!=='cook'&&role!=='shelter'){
    prop(.28,1.82,0,.042,1.19,.042,'#463b32');
    prop(.06,2.29,0,1,1,1,['#f6decd','#6486ac','#b4524d','#4a685d'][index%4],0,umbrellas);
   }
@@ -1313,6 +1321,11 @@ function pedestrians(viewer){
    prop(0,phoneY,phoneZ-.028,.161,.282,.014,'#8bc9dc');
    prop(.042,phoneY+.097,phoneZ+.029,.07,.074,.019,'#91a3ad');
   }
+  if(role==='shopper')prop(.34,.73,.06,.23,.39,.2,'#ded3b6');
+  if(role==='commuter'){
+   prop(.38,.69,-.09,.17,.5,.43,'#3c3530');
+   prop(.38,.99,-.09,.08,.11,.18,'#5c4f43');
+  }
   if(index%11===0)prop(0,1.31-base,.18,.065,.34,.035,'#a03739');
   if(index%13===0&&role!=='cook')prop(0,1.84-base,.08,.42,.14,.45,'#dbad40');
   piece(0,0,1.64-base,role==='bow'?.33:0,.35,.36,.35);piece(6,0,1.82-base,role==='bow'?.33:0,.38,.13,.39);
@@ -1346,18 +1359,30 @@ function pedestrians(viewer){
  }
  // Separate the handful of visitors at junctions without testing the entire city.
  const visitors=[];
- for(const [id,{path,offset,speed}] of walkers.entries()){
+ for(const [id,walker] of walkers.entries()){
+  let {path,offset,speed}=walker;
+  const trip=walker.journey?.(walked,hour);
+  if(trip?.hidden)continue;
+  if(trip)path=trip.path;
+  if(path.sheltered){
+   if(experience.rain&&!rainWaits.has(id))rainWaits.set(id,{since:walked,at:walked-(walker.shelterDelay||0)});
+   if(!experience.rain&&rainWaits.has(id)){
+    walker.shelterDelay=(walker.shelterDelay||0)+walked-rainWaits.get(id).since;rainWaits.delete(id);
+   }
+  }
   const jog=!path.shrine&&id%9===0&&path.loop;
   const s=speed*(jog?1.65:1);
   if(hour<6&&id%5||hour>=22&&id%2)continue;
   const period=path.length*(path.loop?1:2);
-  const phase=((offset+walked*s)%period+period)%period;
+  const pathTime=rainWaits.get(id)?.at??walked-(walker.shelterDelay||0);
+  const phase=((offset+pathTime*s)%period+period)%period;
   const distance=path.loop?phase:path.length-Math.abs(path.length-phase);
   const span=path.spans.find(p=>p.start+p.size>=distance)||path.spans.at(-1);
   const t=(distance-span.start)/span.size,dir=(phase>path.length?-1:1)*Math.sign(s);
   const lane=dir*(path.shrine?(path.width===10?2.65:.87):path.bike?.8:Math.min((path.width||4)/2-.46,(path.width>=4||path.y===2.79?1.01:.46)+id%3*.28));
-  const a=span.angle+(dir<0?Math.PI:0);
-  let x=span.x+t*span.dx+Math.cos(span.angle)*lane,z=span.z+t*span.dz-Math.sin(span.angle)*lane;
+  const a=trip?trip.a:span.angle+(dir<0?Math.PI:0);
+  let x=trip?trip.x+Math.cos(a)*.47:span.x+t*span.dx+Math.cos(span.angle)*lane;
+  let z=trip?trip.z-Math.sin(a)*.47:span.z+t*span.dz-Math.sin(span.angle)*lane;
   if(path.shrine){
    for(const v of visitors){
     const dx=x-v.x,dz=z-v.z;
@@ -1370,11 +1395,11 @@ function pedestrians(viewer){
    }
    visitors.push({x,z});
   }
-  const role=path.shrine?'visitor':path.y===2.33?'inside':id%7===0?'luggage':path.loop&&id%5===0?'dog':'';
-  const gait=Math.sin(walked*(jog?9:6)+id)*(jog?.68:.43);
+  const role=path.sheltered?'shelter':path.shrine?'visitor':path.y===2.33?'inside':trip?.purpose==='commute'?'commuter':trip?.purpose==='tourist'?'luggage':trip?.waiting?'shopper':id%7===0?'luggage':path.loop&&id%5===0?'dog':'';
+  const gait=trip?.waiting||rainWaits.has(id)?0:Math.sin(walked*(jog?9:6)+id)*(jog?.68:.43);
   const y=path.y+((path.bridge||path.y===3.89||path.y===3.73)?deck.height(x,z):0);
   person(3*id,x,z,y,a,gait,false,path.bike,role);
-  if(id%7===2&&path.width>=6&&hour>=6&&!path.bike&&!path.shrine){
+  if(!trip&&!path.sheltered&&id%7===2&&path.width>=6&&hour>=6&&!path.bike&&!path.shrine){
    person(3*id+1,x+.82*Math.cos(a),z-.82*Math.sin(a),y,a,-gait);
    if(id%3===0&&path.width>=8)person(3*id+2,x+1.54*Math.cos(a),z-1.54*Math.sin(a),y,a,gait);
   }
@@ -1456,6 +1481,8 @@ function ground(kind,period){
  return material;
 }
 const surfaces={grass:ground('grass',11),paving:ground('paving',14),water,sand:ground('sand',7)};
+const rainStreets=window.createFukuokaRainStreets({T,scene,paths,lights:poolsOfLight,height:deck.height,upload});
+for(const mat of [surfaces.paving,...wetMaterials])rainStreets.surface(mat);
 if(east){
  fieldMaterial.map=pattern(ctx=>{
   ctx.fillStyle='#f5f5f5';ctx.fillRect(0,0,256,256);
@@ -1516,6 +1543,7 @@ function drawPaths(){
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
  geo.setIndex(indices);geo.computeVertexNormals();
  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({map:surfaces.paving.map,vertexColors:true,side:T.DoubleSide,roughness:.94}));
+ rainStreets.surface(mesh.material);
  mesh.receiveShadow=true;scene.add(mesh);
 }
 drawPaths();
@@ -1638,6 +1666,7 @@ for(const [key,items] of Object.entries(batches)){
  const [kind,shape]=key.split('-');
  const level=(['fine','lights','reflection','shutter','market','diner','yatai','cafe','gyudon','pub'].includes(kind)||/^(ns|ew|exit|crossing)(red|green|amber)$/.test(kind))?2:kind==='trim'?1:0;
  const mat=materials[key]=surfaces[kind] || new T.MeshStandardMaterial({roughness:.83});
+ if(kind==='city')rainStreets.surface(mat);
  if(kind==='homes'||kind==='windows'&&shape==='box'){
   const homes=kind==='homes';
   mat.map=homes?bays:windowMap;
@@ -1989,6 +2018,8 @@ function frame(now){
  viewer.updateMatrixWorld();
  pedestrians(viewer);
  experience.weatherFrame(transit.clock,lightMode);
+ rainStreets.frame({rain:experience.rain,dt:elapsed,time:transit.clock,sky,light:lightMode,view:eye,range,vehicles:transit.spray,isOpen,hour:experience.hour});
+ canvas.dataset.wet=rainStreets.wetness.toFixed(2);
  meshes['trees-leaf'].visible=!winter&&(previousLevel===0||renderer.shadowMap.needsUpdate);
  $('#north i').style.transform='rotate('+a+'rad)';
  const scale=[500,200,100,50,20,10,5,2,1].find(m=>m*innerWidth/width<100)||1;
