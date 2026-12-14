@@ -22,6 +22,23 @@ export const internalOpenApi = {
   servers: [{ url: "/", description: "현재 접속한 사이트" }],
   tags: [{name:"작성자 사진",description:"공개 글 작성자 사진 조회"},{ name: "애니 신작", description: "AniList 연동 일정 조회" }, { name: "회원가입", description: "닉네임 사용 가능 여부 확인" }],
   paths: {
+    "/api/v1/chicken-breast-prices": {
+      get: {
+        operationId: "getChickenBreastPrices", summary: "외부 사이트용 닭가슴살 최신 수집 가격", security: [],
+        description: "CORS * 공개 읽기 전용 API. 한국 시간 당일 최신 수집분을 사용하고 없으면 전날 최신분으로 대체합니다. 오늘·전날 모두 없으면 빈 배열입니다. 선택한 collected_at 수집분을 100g당 저장 단가 오름차순으로 조회합니다. collected_at을 재사용해 페이지 조회의 수집분을 고정할 수 있습니다. 배송비 null은 미확인입니다. 자세한 예시는 docs/chicken-breast-prices-api.md를 참고하세요.",
+        parameters: [
+          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } },
+          { name: "offset", in: "query", schema: { type: "integer", minimum: 0, maximum: 10000, default: 0 } },
+          ...["brand", "store", "category"].map(name => ({ name, in: "query", schema: { type: "string", maxLength: 80 } })),
+          { name: "collected_at", in: "query", schema: { type: "string", format: "date-time" } },
+        ],
+        responses: {
+          "200": { description: "data 가격 배열과 meta 호출일·자료 날짜·전날 대체 여부·수집 시각·페이지 정보. 빈 데이터도 200.", content: json({ type: "object", required: ["data", "meta"], properties: { data: { type: "array", items: { type: "object" } }, meta: { type: "object" } } }) },
+          "400": { description: "INVALID_QUERY · 잘못되거나 중복된 조회 조건" },
+          "503": { description: "DATA_UNAVAILABLE · DB 미설정, 조회 실패 또는 시간 초과" },
+        },
+      },
+    },
     "/api/fukuoka/weather": {
       get: {
         operationId: "getFukuokaWeather", summary: "후쿠오카 지도용 일본기상청 강수 관측과 하늘 예보", security: [],
