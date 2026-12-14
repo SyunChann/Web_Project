@@ -40,7 +40,7 @@ test("district facades remain inside rotated lots and below their roof",()=>{
  assert.equal(window.fukuokaNeighborhood("airport",4500,200),"residential");
 });
 test("errands use connected sidewalks without jumping to a nearby road or upper deck",()=>{
- const a=path([[0,0],[0,100]]),b=path([[-100,50],[100,50]]);
+ const a=path([[0,0],[0,100]],3.25),b=path([[-100,50],[100,50]],3.29);
  const separated=path([[3,0],[3,40]]),upper=path([[0,0],[0,100]],14);
  const plan=window.createFukuokaJourneys([a,b,separated,upper],{
   area:"city",naka:()=>-400,shops:new Map([[0,{x:100,z:50}]])
@@ -54,7 +54,7 @@ test("errands use connected sidewalks without jumping to a nearby road or upper 
  assert.deepEqual(sample(),samples);
  assert.ok(samples.some(p=>p.waiting)&&samples.some(p=>Math.abs(p.x)>10));
  for(const p of samples){
-  assert.ok(Number.isFinite(p.x+p.z+p.a)&&p.path.y===3.89);
+  assert.ok(Number.isFinite(p.x+p.z+p.a)&&[3.25,3.29].includes(p.path.y));
   assert.ok(Math.abs(p.x)<.001||Math.abs(p.z-50)<.001);
  }
  assert.equal(plan({...a,bike:true},8),null);

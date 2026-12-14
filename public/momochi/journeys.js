@@ -3,7 +3,7 @@
 window.createFukuokaJourneys=function(paths,{area,naka,shops,height=()=>0}){
  const edges=[],nodes=[],lookup=new Map(),cache=new Map();
  const level=(p,x,z)=>p.y+((p.bridge||p.y===3.89||p.y===3.73)?height(x,z):0);
- const key=(x,z,y)=>Math.round(x*50)+","+Math.round(z*50)+","+Math.round(y*10);
+ const key=(x,z)=>Math.round(x*50)+","+Math.round(z*50);
  const eligible=paths.filter(p=>!p.bike&&!p.shrine&&!p.sheltered&&!p.shops&&p.y!==2.33&&p.length>18);
  for(const path of eligible)for(const span of path.spans){
   edges.push({...span,path,cuts:[0,1]});
@@ -22,9 +22,10 @@ window.createFukuokaJourneys=function(paths,{area,naka,shops,height=()=>0}){
   }
  }
  function node(x,z,y){
-  const k=key(x,z,y);
-  if(!lookup.has(k)){lookup.set(k,nodes.length);nodes.push({x,z,y,links:[]})}
-  return lookup.get(k);
+  const k=key(x,z),bucket=lookup.get(k)||[];
+  const existing=bucket.find(i=>Math.abs(nodes[i].y-y)<.06);
+  if(existing!==undefined)return existing;
+  const index=nodes.length;nodes.push({x,z,y,links:[]});bucket.push(index);lookup.set(k,bucket);return index;
  }
  for(const e of edges){
   const cuts=[...new Set(e.cuts)].sort((a,b)=>a-b);
@@ -70,7 +71,7 @@ window.createFukuokaJourneys=function(paths,{area,naka,shops,height=()=>0}){
  }
  return (path,id)=>{
   if(!eligible.includes(path)||id%4!==0)return null;
-  const first=path.spans[0],start=lookup.get(key(first.x,first.z,level(path,first.x,first.z)));
+  const first=path.spans[0],start=node(first.x,first.z,level(path,first.x,first.z));
   const purpose=['commute','lunch','tourist','errand'][Math.floor(id/4)%4];
   const options=routes(start,purpose),route=options[id%Math.max(1,options.length)];
   if(!route)return null;
