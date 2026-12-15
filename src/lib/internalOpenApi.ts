@@ -13,32 +13,285 @@ export const internalOpenApi = {
 
 - 문서와 명세 JSON은 관리자만 볼 수 있습니다.
 - 아래 공개 API 자체는 로그인 없이 조회할 수 있습니다.
-- 이 문서에서는 애니 신작 GET 조회만 직접 실행할 수 있습니다. 작성자 사진은 이미지용 리다이렉트 명세를 제공합니다.
+- 이 문서에서는 애니 신작·닭가슴살 가격 GET 조회를 직접 실행할 수 있습니다. 작성자 사진은 이미지용 리다이렉트 명세를 제공합니다.
 
 항공편·혼잡도·환율 등도 외부 API를 사용합니다. 다만 Next.js 서버에서 직접 호출하므로 이 사이트의 별도 JSON API로 등록되어 있지 않습니다.
 
 외부 API의 장애·응답시간 기록은 관리자 메뉴의 **외부 API 현황**에서 확인하세요.`,
   },
   servers: [{ url: "/", description: "현재 접속한 사이트" }],
-  tags: [{name:"작성자 사진",description:"공개 글 작성자 사진 조회"},{ name: "애니 신작", description: "AniList 연동 일정 조회" }, { name: "회원가입", description: "닉네임 사용 가능 여부 확인" }],
+  tags: [{ name: "닭가슴살 가격", description: "외부 사이트용 수집 가격 공개 조회" },{name:"작성자 사진",description:"공개 글 작성자 사진 조회"},{ name: "애니 신작", description: "AniList 연동 일정 조회" }, { name: "회원가입", description: "닉네임 사용 가능 여부 확인" }],
   paths: {
     "/api/v1/chicken-breast-prices": {
-      get: {
-        operationId: "getChickenBreastPrices", summary: "외부 사이트용 닭가슴살 최신 수집 가격", security: [],
-        description: "CORS * 공개 읽기 전용 API. 한국 시간 당일 최신 수집분을 사용하고 없으면 전날 최신분으로 대체합니다. 오늘·전날 모두 없으면 빈 배열입니다. 선택한 collected_at 수집분을 100g당 저장 단가 오름차순으로 조회합니다. collected_at을 재사용해 페이지 조회의 수집분을 고정할 수 있습니다. 배송비 null은 미확인입니다. 자세한 예시는 docs/chicken-breast-prices-api.md를 참고하세요.",
-        parameters: [
-          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } },
-          { name: "offset", in: "query", schema: { type: "integer", minimum: 0, maximum: 10000, default: 0 } },
-          ...["brand", "store", "category"].map(name => ({ name, in: "query", schema: { type: "string", maxLength: 80 } })),
-          { name: "collected_at", in: "query", schema: { type: "string", format: "date-time" } },
-        ],
-        responses: {
-          "200": { description: "data 가격 배열과 meta 호출일·자료 날짜·전날 대체 여부·수집 시각·페이지 정보. 빈 데이터도 200.", content: json({ type: "object", required: ["data", "meta"], properties: { data: { type: "array", items: { type: "object" } }, meta: { type: "object" } } }) },
-          "400": { description: "INVALID_QUERY · 잘못되거나 중복된 조회 조건" },
-          "503": { description: "DATA_UNAVAILABLE · DB 미설정, 조회 실패 또는 시간 초과" },
+  "get": {
+    "tags": [
+      "닭가슴살 가격"
+    ],
+    "operationId": "getChickenBreastPrices",
+    "summary": "닭가슴살 최신 수집 가격 · 외부 사이트용 공개 조회",
+    "security": [],
+    "description": "**인증·기본 조회**\n\n로그인/API 키 없이 GET합니다. CORS *이며 쿠키·Supabase 키는 필요 없습니다.\n필터 없이 조회: https://syun-archive.vercel.app/api/v1/chicken-breast-prices?limit=100\n\n**날짜·수집**\n\n한국 시간 매일 08:00·20:00 수집 예정입니다. API가 수집을 실행하지 않습니다.\n당일 최신 collected_at을 사용하고 없으면 전날 최신 수집분을 줍니다. 오늘·전날 모두 없으면 200과 빈 data입니다.\nmeta.date는 호출일, data_date는 자료 날짜, is_fallback은 전날 자료 여부입니다.\n선택한 수집분에 필터를 적용하며 결과가 없다고 전날로 바꾸지 않습니다.\n\n**전체 조회**\n\n기본 20개, 최대 100개입니다. has_more=true이면 next_offset으로 반복하고 첫 응답의 collected_at을 고정합니다.\nall=true 옵션과 전체 건수(total)는 없습니다. offset은 10000까지입니다. 한국 날짜 변경으로 고정 수집분이 허용 범위를 벗어나면 첫 페이지부터 다시 조회하세요.\n시간대의 +는 URL 인코딩해야 합니다.\n\n**가격 해석**\n\n100g당 저장 단가 오름차순(null 마지막), 동률이면 상품 가격·내부 ID 순입니다.\nshipping_krw=null은 미확인이며 무료 배송이 아닙니다. 단가를 API가 재계산하지 않습니다.\n수집된 상품 범위의 비교 정보이며 전체 판매처의 실시간 최저가를 보장하지 않습니다. 실제 결제 가격은 판매처에서 확인하세요.\n\n정상·빈 응답은 최대 5분 캐시되어 수집 직후 반영이 지연될 수 있습니다. DB 오류와 키는 노출하지 않습니다.\n\n[전체 조회 코드와 필드 설명](https://github.com/SyunChann/Web_Project/blob/main/docs/chicken-breast-prices-api.md) · [Postman Collection](https://github.com/SyunChann/Web_Project/blob/main/docs/chicken-breast-prices.postman_collection.json)",
+    "parameters": [
+      {
+        "name": "limit",
+        "in": "query",
+        "description": "페이지 크기. 한 번에 전부 반환하는 옵션은 없음.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
         },
+        "example": 100
       },
-    },
+      {
+        "name": "offset",
+        "in": "query",
+        "description": "건너뛸 상품 수. 다음 페이지는 meta.next_offset 사용.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 0
+        }
+      },
+      {
+        "name": "brand",
+        "in": "query",
+        "description": "앞뒤 공백 제거 후 정확 일치. 다른 필터와 AND. 실제 응답 값을 사용.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        }
+      },
+      {
+        "name": "store",
+        "in": "query",
+        "description": "앞뒤 공백 제거 후 정확 일치. 다른 필터와 AND. 실제 응답 값을 사용.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        }
+      },
+      {
+        "name": "category",
+        "in": "query",
+        "description": "앞뒤 공백 제거 후 정확 일치. 다른 필터와 AND. 실제 응답 값을 사용.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        }
+      },
+      {
+        "name": "collected_at",
+        "in": "query",
+        "description": "오늘·전날이며 미래가 아닌 수집 시각. 다음 페이지는 첫 응답의 meta.collected_at 그대로 사용.",
+        "schema": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "정상. 빈 data도 성공이며 meta로 수집분 존재 여부 확인.",
+        "headers": {
+          "Access-Control-Allow-Origin": {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "*"
+              ]
+            },
+            "description": "다른 出처의 인증 없는 GET 허용"
+          },
+          "Cache-Control": {
+            "schema": {
+              "type": "string"
+            },
+            "description": "정상 최대 max-age=60, s-maxage=300; 한국 자정 만료. 오류는 no-store"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ChickenPricesResponse"
+            },
+            "examples": {
+              "latest": {
+                "summary": "당일 최신 자료 (설명용 예시)",
+                "value": {
+                  "data": [
+                    {
+                      "product_name": "예시 닭가슴살 1kg",
+                      "brand": "예시 브랜드",
+                      "store": "예시 판매처",
+                      "product_url": "https://example.com/product",
+                      "price_krw": 7990,
+                      "shipping_krw": 3000,
+                      "total_weight_g": 1000,
+                      "category": "raw_frozen",
+                      "price_per_100g": 1099,
+                      "collected_at": "2026-12-14T08:00:00+09:00"
+                    }
+                  ],
+                  "meta": {
+                    "currency": "KRW",
+                    "collected_at": "2026-12-14T08:00:00+09:00",
+                    "date": "2026-12-14",
+                    "timezone": "Asia/Seoul",
+                    "data_date": "2026-12-14",
+                    "is_fallback": false,
+                    "collection_schedule_kst": [
+                      "08:00",
+                      "20:00"
+                    ],
+                    "limit": 100,
+                    "offset": 0,
+                    "has_more": false,
+                    "next_offset": null,
+                    "sort": "price_per_100g",
+                    "filters": {}
+                  }
+                }
+              },
+              "fallback": {
+                "summary": "전날 대체 자료",
+                "value": {
+                  "data": [
+                    {
+                      "product_name": "예시 닭가슴살 1kg",
+                      "brand": "예시 브랜드",
+                      "store": "예시 판매처",
+                      "product_url": "https://example.com/product",
+                      "price_krw": 7990,
+                      "shipping_krw": 3000,
+                      "total_weight_g": 1000,
+                      "category": "raw_frozen",
+                      "price_per_100g": 1099,
+                      "collected_at": "2026-12-14T08:00:00+09:00"
+                    }
+                  ],
+                  "meta": {
+                    "currency": "KRW",
+                    "collected_at": "2026-12-14T08:00:00+09:00",
+                    "date": "2026-12-15",
+                    "timezone": "Asia/Seoul",
+                    "data_date": "2026-12-14",
+                    "is_fallback": true,
+                    "collection_schedule_kst": [
+                      "08:00",
+                      "20:00"
+                    ],
+                    "limit": 100,
+                    "offset": 0,
+                    "has_more": false,
+                    "next_offset": null,
+                    "sort": "price_per_100g",
+                    "filters": {}
+                  }
+                }
+              },
+              "empty": {
+                "summary": "오늘·전날 자료 없음",
+                "value": {
+                  "data": [],
+                  "meta": {
+                    "currency": "KRW",
+                    "collected_at": null,
+                    "date": "2026-12-14",
+                    "timezone": "Asia/Seoul",
+                    "data_date": null,
+                    "is_fallback": false,
+                    "collection_schedule_kst": [
+                      "08:00",
+                      "20:00"
+                    ],
+                    "limit": 100,
+                    "offset": 0,
+                    "has_more": false,
+                    "next_offset": null,
+                    "sort": "price_per_100g",
+                    "filters": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "잘못되거나 중복된 파라미터, 범위 밖 수집 시각. 쿼리를 수정하세요.",
+        "headers": {
+          "Access-Control-Allow-Origin": {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "*"
+              ]
+            },
+            "description": "다른 出처의 인증 없는 GET 허용"
+          },
+          "Cache-Control": {
+            "schema": {
+              "type": "string"
+            },
+            "description": "정상 최대 max-age=60, s-maxage=300; 한국 자정 만료. 오류는 no-store"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ChickenPricesError"
+            },
+            "example": {
+              "error": {
+                "code": "INVALID_QUERY",
+                "message": "조회 조건을 확인해 주세요."
+              }
+            }
+          }
+        }
+      },
+      "503": {
+        "description": "DB 미설정·조회 실패·8초 제한 등. 잠시 후 재시도하세요.",
+        "headers": {
+          "Access-Control-Allow-Origin": {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "*"
+              ]
+            },
+            "description": "다른 出처의 인증 없는 GET 허용"
+          },
+          "Cache-Control": {
+            "schema": {
+              "type": "string"
+            },
+            "description": "정상 최대 max-age=60, s-maxage=300; 한국 자정 만료. 오류는 no-store"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ChickenPricesError"
+            },
+            "example": {
+              "error": {
+                "code": "DATA_UNAVAILABLE",
+                "message": "가격 데이터를 조회할 수 없습니다."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+},
     "/api/fukuoka/weather": {
       get: {
         operationId: "getFukuokaWeather", summary: "후쿠오카 지도용 일본기상청 강수 관측과 하늘 예보", security: [],
@@ -121,6 +374,214 @@ export const internalOpenApi = {
     },
   },
   components: { schemas: {
+ChickenBreastPrice: {
+  "type": "object",
+  "required": [
+    "product_name",
+    "brand",
+    "store",
+    "product_url",
+    "price_krw",
+    "shipping_krw",
+    "total_weight_g",
+    "category",
+    "price_per_100g",
+    "collected_at"
+  ],
+  "properties": {
+    "product_name": {
+      "type": "string",
+      "description": "상품명"
+    },
+    "brand": {
+      "type": "string",
+      "description": "브랜드. 미확인이면 null",
+      "nullable": true
+    },
+    "store": {
+      "type": "string",
+      "description": "판매처"
+    },
+    "product_url": {
+      "type": "string",
+      "description": "원문 상품 주소",
+      "format": "uri"
+    },
+    "price_krw": {
+      "type": "number",
+      "description": "상품 가격(원)"
+    },
+    "shipping_krw": {
+      "type": "number",
+      "description": "배송비(원). null은 미확인으로 무료 배송과 다름",
+      "nullable": true
+    },
+    "total_weight_g": {
+      "type": "number",
+      "description": "총 중량(g)"
+    },
+    "category": {
+      "type": "string",
+      "description": "수집기가 저장한 분류. 별도 고정 열거 목록 없음"
+    },
+    "price_per_100g": {
+      "type": "number",
+      "description": "수집기에 저장된 100g당 비교 단가. API에서 배송 조건 등을 재계산하지 않음",
+      "nullable": true
+    },
+    "collected_at": {
+      "type": "string",
+      "description": "같은 수집분을 식별하는 시각. 시간대 포함 ISO 8601",
+      "format": "date-time"
+    }
+  }
+},
+ChickenPriceMeta: {
+  "type": "object",
+  "required": [
+    "currency",
+    "collected_at",
+    "date",
+    "timezone",
+    "data_date",
+    "is_fallback",
+    "collection_schedule_kst",
+    "limit",
+    "offset",
+    "has_more",
+    "next_offset",
+    "sort",
+    "filters"
+  ],
+  "properties": {
+    "currency": {
+      "type": "string",
+      "enum": [
+        "KRW"
+      ]
+    },
+    "collected_at": {
+      "type": "string",
+      "format": "date-time",
+      "nullable": true,
+      "description": "선택한 수집분. 다음 페이지에도 그대로 지정; 수집분 없으면 null"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "호출일의 한국 날짜"
+    },
+    "timezone": {
+      "type": "string",
+      "enum": [
+        "Asia/Seoul"
+      ]
+    },
+    "data_date": {
+      "type": "string",
+      "format": "date",
+      "nullable": true,
+      "description": "자료의 한국 날짜. 수집분 없으면 null"
+    },
+    "is_fallback": {
+      "type": "boolean",
+      "description": "전날 자료 사용 여부. 수집분 없으면 false"
+    },
+    "collection_schedule_kst": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "예정 수집 시간. 실제 저장 완료 시각과 다를 수 있음"
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "has_more": {
+      "type": "boolean"
+    },
+    "next_offset": {
+      "type": "integer",
+      "nullable": true,
+      "description": "다음 요청의 offset. 마지막 페이지면 null; 10000 초과 시 필터로 조회 범위를 나눔"
+    },
+    "sort": {
+      "type": "string",
+      "enum": [
+        "price_per_100g"
+      ]
+    },
+    "filters": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "brand": {
+          "type": "string"
+        },
+        "store": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        }
+      },
+      "description": "적용된 정확 일치 필터만 포함. 무필터는 {}"
+    }
+  }
+},
+ChickenPricesResponse: {
+  "type": "object",
+  "required": [
+    "data",
+    "meta"
+  ],
+  "properties": {
+    "data": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/ChickenBreastPrice"
+      }
+    },
+    "meta": {
+      "$ref": "#/components/schemas/ChickenPriceMeta"
+    }
+  }
+},
+ChickenPricesError: {
+  "type": "object",
+  "required": [
+    "error"
+  ],
+  "properties": {
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "INVALID_QUERY",
+            "DATA_UNAVAILABLE"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    }
+  }
+},
+
     AnimeReleases: { type: "object", required: ["year", "quarter", "items"], properties: {
       year: { type: "integer" }, quarter: { type: "number", minimum: 1, maximum: 4, description: "정상 요청은 정수 분기. 기존 핸들러는 소수 입력도 그대로 반환할 수 있음." }, items: { type: "array", items: ref("AnimeRelease") },
     } },

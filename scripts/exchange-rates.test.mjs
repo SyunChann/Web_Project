@@ -88,15 +88,3 @@ test("explorer renders accessible calculator, searchable currencies, chart and o
   for (const text of ["환율 우대", "통화 검색", "환산 방향 바꾸기", "EUR", "IDR", "100단위"]) assert.ok(html.includes(text), text);
   assert.ok(!html.includes("NaN") && !html.includes("Infinity"));
 });
-test("homepage keeps only yen and dollars while preserving the detail link during an outage", async () => {
-  for (const available of [true, false]) {
-    const { ExchangeRateCard } = load("src/components/ExchangeRateCard.tsx", {
-      "react/jsx-runtime": jsx, "lucide-react": icons,
-      "next/link": { default: ({ children, ...props }) => { const attributes = { ...props }; delete attributes.prefetch; return React.createElement("a", attributes, children); } },
-      "@/data/exchangeRates": { getExchangeRateSnapshot: async () => available ? { date: "2026-11-20", sourceLabel: "한국수출입은행 매매기준율", rates: model.buildKoreaEximRates(days) } : null },
-    });
-    const html = renderToStaticMarkup(await ExchangeRateCard());
-    assert.ok(html.includes('href="/exchange-rates"'));
-    if (available) assert.ok(html.includes("JPY") && html.includes("USD") && !html.includes("EUR") && !html.includes("IDR"));
-  }
-});

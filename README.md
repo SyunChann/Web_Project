@@ -107,6 +107,8 @@
 
 이메일 인증 후 글과 사진을 등록할 수 있습니다. 마이페이지에서 프로필 사진과 닉네임, 비밀번호를 관리합니다. 관리자는 콘텐츠와 외부 API의 운영 현황을 확인하고 OpenAPI 문서에서 내부 API의 요청과 응답을 살펴볼 수 있습니다.
 
+닭가슴살 수집 가격은 [공개 API 가이드](docs/chicken-breast-prices-api.md)와 [Postman Collection](docs/chicken-breast-prices.postman_collection.json)을 제공합니다. 인증 없이 조회하며, 한국 시간 당일 최신 수집분을 우선하고 없으면 전날 자료를 반환합니다. 무필터 전체 상품 조회는 최대 100개씩 페이지를 이동합니다.
+
 ## 기술과 실행 환경
 
 - **Next.js 16 · React 19 · TypeScript**로 App Router와 서버 렌더링을 사용합니다.
