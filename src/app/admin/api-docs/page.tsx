@@ -15,7 +15,7 @@ export default async function AdminApiDocsPage() {
       <AdminSectionNav active="api-docs" />
       <header className="space-y-3">
         <h1 className="text-2xl font-bold sm:text-3xl">내부 API 문서</h1>
-        <p className="text-sm leading-6 text-[#52616b]">사이트가 제공하는 JSON API의 요청·응답을 확인합니다. 애니 신작 GET만 직접 실행할 수 있으며, 닉네임 POST는 설명만 제공합니다.</p>
+        <p className="text-sm leading-6 text-[#52616b]">사이트가 제공하는 JSON API의 요청·응답을 확인합니다. 애니 신작·닭가슴살 가격 GET을 직접 실행할 수 있으며, 닉네임 POST는 설명만 제공합니다.</p>
         <p className="text-sm leading-6 text-[#52616b]">항공편·혼잡도·환율 등도 API를 사용합니다. 서버가 외부 API를 직접 호출하는 기능은 아래 ‘다른 데이터 호출 방식’에서 안내합니다.</p>
         <a href="/api/admin/openapi" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-bold text-[#be4b49] underline">OpenAPI JSON 보기</a>
       </header>

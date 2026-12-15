@@ -59,8 +59,12 @@ test("Swagger execution policy rejects mutations, other paths and off-site serve
   const origin = "https://preview.example.test";
   const allowed = restrictSwaggerRequest({ url: "/api/anilist/releases?year=2026&quarter=4", method: "GET" }, origin);
   assert.equal(allowed.credentials, "same-origin");
+  assert.equal(restrictSwaggerRequest({ url: "/api/v1/chicken-breast-prices?limit=100", method: "GET" }, origin).credentials, "same-origin");
   for (const request of [
     { url: "/api/account/nickname", method: "POST" },
+    { url: "/api/v1/chicken-breast-prices", method: "POST" },
+    { url: "/api/v1/chicken-breast-prices/extra", method: "GET" },
+    { url: "https://outside.example.test/api/v1/chicken-breast-prices", method: "GET" },
     { url: "/api/anilist/releases", method: "DELETE" },
     { url: "https://outside.example.test/api/anilist/releases", method: "GET" },
     { url: "/api/admin/openapi", method: "GET" },

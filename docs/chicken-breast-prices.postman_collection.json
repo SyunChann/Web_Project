@@ -1,0 +1,127 @@
+{
+  "info": {
+    "name": "취향 보관소 · 닭가슴살 최저가 API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "인증 없는 공개 GET API. 무필터 전체 상품은 1번 후 has_more가 true인 동안 2번을 반복합니다. 전체 이력이 아닌 당일 최신 수집분(없으면 전날)이며 자세한 내용은 chicken-breast-prices-api.md를 참고합니다."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://syun-archive.vercel.app"
+    },
+    {
+      "key": "collected_at",
+      "value": ""
+    },
+    {
+      "key": "next_offset",
+      "value": ""
+    },
+    {
+      "key": "category",
+      "value": "raw_frozen"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. 무필터 첫 페이지 (최대 100개)",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/chicken-breast-prices?limit=100",
+        "description": "브랜드·판매처·분류 조건 없이 조회합니다. 응답의 수집 시각과 다음 offset을 저장합니다."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('정상 응답', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const body = pm.response.json();",
+              "  pm.collectionVariables.set('collected_at', body.meta.collected_at || '');",
+              "  pm.collectionVariables.set('next_offset', body.meta.next_offset == null ? '' : String(body.meta.next_offset));",
+              "  console.log('자료 날짜:', body.meta.data_date, '전날 대체:', body.meta.is_fallback, '다음 페이지:', body.meta.has_more);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. 같은 수집분 다음 페이지",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/chicken-breast-prices?limit=100&offset={{next_offset}}&collected_at={{collected_at}}",
+        "description": "첫 페이지 이후 다음 페이지가 있을 때 반복합니다. 수집 시각은 스크립트에서 URL 인코딩합니다."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const snapshot = pm.collectionVariables.get('collected_at');",
+              "const offset = pm.collectionVariables.get('next_offset');",
+              "if (!snapshot || offset === '' || offset == null) {",
+              "  pm.execution.skipRequest();",
+              "} else {",
+              "  pm.request.url.query.upsert({key: 'collected_at', value: encodeURIComponent(snapshot)});",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('정상 응답', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const body = pm.response.json();",
+              "  pm.collectionVariables.set('collected_at', body.meta.collected_at || '');",
+              "  pm.collectionVariables.set('next_offset', body.meta.next_offset == null ? '' : String(body.meta.next_offset));",
+              "  console.log('자료 날짜:', body.meta.data_date, '전날 대체:', body.meta.is_fallback, '다음 페이지:', body.meta.has_more);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. 분류 필터 예시",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/chicken-breast-prices?limit=100&category={{category}}",
+        "description": "실제 응답의 category 값을 사용합니다. 존재하지 않는 분류는 빈 결과입니다."
+      }
+    }
+  ]
+}
