@@ -68,7 +68,7 @@ try {
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Convenience page overflows");
   }
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?chain=familymart"});
-  await until(()=>evaluate('document.querySelectorAll("#convenience-results > li").length > 0'));
+  await until(()=>evaluate('location.search.includes("chain=familymart") && document.readyState==="complete" && document.querySelectorAll("#convenience-results > li").length > 0'));
   assert.equal(await evaluate('Array.from(document.querySelectorAll("#convenience-results > li")).every(item=>item.dataset.chain==="familymart")'),true,"Chain filter was not applied");
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?q=no-convenience-product-zzzz"});
   await until(()=>evaluate('document.querySelector("main")?.innerText.includes("조건에 맞는 상품이 없습니다")'));
