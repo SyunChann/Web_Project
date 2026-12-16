@@ -29,3 +29,14 @@
 .pagination { margin-top: 28px; }
 @media (max-width: 1100px) { .results { grid-template-columns: repeat(2,minmax(0,1fr)); } .filters { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 600px) { .results { grid-template-columns: minmax(0,1fr); } .filters input, .filters select { font-size: 16px; } .filters { grid-template-columns: minmax(0,1fr) auto; } .filters label:has(input[type="search"]), .filters label:has(select[name="week"]) { grid-column: 1 / -1; } .filters .reset { justify-content: center; } }
+
+.brandIdentity { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.logoSurface { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 4px 6px; border-radius: 3px; background: #fff; }
+.brandLogo { display: block; object-fit: contain; width: auto; height: 22px; max-width: 106px; }
+.brandIdentity[data-convenience-brand="lawson"] .brandLogo { height: 14px; }
+
+.sevenLogoSurface { width: 30px; height: 30px; padding: 4px; overflow: hidden; justify-content: flex-start; }
+.sevenLogoSurface .brandLogo { flex: 0 0 auto; height: 22px; width: 165px; max-width: none; object-fit: fill; }
+
+.familyLogoSurface { position: relative; width: 110px; height: 28px; padding: 0; overflow: hidden; }
+.familyLogoSurface .brandLogo { position: absolute; width: 142px; height: 100px; max-width: none; left: -16px; top: -78px; }

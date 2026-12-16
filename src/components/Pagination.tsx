@@ -12,15 +12,12 @@ type PageItem = number | "ellipsis-start" | "ellipsis-end";
 
 const themeClasses = {
   red: {
-    active: "bg-[#be4b49] text-white shadow-sm",
     hover: "hover:border-[#be4b49]/40 hover:bg-[#fbf5f2] hover:text-[#9b3d3b]",
   },
   green: {
-    active: "bg-[#2f7f7a] text-white shadow-sm",
     hover: "hover:border-[#2f7f7a]/40 hover:bg-[#eef8f6] hover:text-[#216864]",
   },
   blue: {
-    active: "bg-[#2563eb] text-white shadow-sm",
     hover: "hover:border-[#2563eb]/40 hover:bg-[#eff6ff] hover:text-[#1d4ed8]",
   },
 };
@@ -69,10 +66,10 @@ export default function Pagination({
   const pageItems = getPageItems(safeCurrentPage, totalPages);
   const colors = themeClasses[theme];
   const baseButtonClass =
-    "inline-flex h-10 min-w-10 items-center justify-center gap-1 rounded-full border border-[#ded4c7] bg-white px-3 text-sm font-bold leading-none text-[#52616b] transition";
-  const inactiveClass = `${baseButtonClass} ${colors.hover}`;
-  const disabledClass = `${baseButtonClass} cursor-default opacity-40`;
-  const activeClass = `${baseButtonClass} ${colors.active} min-w-11 scale-105 border-transparent shadow-md ring-2 ring-[#f3e4d5] ring-offset-2 ring-offset-[#f8f3ed]`;
+    "inline-flex h-10 min-w-10 items-center justify-center gap-1 rounded-full border px-3 text-sm font-bold leading-none transition";
+  const inactiveClass = `${baseButtonClass} border-[var(--line)] bg-[var(--surface)] text-[var(--foreground)] ${colors.hover}`;
+  const disabledClass = `${baseButtonClass} border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] cursor-default opacity-40`;
+  const activeClass = `${baseButtonClass} min-w-11 border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)] shadow-sm ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--background)]`;
 
   return (
     <nav aria-label="페이지 이동">

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExternalLink, Store } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import Pagination from "@/components/Pagination";
+import { ConvenienceBrand } from "@/components/discovery/ConvenienceBrand";
 import { ConvenienceArtwork } from "@/components/discovery/ConvenienceArtwork";
 import { getJapanConvenienceItems } from "@/data/japanConvenience";
 import { convenienceChains, convenienceCollectedTime, convenienceDate, convenienceHref, conveniencePageSize, convenienceQuery, convenienceUrl, convenienceWeekLabel } from "@/lib/japanConvenience";
@@ -29,7 +30,7 @@ export default async function JapanConveniencePage({ searchParams }: Props) {
     </header>
     <nav className={styles.chains} aria-label="편의점 선택">
       <Link href={convenienceHref({ ...query, chain: "", week: "" })} prefetch={false} aria-current={!query.chain ? "page" : undefined}>전체</Link>
-      {convenienceChains.map(chain => <Link key={chain.key} href={convenienceHref({ ...query, chain: chain.key, week: "" })} prefetch={false} aria-current={query.chain === chain.key ? "page" : undefined}>{chain.label}</Link>)}
+      {convenienceChains.map(chain => <Link key={chain.key} href={convenienceHref({ ...query, chain: chain.key, week: "" })} prefetch={false} aria-current={query.chain === chain.key ? "page" : undefined}><ConvenienceBrand chain={chain.key} /></Link>)}
     </nav>
     <form method="get" action="/japan-convenience" className={styles.filters} role="search" aria-label="편의점 상품 검색">
       {query.chain ? <input type="hidden" name="chain" value={query.chain} /> : null}
@@ -55,7 +56,7 @@ export default async function JapanConveniencePage({ searchParams }: Props) {
           return <li key={String(item.id)} className={styles.card} data-chain={item.chain}>
             <ConvenienceArtwork src={imageUrl} name={item.product_name} />
             <article className={styles.body}>
-              <p className={styles.brand}><Store size={15} aria-hidden="true" />{chain?.label ?? "편의점"}</p>
+              <p className={styles.brand}>{chain ? <ConvenienceBrand chain={chain.key} /> : "편의점"}</p>
               <h2 className={styles.name} lang="ja">{productUrl ? <a href={productUrl} target="_blank" rel="noopener noreferrer">{item.product_name}</a> : item.product_name}</h2>
               {item.category ? <p className={styles.category} lang="ja">{item.category}</p> : null}
               <p className={styles.price}>{price === null ? "가격 미확인" : <>¥{yen.format(price)}<small>JPY</small></>}</p>
@@ -67,6 +68,6 @@ export default async function JapanConveniencePage({ searchParams }: Props) {
       </ul> : <div className={common.empty} role="status"><h2>조건에 맞는 상품이 없습니다</h2><p>다른 출시 주차나 편의점, 상품명을 선택해 주세요.</p></div>}
       <div className={styles.pagination}><Pagination currentPage={result.page} totalPages={Math.max(1, Math.ceil(result.count / conveniencePageSize))} getHref={page => convenienceHref(selected, page)} theme="green" /></div>
     </>}
-    <footer className={common.source}>출처 <a href="https://www.sej.co.jp/products/" target="_blank" rel="noopener noreferrer">세븐일레븐</a> · <a href="https://www.family.co.jp/goods.html" target="_blank" rel="noopener noreferrer">패밀리마트</a> · <a href="https://www.lawson.co.jp/recommend/new/" target="_blank" rel="noopener noreferrer">로손</a><br />출시 주차는 월요일~일요일 기준입니다. 출시일이 없는 상품은 ‘출시일 미확인’에 모아 표시하며 수집일을 출시일로 대신 사용하지 않습니다. 상품명은 일본어 원문이며 변경 내용은 최대 5분 후 반영됩니다.</footer>
+    <footer className={common.source}>출처 <a href="https://www.sej.co.jp/products/" target="_blank" rel="noopener noreferrer"><ConvenienceBrand chain="seven_eleven" /></a> · <a href="https://www.family.co.jp/goods.html" target="_blank" rel="noopener noreferrer"><ConvenienceBrand chain="familymart" /></a> · <a href="https://www.lawson.co.jp/recommend/new/" target="_blank" rel="noopener noreferrer"><ConvenienceBrand chain="lawson" /></a><br />출시 주차는 월요일~일요일 기준입니다. 출시일이 없는 상품은 ‘출시일 미확인’에 모아 표시하며 수집일을 출시일로 대신 사용하지 않습니다. 상품명은 일본어 원문이며 변경 내용은 최대 5분 후 반영됩니다.</footer>
   </main>;
 }
