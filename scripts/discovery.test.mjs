@@ -104,3 +104,13 @@ test("a partially invalid full provider page still permits more results",async()
   const result=await harness({body:raw}).api.getGameDealsPage(0);
   assert.equal(result.data.deals.length,59);assert.equal(result.data.nextPage,1);
 });
+test("Steam KRW specials convert minor units and reject non-KRW or invalid items",()=>{
+  const item=(overrides={})=>({id:1623730,name:"Palworld",discounted:true,discount_percent:30,original_price:3200000,final_price:2240000,currency:"KRW",large_capsule_image:"https://shared.akamai.steamstatic.com/a.jpg",discount_expiration:1797530400,...overrides});
+  const parsed=games.parseSteamKrwSpecials({specials:{id:"cat_specials",items:[item(),item(),item({id:1,currency:"USD"}),item({id:2,final_price:3200000}),item({id:3,discount_percent:0})]}});
+  assert.equal(parsed.length,1);assert.equal(parsed[0].salePriceKrw,22400);assert.equal(parsed[0].normalPriceKrw,32000);assert.equal(parsed[0].savings,30);
+  assert.equal(games.krw(22400),"₩22,400");
+  assert.equal(games.steamStoreUrl("1623730"),"https://store.steampowered.com/app/1623730/?cc=kr");
+  assert.equal(games.steamStoreUrl("../evil"),null);
+  assert.throws(()=>games.parseSteamKrwSpecials({specials:{id:"other",items:[]}}));
+  assert.equal(games.parseSteamKrwSpecials({specials:{id:"cat_specials",items:[]}}).length,0);
+});

@@ -66,3 +66,40 @@ export function parseGameDealDetail(value: unknown, id: string): GameDealDetail 
   return { deal, lowestPrice: price, lowestAt: date };
 }
 export function usd(value: number) { return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value); }
+
+// Steam store featured categories (cc=kr) report Korean prices in minor units
+// (won x 100). Only the specials category is used; it returns about 10 items,
+// so the CheapShark list below it keeps search, pagination and detail pages.
+export type SteamKrwDeal = {
+  appId: string; title: string; salePriceKrw: number; normalPriceKrw: number;
+  savings: number; thumbnail: string | null; discountEndsAt: string | null;
+};
+function krwAmount(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0 || value > 100000000) return null;
+  return Math.round(value / 100);
+}
+export function parseSteamKrwSpecials(value: unknown): SteamKrwDeal[] {
+  const specials = row(row(value)?.specials);
+  if (!specials || specials.id !== "cat_specials" || !Array.isArray(specials.items)) throw Error("INVALID_STEAM_SPECIALS");
+  const result: SteamKrwDeal[] = [], seen = new Set<string>();
+  for (const raw of specials.items.slice(0, 10)) {
+    const item = row(raw);
+    if (!item || item.currency !== "KRW" || item.discounted !== true) continue;
+    const appId = typeof item.id === "number" && Number.isSafeInteger(item.id) ? String(item.id) : "";
+    const salePriceKrw = krwAmount(item.final_price), normalPriceKrw = krwAmount(item.original_price);
+    const savings = typeof item.discount_percent === "number" && Number.isSafeInteger(item.discount_percent) ? item.discount_percent : null;
+    if (!/^[1-9]\d{0,9}$/.test(appId) || seen.has(appId) || typeof item.name !== "string" || !item.name.trim() || item.name.length > 300) continue;
+    if (salePriceKrw === null || normalPriceKrw === null || salePriceKrw >= normalPriceKrw || savings === null || savings <= 0 || savings > 100) continue;
+    const ends = typeof item.discount_expiration === "number" && Number.isSafeInteger(item.discount_expiration) && item.discount_expiration > 0 && item.discount_expiration < 4102444800
+      ? new Date(item.discount_expiration * 1000).toISOString() : null;
+    seen.add(appId);
+    result.push({ appId, title: item.name.trim(), salePriceKrw, normalPriceKrw, savings,
+      thumbnail: gameImage(item.large_capsule_image) ?? gameImage(item.header_image), discountEndsAt: ends });
+  }
+  if (specials.items.length && !result.length) throw Error("INVALID_STEAM_SPECIALS");
+  return result;
+}
+export function steamStoreUrl(appId: string) {
+  return /^[1-9]\d{0,9}$/.test(appId) ? `https://store.steampowered.com/app/${appId}/?cc=kr` : null;
+}
+export function krw(value: number) { return new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW", maximumFractionDigits: 0 }).format(value); }
