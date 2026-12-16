@@ -66,6 +66,7 @@ curl --get 'https://syun-archive.vercel.app/api/v1/chicken-breast-prices' \
       "brand": "예시 브랜드",
       "store": "예시 판매처",
       "product_url": "https://example.com/product",
+      "image_url": "https://example.com/product.jpg",
       "price_krw": 7990,
       "shipping_krw": 3000,
       "total_weight_g": 1000,
@@ -103,6 +104,7 @@ curl --get 'https://syun-archive.vercel.app/api/v1/chicken-breast-prices' \
 | brand | string 또는 null | 브랜드; null은 미확인 |
 | store | string | 판매처 이름 |
 | product_url | string | 원문 상품 주소 |
+| image_url | string 또는 null | 상품 이미지 주소; null은 미확인 |
 | price_krw | number | 수집된 상품 가격(원) |
 | shipping_krw | number 또는 null | 수집된 배송비(원); 0은 저장된 0원, null은 미확인 |
 | total_weight_g | number | 총 중량(g) |
