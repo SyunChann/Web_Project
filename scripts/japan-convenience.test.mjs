@@ -93,6 +93,7 @@ test("page keeps missing prices and release dates explicit, omits unsafe links a
       "next/link": { default: ({ children, ...props }) => { delete props.prefetch; return React.createElement("a", props, children); } },
       "@/components/Pagination": { default: () => null },
       "@/components/discovery/ConvenienceArtwork": { ConvenienceArtwork: () => null },
+      "@/components/discovery/ConvenienceBrand": { ConvenienceBrand: ({ chain }) => React.createElement("span", null, chain) },
       "@/data/japanConvenience": { getJapanConvenienceItems: async () => ({ state, items: rows, count: 1, page: 1, collectedAt: null, weeks: [{ key: "unknown", count: 1, collectedAt: null }], week: "unknown" }) },
       "@/lib/japanConvenience": model,
       "@/components/discovery/Discovery.module.css": css, "@/components/discovery/JapanConvenience.module.css": css,

@@ -80,6 +80,31 @@ try {
   assert.equal(await evaluate('document.querySelectorAll("#convenience-results > li").length <= 12'),true);
   await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Weekly image cards overflow mobile");
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?chain=familymart&week=unknown&page=2"});
+  await until(()=>evaluate('location.search.includes("page=2") && document.readyState==="complete" && document.querySelector(\'main nav[aria-label="페이지 이동"] a[aria-current="page"]\')?.textContent.trim()==="2"'));
+  await evaluate('document.querySelectorAll("main [data-convenience-brand] img").forEach(image=>image.loading="eager")');
+  await until(()=>evaluate('Array.from(document.querySelectorAll(\'main [data-convenience-brand] img\')).length>0 && Array.from(document.querySelectorAll(\'main [data-convenience-brand] img\')).every(img=>img.complete && img.naturalWidth>0)'),30000);
+  assert.equal(await evaluate('Array.from(document.querySelectorAll(\'[data-convenience-brand="familymart"]\')).every(brand=>brand.textContent.trim()==="" && brand.querySelector("img")?.alt==="패밀리마트")'),true,"FamilyMart should use only its accessible logo");
+  await send("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  for (const dark of [false,true]) {
+    await evaluate('document.documentElement.classList.toggle("dark",'+dark+')');
+    const contrast=await evaluate(`(()=>{
+      const active=document.querySelector('main nav[aria-label="페이지 이동"] a[aria-current="page"]');
+      const style=getComputedStyle(active);
+      const rgb=value=>value.match(/[0-9.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});
+      const luminance=value=>{const [r,g,b]=rgb(value);return r*.2126+g*.7152+b*.0722;};
+      const a=luminance(style.color),b=luminance(style.backgroundColor);
+      return {ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),text:active.textContent.trim(),visible:active.getBoundingClientRect().width>0};
+    })()`);
+    assert.equal(contrast.text,"2");
+    assert.equal(contrast.visible,true);
+    assert.ok(contrast.ratio>=4.5,"Active page contrast fails in "+(dark?"dark":"light")+" theme: "+contrast.ratio);
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Brand logos overflow desktop");
+  }
+  await evaluate('document.documentElement.classList.remove("dark")');
+  await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Brand logos overflow mobile");
+  console.log("Convenience brand checks passed: official logos, FamilyMart logo-only labels and readable page 2 in both themes.");
   console.log("Convenience browser checks passed: weeks, 12-item pages, stored photos, chain/search filters and mobile/desktop layout.");
   await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-weather"});
