@@ -8,22 +8,15 @@ jobs:
   logos:
     runs-on: ubuntu-latest
     steps:
-      - name: 공식 로고 원본 읽기
+      - name: 패밀리마트 가로형 공식 로고 확인
         run: |
           node <<'NODE'
           (async () => {
-            const assets = [
-              ['familymart', 'https://www.family.co.jp/content/dam/family/common_pic/fm-logo.svg'],
-              ['seven-eleven', 'https://www.sej.co.jp/library/common/rn202304/images/common/img_logo.png'],
-              ['lawson', 'https://www.lawson.co.jp/common2015/img/logo_lawson.png']
-            ];
-            for (const [name,url] of assets) {
-              const response = await fetch(url, {signal:AbortSignal.timeout(15000)});
-              if (!response.ok) throw Error(name + ' status ' + response.status);
-              const data = Buffer.from(await response.arrayBuffer());
-              if (data.length > 50000) throw Error('Logo too large');
-              const svg = name === 'familymart';
-              console.log('ASSET ' + JSON.stringify({name,url,bytes:data.length,contentType:response.headers.get('content-type'),width:svg?null:data.readUInt32BE(16),height:svg?null:data.readUInt32BE(20),content:data.toString(svg?'utf8':'base64')}));
-            }
+            const url='https://www.family.co.jp/content/dam/img/logo/sp/logo_fm.png';
+            const response=await fetch(url,{signal:AbortSignal.timeout(15000)});
+            if(!response.ok)throw Error('status '+response.status);
+            const data=Buffer.from(await response.arrayBuffer());
+            if(data.length>50000)throw Error('Logo too large');
+            console.log('ASSET '+JSON.stringify({name:'familymart-horizontal',url,bytes:data.length,width:data.readUInt32BE(16),height:data.readUInt32BE(20),content:data.toString('base64')}));
           })().catch(error=>{console.error(error.message);process.exit(1);});
           NODE
