@@ -104,7 +104,31 @@ try {
   await evaluate('document.documentElement.classList.remove("dark")');
   await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Brand logos overflow mobile");
-  console.log("Convenience brand checks passed: official logos, FamilyMart logo-only labels and readable page 2 in both themes.");
+  await send("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+  for (const dark of [false,true]) {
+    await evaluate('document.documentElement.classList.toggle("dark",'+dark+')');
+    const logos=await evaluate(`(()=>{
+      const nav=document.querySelector('nav[aria-label="편의점 선택"]');
+      return Array.from(nav.querySelectorAll("[data-convenience-brand]")).map(brand=>{
+        const img=brand.querySelector("img"),surface=img.parentElement;
+        return {chain:brand.dataset.convenienceBrand,text:brand.textContent.trim(),alt:img.alt,
+          background:getComputedStyle(surface).backgroundColor,selectedBackground:getComputedStyle(brand.closest("a")).backgroundColor,
+          imageFilter:getComputedStyle(img).filter};
+      });
+    })()`);
+    assert.equal(logos.length,3);
+    for(const logo of logos) {
+      assert.equal(logo.text,"","Filter should display only logos");
+      assert.ok(logo.alt.length>0,"Logo-only filters need accessible names");
+      assert.equal(logo.imageFilter,"none","Brand colors should remain unchanged");
+      assert.equal(logo.background,dark?"rgb(255, 255, 255)":"rgba(0, 0, 0, 0)","Logo background is wrong for current theme");
+    }
+  }
+  await evaluate('document.documentElement.classList.remove("dark")');
+  await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Logo-only filters overflow mobile");
+  console.log("Convenience brand checks passed: logo-only accessible filters, transparent light theme, white dark-theme logo backgrounds and readable pagination.");
+
   console.log("Convenience browser checks passed: weeks, 12-item pages, stored photos, chain/search filters and mobile/desktop layout.");
   await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-weather"});

@@ -6,10 +6,9 @@ const logos = {
   lawson: { src: "/brands/lawson.png", width: 140, height: 21 },
   familymart: { src: "/brands/familymart.svg", width: 842, height: 595 },
 } as const;
-export function ConvenienceBrand({ chain }: { chain: ConvenienceChain }) {
+export function ConvenienceBrand({ chain, logoOnly = chain === "familymart" }: { chain: ConvenienceChain; logoOnly?: boolean }) {
   const brand = convenienceChains.find(item => item.key === chain)!;
   const logo = logos[chain];
-  const logoOnly = chain === "familymart";
   return <span className={styles.brandIdentity} data-convenience-brand={chain}>
     <span className={`${styles.logoSurface} ${chain === "seven_eleven" ? styles.sevenLogoSurface : chain === "familymart" ? styles.familyLogoSurface : ""}`}>
       <Image src={logo.src} width={logo.width} height={logo.height} alt={logoOnly ? brand.label : ""} aria-hidden={!logoOnly || undefined} unoptimized className={styles.brandLogo} />
