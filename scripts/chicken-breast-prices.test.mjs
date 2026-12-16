@@ -103,3 +103,15 @@ test("success caches expire at the Korean midnight boundary", async () => {
   const response = await h.api.chickenPricesGET(request());
   assert.equal(response.headers.get("cache-control"), "public, max-age=10, s-maxage=10");
 });
+
+test("product image URL is selected and returned, including missing images", async () => {
+  for (const imageUrl of ["https://example.com/product.jpg", null]) {
+    const h = harness({ rows: [{ product_name: "sample", image_url: imageUrl }] });
+    const response = await h.api.chickenPricesGET(request());
+    assert.equal(response.status, 200);
+    assert.ok(h.calls[1].fields.split(",").includes("image_url"));
+    const body = await response.json();
+    assert.ok(Object.hasOwn(body.data[0], "image_url"));
+    assert.equal(body.data[0].image_url, imageUrl);
+  }
+});

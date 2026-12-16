@@ -6,9 +6,9 @@ const cors = {
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": "Accept, Content-Type",
 };
-const fields = "product_name,brand,store,product_url,price_krw,shipping_krw,total_weight_g,category,price_per_100g,collected_at";
+const fields = "product_name,brand,store,product_url,image_url,price_krw,shipping_krw,total_weight_g,category,price_per_100g,collected_at";
 type ChickenPrice = {
-  product_name: string; brand: string | null; store: string; product_url: string;
+  product_name: string; brand: string | null; store: string; product_url: string; image_url: string | null;
   price_krw: number; shipping_krw: number | null; total_weight_g: number;
   category: string; price_per_100g: number | null; collected_at: string;
 };
