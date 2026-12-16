@@ -15,7 +15,7 @@ jobs:
             for (const url of ['https://www.family.co.jp/', 'https://www.sej.co.jp/', 'https://www.lawson.co.jp/']) {
               const response = await fetch(url, {signal: AbortSignal.timeout(15000)});
               const html = await response.text();
-              const tags = [...html.matchAll(/<img\\b[^>]*>/gi)].map(m=>m[0]).filter(tag=>/logo|FamilyMart|LAWSON|セブン/i.test(tag)).slice(0,18);
+              const tags = [...html.matchAll(/<img[^>]*>/gi)].map(m=>m[0]).filter(tag=>/logo|FamilyMart|LAWSON|セブン/i.test(tag)).slice(0,18);
               console.log('LOGO ' + JSON.stringify({url, status:response.status, tags}));
             }
           })().catch(error=>{ console.error(error.message); process.exit(1); });
