@@ -28,7 +28,7 @@ test("query normalization bounds inputs and page links retain filters without re
   assert.equal(url.searchParams.get("chain"), "familymart"); assert.equal(url.searchParams.get("q"), "牛乳"); assert.equal(url.searchParams.get("page"), "3"); assert.equal(url.searchParams.get("week"), "2026-12-14");
   assert.equal(new URL(model.convenienceHref(query), url).searchParams.get("page"), null);
   const invalid = model.convenienceQuery({ chain: "bad", sort: "bad", q: "x".repeat(500), page: "-10" });
-  assert.equal(invalid.chain, ""); assert.equal(invalid.sort, "featured"); assert.equal(invalid.q.length, 80); assert.equal(invalid.page, 1);
+  assert.equal(invalid.chain, ""); assert.equal(invalid.sort, "recent"); assert.equal(invalid.q.length, 80); assert.equal(invalid.page, 1);
   assert.equal(model.convenienceQuery({ page: "999999" }).page, 10000);
   assert.equal(model.convenienceQuery({ q: ["a", "b"], chain: ["lawson"] }).q, "");
 });

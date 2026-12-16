@@ -132,6 +132,20 @@ try {
   assert.equal(await evaluate('document.querySelector("main").innerText.includes("출시일 미확인")'),false,"Unknown-release classification should no longer appear");
   assert.equal(await evaluate('Array.from(document.querySelectorAll("#convenience-results > li")).every(item=>/이번 주 신상품|주간 신상품/.test(item.innerText) && !item.querySelector("time"))'),true,"Product cards should use weekly captions");
   assert.equal(await evaluate('Array.from(document.querySelector(\'select[name="week"]\').options).some(option=>option.value==="unknown")'),false);
+  assert.deepEqual(await evaluate('Array.from(document.querySelector(\'select[name="sort"]\').options).map(option=>option.value)'),["recent","price-low","price-high"]);
+  assert.equal(await evaluate('document.querySelector(\'select[name="sort"]\').value'),"recent");
+  const groups=await evaluate(`(()=>{
+    const root=document.querySelector("#site-sidebar-links");
+    return {labels:Array.from(root.querySelectorAll("nav")).map(nav=>nav.getAttribute("aria-label")),
+      city:root.querySelector('a[href="/hakata.html"]').textContent.trim(),
+      travel:Array.from(root.querySelector('nav[aria-label="여행 정보 메뉴"]').querySelectorAll("a")).map(link=>new URL(link.href).pathname),
+      entertainment:Array.from(root.querySelector('nav[aria-label="게임·콘텐츠 정보 메뉴"]').querySelectorAll("a")).map(link=>new URL(link.href).pathname)};
+  })()`);
+  assert.deepEqual(groups.labels,["홈 메뉴","기록 메뉴","여행 정보 메뉴","게임·콘텐츠 정보 메뉴"]);
+  assert.equal(groups.city,"3D 도시 산책");
+  assert.deepEqual(groups.travel,["/departures","/exchange-rates","/japan-weather","/japan-convenience","/hakata.html"]);
+  assert.deepEqual(groups.entertainment,["/game-deals","/release-calendar","/lck-calendar","/lck-analysis"]);
+  console.log("Navigation checks passed: grouped menus, no city NEW badge and recent/price-only convenience sorting.");
   console.log("Convenience browser checks passed: collection-week fallback, weekly captions, images, filters and theme/mobile layout.");
   await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-weather"});
@@ -361,7 +375,7 @@ try {
     await pause(500);
     const layout=await evaluate(`(()=>{
       const card=document.querySelector('main a[href="/hakata.html"]');
-      const menu=document.querySelector('nav[aria-label="정보 메뉴"] a[href="/hakata.html"]');
+      const menu=document.querySelector('nav[aria-label="여행 정보 메뉴"] a[href="/hakata.html"]');
       const resources=performance.getEntriesByType('resource').map(entry=>entry.name);
       return [!!menu,card.getBoundingClientRect().right<=innerWidth,
         getComputedStyle(card.parentElement).gridTemplateColumns.split(' ').length,

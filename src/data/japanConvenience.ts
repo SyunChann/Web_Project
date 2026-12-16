@@ -26,7 +26,6 @@ const read = unstable_cache(async (options: ConvenienceQuery) => {
     const filter = convenienceWeekFilter(options.week);
     if (!filter) throw Error("Invalid product week");
     query = query.or(filter);
-    if (options.sort === "featured") query = query.order("image_url", { ascending: true, nullsFirst: false });
     if (options.sort === "price-low" || options.sort === "price-high") query = query.order("price_jpy", { ascending: options.sort === "price-low", nullsFirst: false });
     return query.order("collected_at", { ascending: false }).order("id", { ascending: false })
       .range((page - 1) * conveniencePageSize, page * conveniencePageSize - 1).abortSignal(signal);

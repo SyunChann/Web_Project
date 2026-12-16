@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { CloudSun, Gamepad2, ArrowLeftRight, Bookmark, CalendarDays, ChartNoAxesCombined, ChevronDown, House, Library, Map, MapPinned, Menu, PanelLeftClose, PanelLeftOpen, Plane, PlaneTakeoff, ShoppingBag, Store, Trophy, Utensils, Wine } from 'lucide-react';
-import { archiveNavigation, informationNavigation, siteSection, siteSectionLabel, contentSections } from '@/lib/siteNavigation';
+import { archiveNavigation, informationNavigation, informationNavigationGroups, siteSection, siteSectionLabel, contentSections } from '@/lib/siteNavigation';
 import styles from '@/components/home/Home.module.css';
 const icons={CloudSun,Gamepad2,ArrowLeftRight,Bookmark,CalendarDays,ChartNoAxesCombined,House,Library,Map,MapPinned,Plane,PlaneTakeoff,ShoppingBag,Store,Trophy,Utensils,Wine};
 export function SiteNavigationLinks() {
@@ -12,11 +12,15 @@ export function SiteNavigationLinks() {
     if (item.key === 'city-walk') return (
       <a key={item.href} href={item.href} title={item.label} aria-label={item.label}>
         <Icon size={17} strokeWidth={1.6} aria-hidden="true" />
-        <span className={styles.menuLabel}>{item.label}<small className={styles.newBadge}>NEW</small></span>
+        <span className={styles.menuLabel}>{item.label}</span>
       </a>
     );
     return <Link prefetch={false} key={item.href} href={item.href} title={item.label} aria-current={active===item.key?'page':undefined}><Icon size={17} strokeWidth={1.6} aria-hidden="true"/><span className={styles.menuLabel}>{item.label}</span></Link>});}
-  return <><nav className={styles.menuLinks} aria-label="기록 메뉴">{links(archiveNavigation)}</nav><div className={styles.information}><p>함께 보는 정보</p><nav className={styles.menuLinks} aria-label="정보 메뉴">{links(informationNavigation)}</nav></div></>;
+  return <>
+    <nav className={styles.menuLinks} aria-label="홈 메뉴">{links(archiveNavigation.filter(item=>item.key==='home'))}</nav>
+    <div className={styles.information}><p>기록</p><nav className={styles.menuLinks} aria-label="기록 메뉴">{links(archiveNavigation.filter(item=>item.key!=='home'))}</nav></div>
+    {informationNavigationGroups.map(group=><div key={group.label} className={styles.information}><p>{group.label}</p><nav className={styles.menuLinks} aria-label={group.label+' 메뉴'}>{links(group.items)}</nav></div>)}
+  </>;
 }
 export function SiteBreadcrumb() {const path=usePathname();const scope=useSearchParams().get('scope') || '';return <p className={styles.breadcrumb}><Link href="/">취향 보관소</Link> / {siteSectionLabel(path,scope)}</p>;}
 function useMenuDismiss() {
