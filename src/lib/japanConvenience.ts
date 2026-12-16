@@ -4,7 +4,7 @@ export const convenienceChains = [
   { key: "lawson", label: "로손", host: "lawson.co.jp" },
 ] as const;
 export type ConvenienceChain = typeof convenienceChains[number]["key"];
-export type ConvenienceQuery = { chain: ConvenienceChain | ""; q: string; sort: "featured" | "release" | "price-low" | "price-high"; page: number; week: string };
+export type ConvenienceQuery = { chain: ConvenienceChain | ""; q: string; sort: "featured" | "recent" | "price-low" | "price-high"; page: number; week: string };
 export type ConvenienceItem = {
   id: number | string; chain: ConvenienceChain; product_name: string;
   price_jpy: number | null; release_date: string | null; category: string | null;
@@ -17,10 +17,10 @@ export function convenienceQuery(params: Params): ConvenienceQuery {
   const single = (key: string) => typeof params[key] === "string" ? params[key] as string : "";
   const rawChain = single("chain"), rawSort = single("sort"), rawPage = single("page"), rawWeek = single("week");
   return {
-    week: rawWeek === "unknown" || convenienceWeekStart(rawWeek) === rawWeek ? rawWeek : "",
+    week: convenienceWeekRange(rawWeek) ? rawWeek : "",
     chain: convenienceChains.some(chain => chain.key === rawChain) ? rawChain as ConvenienceChain : "",
     q: single("q").replace(/[\x00-\x1f\x7f]/g, "").trim().slice(0, 80),
-    sort: rawSort === "price-low" || rawSort === "price-high" || rawSort === "release" ? rawSort : "featured",
+    sort: rawSort === "price-low" || rawSort === "price-high" || rawSort === "recent" ? rawSort : rawSort === "release" ? "recent" : "featured",
     page: /^\d+$/.test(rawPage) && Number.isSafeInteger(Number(rawPage)) ? Math.min(10000, Math.max(1, Number(rawPage))) : 1,
   };
 }
@@ -67,7 +67,7 @@ export function convenienceWeekRange(key: string) {
 }
 export function convenienceWeekLabel(key: string) {
   const range = convenienceWeekRange(key);
-  if (!range) return "출시일 미확인";
+  if (!range) return "주간 신상품";
   const last = new Date(range.end + "T00:00:00Z");
   last.setUTCDate(last.getUTCDate() - 1);
   const end = last.toISOString().slice(0, 10);
@@ -75,9 +75,21 @@ export function convenienceWeekLabel(key: string) {
 }
 export function convenienceDefaultWeek(weeks: ConvenienceWeek[], now = Date.now()) {
   const current = convenienceWeekStart(new Date(now + 9 * 3600000).toISOString().slice(0, 10))!;
-  const dated = weeks.filter(week => week.key !== "unknown").sort((a, b) => b.key.localeCompare(a.key));
+  const dated = weeks.filter(week => !!convenienceWeekRange(week.key)).sort((a, b) => b.key.localeCompare(a.key));
   return dated.find(week => week.key === current)?.key
     ?? dated.find(week => week.key < current)?.key
     ?? dated.at(-1)?.key
-    ?? "unknown";
+    ?? current;
+}
+
+export function convenienceWeekFilter(key: string) {
+  const range = convenienceWeekRange(key);
+  if (!range) return null;
+  const since = new Date(Date.parse(range.start + "T00:00:00Z") - 9 * 3600000).toISOString();
+  const until = new Date(Date.parse(range.end + "T00:00:00Z") - 9 * 3600000).toISOString();
+  return "and(release_date.gte." + range.start + ",release_date.lt." + range.end + "),and(release_date.is.null,collected_at.gte." + since + ",collected_at.lt." + until + ")";
+}
+export function convenienceWeeklyCaption(key: string, now = Date.now()) {
+  const current = convenienceWeekStart(new Date(now + 9 * 3600000).toISOString().slice(0, 10));
+  return key === current ? "이번 주 신상품" : "주간 신상품";
 }

@@ -73,14 +73,14 @@ try {
   assert.equal(await evaluate('Array.from(document.querySelectorAll("#convenience-results > li")).every(item=>item.dataset.chain==="familymart")'),true,"Chain filter was not applied");
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?q=no-convenience-product-zzzz"});
   await until(()=>evaluate('document.querySelector("main")?.innerText.includes("조건에 맞는 상품이 없습니다")'));
-  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?chain=familymart&week=unknown"});
-  await until(()=>evaluate('location.search.includes("week=unknown") && document.readyState==="complete" && document.querySelector("#convenience-results")?.dataset.week==="unknown"'));
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?chain=familymart"});
+  await until(()=>evaluate('location.search.includes("chain=familymart") && document.readyState==="complete" && Boolean(document.querySelector("#convenience-results")?.dataset.week) && document.querySelector("#convenience-results")?.dataset.week!=="unknown"'));
   await evaluate('document.querySelectorAll("#convenience-results img").forEach(image=>image.loading="eager")');
   await until(()=>evaluate('Array.from(document.querySelectorAll("#convenience-results img")).some(image=>image.complete && image.naturalWidth>0)'),30000);
   assert.equal(await evaluate('document.querySelectorAll("#convenience-results > li").length <= 12'),true);
   await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Weekly image cards overflow mobile");
-  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?chain=familymart&week=unknown&page=2"});
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?chain=familymart&page=2"});
   await until(()=>evaluate('location.search.includes("page=2") && document.readyState==="complete" && document.querySelector(\'main nav[aria-label="페이지 이동"] a[aria-current="page"]\')?.textContent.trim()==="2"'));
   await evaluate('document.querySelectorAll("main [data-convenience-brand] img").forEach(image=>image.loading="eager")');
   await until(()=>evaluate('Array.from(document.querySelectorAll(\'main [data-convenience-brand] img\')).length>0 && Array.from(document.querySelectorAll(\'main [data-convenience-brand] img\')).every(img=>img.complete && img.naturalWidth>0)'),30000);
@@ -129,7 +129,10 @@ try {
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Logo-only filters overflow mobile");
   console.log("Convenience brand checks passed: logo-only accessible filters, transparent light theme, white dark-theme logo backgrounds and readable pagination.");
 
-  console.log("Convenience browser checks passed: weeks, 12-item pages, stored photos, chain/search filters and mobile/desktop layout.");
+  assert.equal(await evaluate('document.querySelector("main").innerText.includes("출시일 미확인")'),false,"Unknown-release classification should no longer appear");
+  assert.equal(await evaluate('Array.from(document.querySelectorAll("#convenience-results > li")).every(item=>/이번 주 신상품|주간 신상품/.test(item.innerText) && !item.querySelector("time"))'),true,"Product cards should use weekly captions");
+  assert.equal(await evaluate('Array.from(document.querySelector(\'select[name="week"]\').options).some(option=>option.value==="unknown")'),false);
+  console.log("Convenience browser checks passed: collection-week fallback, weekly captions, images, filters and theme/mobile layout.");
   await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-weather"});
   await until(()=>evaluate('document.querySelectorAll("main h2 a").length === 5'));
