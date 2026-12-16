@@ -4,29 +4,32 @@ export const convenienceChains = [
   { key: "lawson", label: "로손", host: "lawson.co.jp" },
 ] as const;
 export type ConvenienceChain = typeof convenienceChains[number]["key"];
-export type ConvenienceQuery = { chain: ConvenienceChain | ""; q: string; sort: "release" | "price-low" | "price-high"; page: number };
+export type ConvenienceQuery = { chain: ConvenienceChain | ""; q: string; sort: "featured" | "release" | "price-low" | "price-high"; page: number; week: string };
 export type ConvenienceItem = {
   id: number | string; chain: ConvenienceChain; product_name: string;
   price_jpy: number | null; release_date: string | null; category: string | null;
   product_url: string; image_url: string | null; collected_at: string;
 };
-export const conveniencePageSize = 24;
+export const conveniencePageSize = 12;
+export type ConvenienceWeek = { key: string; count: number; collectedAt: string | null };
 type Params = Record<string, string | string[] | undefined>;
 export function convenienceQuery(params: Params): ConvenienceQuery {
   const single = (key: string) => typeof params[key] === "string" ? params[key] as string : "";
-  const rawChain = single("chain"), rawSort = single("sort"), rawPage = single("page");
+  const rawChain = single("chain"), rawSort = single("sort"), rawPage = single("page"), rawWeek = single("week");
   return {
+    week: rawWeek === "unknown" || convenienceWeekStart(rawWeek) === rawWeek ? rawWeek : "",
     chain: convenienceChains.some(chain => chain.key === rawChain) ? rawChain as ConvenienceChain : "",
     q: single("q").replace(/[\x00-\x1f\x7f]/g, "").trim().slice(0, 80),
-    sort: rawSort === "price-low" || rawSort === "price-high" ? rawSort : "release",
+    sort: rawSort === "price-low" || rawSort === "price-high" || rawSort === "release" ? rawSort : "featured",
     page: /^\d+$/.test(rawPage) && Number.isSafeInteger(Number(rawPage)) ? Math.min(10000, Math.max(1, Number(rawPage))) : 1,
   };
 }
 export function convenienceHref(query: ConvenienceQuery, page = 1) {
   const params = new URLSearchParams();
+  if (query.week) params.set("week", query.week);
   if (query.chain) params.set("chain", query.chain);
   if (query.q) params.set("q", query.q);
-  if (query.sort !== "release") params.set("sort", query.sort);
+  if (query.sort !== "featured") params.set("sort", query.sort);
   if (page > 1) params.set("page", String(page));
   return "/japan-convenience" + (params.size ? "?" + params.toString() : "");
 }
@@ -47,4 +50,34 @@ export function convenienceDate(raw: string | null) {
 export function convenienceCollectedTime(raw: string | null) {
   if (!raw || !Number.isFinite(Date.parse(raw))) return "확인되지 않음";
   return new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(raw));
+}
+
+export function convenienceWeekStart(raw: string | null) {
+  if (!convenienceDate(raw)) return null;
+  const date = new Date(raw! + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() - (date.getUTCDay() + 6) % 7);
+  return date.toISOString().slice(0, 10);
+}
+export function convenienceWeekRange(key: string) {
+  if (!key || convenienceWeekStart(key) !== key) return null;
+  const end = new Date(key + "T00:00:00Z");
+  end.setUTCDate(end.getUTCDate() + 7);
+  if (end.getUTCFullYear() > 9999) return null;
+  return { start: key, end: end.toISOString().slice(0, 10) };
+}
+export function convenienceWeekLabel(key: string) {
+  const range = convenienceWeekRange(key);
+  if (!range) return "출시일 미확인";
+  const last = new Date(range.end + "T00:00:00Z");
+  last.setUTCDate(last.getUTCDate() - 1);
+  const end = last.toISOString().slice(0, 10);
+  return range.start.replaceAll("-", ".") + " ~ " + (end.slice(0, 4) === range.start.slice(0, 4) ? end.slice(5) : end).replaceAll("-", ".");
+}
+export function convenienceDefaultWeek(weeks: ConvenienceWeek[], now = Date.now()) {
+  const current = convenienceWeekStart(new Date(now + 9 * 3600000).toISOString().slice(0, 10))!;
+  const dated = weeks.filter(week => week.key !== "unknown").sort((a, b) => b.key.localeCompare(a.key));
+  return dated.find(week => week.key === current)?.key
+    ?? dated.find(week => week.key < current)?.key
+    ?? dated.at(-1)?.key
+    ?? "unknown";
 }
