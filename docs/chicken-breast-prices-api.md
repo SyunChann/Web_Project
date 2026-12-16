@@ -66,6 +66,7 @@ curl --get 'https://syun-archive.vercel.app/api/v1/chicken-breast-prices' \
       "brand": "예시 브랜드",
       "store": "예시 판매처",
       "product_url": "https://example.com/product",
+      "image_url": "https://example.com/product.jpg",
       "price_krw": 7990,
       "shipping_krw": 3000,
       "total_weight_g": 1000,
@@ -103,6 +104,7 @@ curl --get 'https://syun-archive.vercel.app/api/v1/chicken-breast-prices' \
 | brand | string 또는 null | 브랜드; null은 미확인 |
 | store | string | 판매처 이름 |
 | product_url | string | 원문 상품 주소 |
+| image_url | string 또는 null | 수집된 상품 이미지 URL; 미수집이면 null |
 | price_krw | number | 수집된 상품 가격(원) |
 | shipping_krw | number 또는 null | 수집된 배송비(원); 0은 저장된 0원, null은 미확인 |
 | total_weight_g | number | 총 중량(g) |
@@ -110,7 +112,7 @@ curl --get 'https://syun-archive.vercel.app/api/v1/chicken-breast-prices' \
 | price_per_100g | number 또는 null | 수집기가 저장한 100g당 비교 단가; API에서 재계산하지 않음 |
 | collected_at | string(date-time) | 해당 수집분 시각; UTC 또는 시간대 오프셋을 포함 |
 
-상품 가격과 배송비는 별도 필드입니다. 예시의 1099원은 (7990+3000)/1000×100 값이지만, 모든 상품에 같은 배송 조건이 적용된다는 뜻은 아닙니다. 무료 배송 기준·도서산간·쿠폰·회원 할인 등은 판매처에서 확인해야 합니다. 내부 ID와 created_at은 반환하지 않습니다.
+상품 가격과 배송비는 별도 필드입니다. 예시의 1099원은 (7990+3000)/1000×100 값이지만, 모든 상품에 같은 배송 조건이 적용된다는 뜻은 아닙니다. 무료 배송 기준·도서산간·쿠폰·회원 할인 등은 판매처에서 확인해야 합니다. 이미지가 없는 수집분에서는 image_url이 null입니다. 이미지 로딩 실패 시 소비 화면에서 대체 이미지를 표시하세요. 내부 ID와 created_at은 반환하지 않습니다.
 
 정렬은 price_per_100g 오름차순(null 마지막), 동률이면 price_krw와 내부 ID 순입니다. 같은 수집분의 데이터가 유지되는 동안 페이지 순서도 유지됩니다.
 

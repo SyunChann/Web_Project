@@ -2,7 +2,7 @@
   "info": {
     "name": "취향 보관소 · 닭가슴살 최저가 API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "인증 없는 공개 GET API. 무필터 전체 상품은 1번 후 has_more가 true인 동안 2번을 반복합니다. 전체 이력이 아닌 당일 최신 수집분(없으면 전날)이며 자세한 내용은 chicken-breast-prices-api.md를 참고합니다."
+    "description": "인증 없는 공개 GET API. 무필터 전체 상품은 1번 후 has_more가 true인 동안 2번을 반복합니다. 전체 이력이 아닌 당일 최신 수집분(없으면 전날)이며 자세한 내용은 chicken-breast-prices-api.md를 참고합니다. 상품별 image_url을 제공하며 미수집 이미지는 null입니다."
   },
   "variable": [
     {
@@ -48,6 +48,7 @@
               "pm.test('정상 응답', () => pm.response.to.have.status(200));",
               "if (pm.response.code === 200) {",
               "  const body = pm.response.json();",
+              "  pm.test('상품 이미지 필드 확인', () => body.data.forEach(item => { pm.expect(item).to.have.property('image_url'); pm.expect(item.image_url === null || typeof item.image_url === 'string').to.be.true; }));",
               "  pm.collectionVariables.set('collected_at', body.meta.collected_at || '');",
               "  pm.collectionVariables.set('next_offset', body.meta.next_offset == null ? '' : String(body.meta.next_offset));",
               "  console.log('자료 날짜:', body.meta.data_date, '전날 대체:', body.meta.is_fallback, '다음 페이지:', body.meta.has_more);",
@@ -97,6 +98,7 @@
               "pm.test('정상 응답', () => pm.response.to.have.status(200));",
               "if (pm.response.code === 200) {",
               "  const body = pm.response.json();",
+              "  pm.test('상품 이미지 필드 확인', () => body.data.forEach(item => { pm.expect(item).to.have.property('image_url'); pm.expect(item.image_url === null || typeof item.image_url === 'string').to.be.true; }));",
               "  pm.collectionVariables.set('collected_at', body.meta.collected_at || '');",
               "  pm.collectionVariables.set('next_offset', body.meta.next_offset == null ? '' : String(body.meta.next_offset));",
               "  console.log('자료 날짜:', body.meta.data_date, '전날 대체:', body.meta.is_fallback, '다음 페이지:', body.meta.has_more);",
