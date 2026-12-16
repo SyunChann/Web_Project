@@ -21,10 +21,6 @@ const cachedDeals = unstable_cache(async (page: number) => {
   });
   return { data, checkedAt: new Date().toISOString() };
 }, ["discovery-game-deals-v3"], { revalidate: 900 });
-const cachedSteamSpecials = unstable_cache(async () => {
-  const data = await requestUpstream("https://store.steampowered.com/api/featuredcategories?cc=kr&l=koreana", async response => parseSteamKrwSpecials(await response.json()));
-  return { data, checkedAt: new Date().toISOString() };
-}, ["discovery-steam-krw-specials-v1"], { revalidate: 900 });
 const cachedDeal = unstable_cache(async (id: string) => {
   const data = await requestUpstream(`https://www.cheapshark.com/api/1.0/deals?${new URLSearchParams({ id })}`, async response => parseGameDealDetail(await response.json(), id));
   return { data, checkedAt: new Date().toISOString() };
@@ -53,9 +49,6 @@ export function getSteamKrwSpecials(): Promise<DiscoveryResult<SteamKrwDeal[]>> 
 export async function getGameDeals(): Promise<DiscoveryResult<GameDeal[]>> {
   const result = await getGameDealsPage(0);
   return result.state === "ready" ? { ...result, data: result.data.deals } : result;
-}
-export function getSteamKrwSpecials(): Promise<DiscoveryResult<SteamKrwDeal[]>> {
-  return resolve(() => cachedSteamSpecials());
 }
 export async function getGameDeal(id: string): Promise<DiscoveryResult<GameDealDetail>> {
   const normalized = normalizeDealId(id);
