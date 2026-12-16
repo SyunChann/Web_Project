@@ -375,7 +375,7 @@ try {
     await pause(500);
     const layout=await evaluate(`(()=>{
       const card=document.querySelector('main a[href="/hakata.html"]');
-      const menu=document.querySelector('nav[aria-label="정보 메뉴"] a[href="/hakata.html"]');
+      const menu=document.querySelector('nav[aria-label="여행 정보 메뉴"] a[href="/hakata.html"]');
       const resources=performance.getEntriesByType('resource').map(entry=>entry.name);
       return [!!menu,card.getBoundingClientRect().right<=innerWidth,
         getComputedStyle(card.parentElement).gridTemplateColumns.split(' ').length,
