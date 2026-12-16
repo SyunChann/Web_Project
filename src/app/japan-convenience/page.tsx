@@ -30,7 +30,7 @@ export default async function JapanConveniencePage({ searchParams }: Props) {
     </header>
     <nav className={styles.chains} aria-label="편의점 선택">
       <Link href={convenienceHref({ ...query, chain: "", week: "" })} prefetch={false} aria-current={!query.chain ? "page" : undefined}>전체</Link>
-      {convenienceChains.map(chain => <Link key={chain.key} href={convenienceHref({ ...query, chain: chain.key, week: "" })} prefetch={false} aria-current={query.chain === chain.key ? "page" : undefined}><ConvenienceBrand chain={chain.key} /></Link>)}
+      {convenienceChains.map(chain => <Link key={chain.key} href={convenienceHref({ ...query, chain: chain.key, week: "" })} prefetch={false} aria-current={query.chain === chain.key ? "page" : undefined}><ConvenienceBrand chain={chain.key} logoOnly /></Link>)}
     </nav>
     <form method="get" action="/japan-convenience" className={styles.filters} role="search" aria-label="편의점 상품 검색">
       {query.chain ? <input type="hidden" name="chain" value={query.chain} /> : null}
