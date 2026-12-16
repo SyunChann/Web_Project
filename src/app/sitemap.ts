@@ -20,6 +20,7 @@ const publicRoutes = [
   { path: "/drinks", changeFrequency: "weekly", priority: 0.8 },
   { path: "/departures", changeFrequency: "daily", priority: 0.6 },
   { path: "/game-deals", changeFrequency: "daily", priority: 0.6 },
+  { path: "/japan-convenience", changeFrequency: "daily", priority: 0.6 },
   { path: "/japan-weather", changeFrequency: "daily", priority: 0.6 },
   ...japanCities.map(city => ({ path: `/japan-weather/${city.slug}`, changeFrequency: "daily" as const, priority: 0.5 })),
   { path: "/exchange-rates", changeFrequency: "daily", priority: 0.6 },

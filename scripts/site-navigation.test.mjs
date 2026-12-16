@@ -4,14 +4,14 @@ test('site navigation selects sections for detail/edit routes, shopping and over
 
 test('public navigation keeps working services and removes suspended shopping destinations', () => {
   assert.ok(!exports.informationNavigation.some(item => item.href.startsWith('/recommendations')));
-  for (const key of ['departures','exchange-rates','release-calendar','lck-calendar','lck-analysis']) {
+  for (const key of ['japan-convenience','departures','exchange-rates','release-calendar','lck-calendar','lck-analysis']) {
     assert.ok(exports.informationNavigation.some(item => item.key === key));
   }
   assert.equal(exports.siteSectionLabel('/recommendations/fashion'), '쇼핑 안내');
 });
 
 test('discovery routes select the proper menu even on game and city detail pages',()=>{
-  for(const [path,label] of [['/game-deals','게임 할인'],['/game-deals/abcdefghi','게임 할인'],['/japan-weather/tokyo','일본 날씨']]){
+  for(const [path,label] of [['/japan-convenience','일본 편의점 신상품'],['/game-deals','게임 할인'],['/game-deals/abcdefghi','게임 할인'],['/japan-weather/tokyo','일본 날씨']]){
     assert.equal(exports.siteSectionLabel(path),label);
     assert.ok(exports.informationNavigation.some(item=>item.key===exports.siteSection(path)));
   }
