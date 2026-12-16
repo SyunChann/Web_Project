@@ -1,0 +1,22 @@
+name: 편의점 공식 로고 확인
+on:
+  push:
+    branches: [diagnose/convenience-logos]
+permissions:
+  contents: read
+jobs:
+  logos:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 공식 홈페이지 로고 주소 확인
+        run: |
+          node <<'NODE'
+          (async () => {
+            for (const url of ['https://www.family.co.jp/', 'https://www.sej.co.jp/', 'https://www.lawson.co.jp/']) {
+              const response = await fetch(url, {signal: AbortSignal.timeout(15000)});
+              const html = await response.text();
+              const tags = [...html.matchAll(/<img\\b[^>]*>/gi)].map(m=>m[0]).filter(tag=>/logo|FamilyMart|LAWSON|セブン/i.test(tag)).slice(0,18);
+              console.log('LOGO ' + JSON.stringify({url, status:response.status, tags}));
+            }
+          })().catch(error=>{ console.error(error.message); process.exit(1); });
+          NODE
