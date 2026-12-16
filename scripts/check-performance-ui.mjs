@@ -62,17 +62,25 @@ try {
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience"});
   await until(()=>evaluate('document.querySelector("main h1")?.textContent === "일본 편의점 신상품" && document.readyState === "complete"'),45000);
   const convenienceCount=await evaluate('document.querySelectorAll("#convenience-results > li").length');
-  assert.ok(convenienceCount > 0 && convenienceCount <= 24, "Convenience page should load public products");
+  assert.ok(convenienceCount > 0 && convenienceCount <= 12, "Convenience page should load public products");
   for(const width of [375,1280]){
     await send("Emulation.setDeviceMetricsOverride",{width,height:844,deviceScaleFactor:1,mobile:width===375});
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Convenience page overflows");
   }
+  assert.equal(await evaluate('Boolean(document.querySelector(\'select[name="week"]\'))'),true,"Release week selector missing");
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?chain=familymart"});
   await until(()=>evaluate('location.search.includes("chain=familymart") && document.readyState==="complete" && document.querySelectorAll("#convenience-results > li").length > 0'));
   assert.equal(await evaluate('Array.from(document.querySelectorAll("#convenience-results > li")).every(item=>item.dataset.chain==="familymart")'),true,"Chain filter was not applied");
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?q=no-convenience-product-zzzz"});
   await until(()=>evaluate('document.querySelector("main")?.innerText.includes("조건에 맞는 상품이 없습니다")'));
-  console.log("Convenience browser checks passed: public data, chain/search filters and mobile/desktop layout.");
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?chain=familymart&week=unknown"});
+  await until(()=>evaluate('location.search.includes("week=unknown") && document.readyState==="complete" && document.querySelector("#convenience-results")?.dataset.week==="unknown"'));
+  await evaluate('document.querySelectorAll("#convenience-results img").forEach(image=>image.loading="eager")');
+  await until(()=>evaluate('Array.from(document.querySelectorAll("#convenience-results img")).some(image=>image.complete && image.naturalWidth>0)'),30000);
+  assert.equal(await evaluate('document.querySelectorAll("#convenience-results > li").length <= 12'),true);
+  await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Weekly image cards overflow mobile");
+  console.log("Convenience browser checks passed: weeks, 12-item pages, stored photos, chain/search filters and mobile/desktop layout.");
   await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-weather"});
   await until(()=>evaluate('document.querySelectorAll("main h2 a").length === 5'));
