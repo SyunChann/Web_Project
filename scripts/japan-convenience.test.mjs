@@ -46,9 +46,7 @@ function harness({ configured = true, failed = false, count = 49, rows = [], wee
     const query = {
       select(fields, options) { call.fields = fields; call.options = options; return query; },
       eq(key, value) { call.filters.push([key, value]); return query; },
-      is(key, value) { (call.weekFilters ??= []).push(["is", key, value]); return query; },
-      gte(key, value) { (call.weekFilters ??= []).push(["gte", key, value]); return query; },
-      lt(key, value) { (call.weekFilters ??= []).push(["lt", key, value]); return query; },
+      or(value) { call.weekFilter = value; return query; },
       ilike(key, value) { call.search = [key, value]; return query; },
       order(key, value) { call.orders.push([key, value]); return query; },
       range(from, to) { call.range = [from, to]; return query; },
@@ -67,7 +65,7 @@ test("database reads use literal search, exact chain, stable ordering and a boun
   assert.equal(result.state, "ready"); assert.equal(result.page, 2); assert.equal(result.count, 49);
   const query = h.calls.find(call => call.range);
   assert.deepEqual(query.range, [12, 23]);
-  assert.deepEqual(query.weekFilters, [["gte", "release_date", "2026-12-14"], ["lt", "release_date", "2026-12-21"]]); assert.deepEqual(query.filters, [["chain", "lawson"]]);
+  assert.equal(query.weekFilter, "and(release_date.gte.2026-12-14,release_date.lt.2026-12-21),and(release_date.is.null,collected_at.gte.2026-12-13T15:00:00.000Z,collected_at.lt.2026-12-20T15:00:00.000Z)"); assert.deepEqual(query.filters, [["chain", "lawson"]]);
   assert.deepEqual(query.search, ["product_name", "%100\\%\\_牛乳%"]);
   assert.equal(query.orders[0][0], "price_jpy"); assert.equal(query.orders[0][1].ascending, false);
   assert.equal(query.orders.at(-1)[0], "id");
@@ -84,7 +82,7 @@ test("out-of-range pages are clamped, while empty results remain different from 
     assert.equal((await harness(options).api.getJapanConvenienceItems(model.convenienceQuery({}))).state, "unavailable");
   }
 });
-test("page keeps missing prices and release dates explicit, omits unsafe links and offers a retryable error state", async () => {
+test("page uses weekly captions instead of individual release dates, keeps prices explicit and rejects unsafe links", async () => {
   const css = { default: new Proxy({}, { get: (_, key) => String(key) }) };
   const rows = [{ id: 1, chain: "familymart", product_name: "サンプル", price_jpy: null, release_date: null, category: null, image_url: null, product_url: "javascript:alert(1)" }];
   for (const state of ["ready", "unavailable"]) {
@@ -94,13 +92,13 @@ test("page keeps missing prices and release dates explicit, omits unsafe links a
       "@/components/Pagination": { default: () => null },
       "@/components/discovery/ConvenienceArtwork": { ConvenienceArtwork: () => null },
       "@/components/discovery/ConvenienceBrand": { ConvenienceBrand: ({ chain }) => React.createElement("span", null, chain) },
-      "@/data/japanConvenience": { getJapanConvenienceItems: async () => ({ state, items: rows, count: 1, page: 1, collectedAt: null, weeks: [{ key: "unknown", count: 1, collectedAt: null }], week: "unknown" }) },
+      "@/data/japanConvenience": { getJapanConvenienceItems: async () => ({ state, items: rows, count: 1, page: 1, collectedAt: null, weeks: [{ key: "2026-12-14", count: 1, collectedAt: null }], week: "2026-12-14" }) },
       "@/lib/japanConvenience": model,
       "@/components/discovery/Discovery.module.css": css, "@/components/discovery/JapanConvenience.module.css": css,
     }).default;
     const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ chain: "familymart" }) }));
     assert.ok(html.includes("일본 편의점 신상품"));
-    if (state === "ready") { assert.ok(html.includes("가격 미확인") && html.includes("출시일 미확인")); assert.ok(!html.includes("javascript:") && !html.includes("¥0")); }
+    if (state === "ready") { assert.ok(html.includes("가격 미확인") && /이번 주 신상품|주간 신상품/.test(html)); assert.ok(!html.includes("출시일 미확인") && !html.includes("<time")); assert.ok(!html.includes("javascript:") && !html.includes("¥0")); }
     else assert.ok(html.includes("신상품 정보를 불러오지 못했습니다"));
   }
 });
@@ -111,20 +109,34 @@ test("release weeks handle Sunday, year boundaries and the Japanese calendar wit
   assert.equal(model.convenienceWeekStart(null), null);
   assert.equal(model.convenienceWeekLabel("2026-12-28"), "2026.12.28 ~ 2027.01.03");
   assert.equal(model.convenienceQuery({ week: "2026-12-15" }).week, "");
-  assert.equal(model.convenienceQuery({ week: "unknown" }).week, "unknown");
+  assert.equal(model.convenienceQuery({ week: "unknown" }).week, "");
+  assert.equal(model.convenienceQuery({ sort: "release" }).sort, "recent");
   const weeks = [{ key: "2026-12-21" }, { key: "2026-12-14" }, { key: "unknown" }];
   assert.equal(model.convenienceDefaultWeek(weeks, Date.parse("2026-12-20T15:01:00Z")), "2026-12-21");
-  assert.equal(model.convenienceDefaultWeek([{ key: "unknown" }]), "unknown");
+  assert.equal(model.convenienceDefaultWeek([], Date.parse("2026-12-16T00:00:00Z")), "2026-12-14");
   assert.equal(model.convenienceDefaultWeek(weeks, Date.parse("2026-12-16T00:00:00Z")), "2026-12-14");
 });
-test("missing releases are queried separately and official Seven-Eleven CDN photos are permitted", async () => {
-  const h = harness({ weeks: [{ week_start: null, item_count: 83, collected_at: null }] });
-  const result = await h.api.getJapanConvenienceItems(model.convenienceQuery({ chain: "familymart" }));
-  assert.equal(result.week, "unknown");
-  assert.deepEqual(h.calls.find(call => call.range).weekFilters, [["is", "release_date", null]]);
+test("missing release dates use the collection week filter without changing the saved date", async () => {
+  const row = { id: 1, chain: "familymart", release_date: null, collected_at: "2026-12-16T05:00:00Z" };
+  const h = harness({ rows: [row], weeks: [{ week_start: "2026-12-14", item_count: 83, collected_at: row.collected_at }] });
+  const result = await h.api.getJapanConvenienceItems(model.convenienceQuery({ chain: "familymart", week: "unknown" }));
+  assert.equal(result.week, "2026-12-14");
+  assert.equal(result.items[0].release_date, null);
+  assert.ok(h.calls.find(call => call.range).weekFilter.includes("release_date.is.null,collected_at.gte.2026-12-13T15:00:00.000Z"));
+  assert.equal(h.calls[0].rpc, "jp_convenience_item_weeks_v1");
   assert.equal(h.calls[0].params.p_chain, "familymart");
   assert.ok(model.convenienceUrl("https://img-afd.7api-01.dp1.sej.co.jp/product.jpg", "seven_eleven"));
   assert.equal(model.convenienceUrl("https://img-afd.7api-01.dp1.sej.co.jp.evil.test/product.jpg", "seven_eleven"), null);
+});
+test("weekly captions and fallback windows follow Japanese Monday boundaries", () => {
+  const now = Date.parse("2026-12-20T15:00:00Z");
+  assert.equal(model.convenienceWeeklyCaption("2026-12-21", now), "이번 주 신상품");
+  assert.equal(model.convenienceWeeklyCaption("2026-12-14", now), "주간 신상품");
+  const filter = model.convenienceWeekFilter("2026-12-28");
+  assert.ok(filter.includes("release_date.lt.2027-01-04"));
+  assert.ok(filter.includes("collected_at.gte.2026-12-27T15:00:00.000Z"));
+  assert.ok(filter.includes("collected_at.lt.2027-01-03T15:00:00.000Z"));
+  assert.equal(model.convenienceWeekFilter("unknown"), null);
 });
 test("missing image paths keep a visible fallback, and saved product photos render as images", () => {
   const Artwork = load("src/components/discovery/ConvenienceArtwork.tsx", {
