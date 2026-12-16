@@ -38,7 +38,7 @@ export default async function JapanConveniencePage({ searchParams }: Props) {
         {listedWeeks.map(week => <option key={week.key} value={week.key}>{convenienceWeekLabel(week.key)} · {yen.format(week.count)}개</option>)}
       </select></label>
       <label>상품명 검색<input type="search" name="q" defaultValue={query.q} maxLength={80} placeholder="일본어 상품명으로 검색" /></label>
-      <label>정렬<select name="sort" defaultValue={query.sort}><option value="featured">사진 있는 상품 먼저</option><option value="recent">최근 수집순</option><option value="price-low">가격 낮은순</option><option value="price-high">가격 높은순</option></select></label>
+      <label>정렬<select name="sort" defaultValue={query.sort}><option value="recent">최근 수집순</option><option value="price-low">가격 낮은순</option><option value="price-high">가격 높은순</option></select></label>
       <button className={styles.submit} type="submit">조회</button>
       <Link href="/japan-convenience" prefetch={false} className={styles.reset}>조건 초기화</Link>
     </form>

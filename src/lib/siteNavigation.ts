@@ -9,17 +9,24 @@ export const archiveNavigation = [
   {href:'/drinks',label:'술 취향',icon:'Wine',key:'drinks'},
 ] as const;
 export const cityWalkHref = '/hakata.html';
-export const informationNavigation = [
-  {href:'/japan-convenience',label:'일본 편의점 신상품',icon:'Store',key:'japan-convenience'},
-  {href:'/game-deals',label:'게임 할인',icon:'Gamepad2',key:'game-deals'},
-  {href:'/japan-weather',label:'일본 날씨',icon:'CloudSun',key:'japan-weather'},
-  {href:cityWalkHref,label:'3D 도시 산책',icon:'Map',key:'city-walk'},
+const travelInformationNavigation = [
   {href:'/departures',label:'출국 안내',icon:'PlaneTakeoff',key:'departures'},
   {href:'/exchange-rates',label:'환율 안내',icon:'ArrowLeftRight',key:'exchange-rates'},
+  {href:'/japan-weather',label:'일본 날씨',icon:'CloudSun',key:'japan-weather'},
+  {href:'/japan-convenience',label:'일본 편의점 신상품',icon:'Store',key:'japan-convenience'},
+  {href:cityWalkHref,label:'3D 도시 산책',icon:'Map',key:'city-walk'},
+] as const;
+const entertainmentInformationNavigation = [
+  {href:'/game-deals',label:'게임 할인',icon:'Gamepad2',key:'game-deals'},
   {href:'/release-calendar',label:'애니 신작',icon:'CalendarDays',key:'release-calendar'},
   {href:'/lck-calendar',label:'LCK 일정',icon:'Trophy',key:'lck-calendar'},
   {href:'/lck-analysis',label:'LCK 분석',icon:'ChartNoAxesCombined',key:'lck-analysis'},
 ] as const;
+export const informationNavigationGroups = [
+  {label:'여행 정보',items:travelInformationNavigation},
+  {label:'게임·콘텐츠 정보',items:entertainmentInformationNavigation},
+] as const;
+export const informationNavigation = [...travelInformationNavigation,...entertainmentInformationNavigation] as const;
 export function siteSection(path: string, scope = '') {
   if(path==='/')return 'home';
   if(path.startsWith('/restaurants'))return scope==='overseas'||path==='/restaurants/map'||path.includes('/overseas')?'overseas':'restaurants';

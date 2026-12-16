@@ -4,7 +4,7 @@ export const convenienceChains = [
   { key: "lawson", label: "로손", host: "lawson.co.jp" },
 ] as const;
 export type ConvenienceChain = typeof convenienceChains[number]["key"];
-export type ConvenienceQuery = { chain: ConvenienceChain | ""; q: string; sort: "featured" | "recent" | "price-low" | "price-high"; page: number; week: string };
+export type ConvenienceQuery = { chain: ConvenienceChain | ""; q: string; sort: "recent" | "price-low" | "price-high"; page: number; week: string };
 export type ConvenienceItem = {
   id: number | string; chain: ConvenienceChain; product_name: string;
   price_jpy: number | null; release_date: string | null; category: string | null;
@@ -20,7 +20,7 @@ export function convenienceQuery(params: Params): ConvenienceQuery {
     week: convenienceWeekRange(rawWeek) ? rawWeek : "",
     chain: convenienceChains.some(chain => chain.key === rawChain) ? rawChain as ConvenienceChain : "",
     q: single("q").replace(/[\x00-\x1f\x7f]/g, "").trim().slice(0, 80),
-    sort: rawSort === "price-low" || rawSort === "price-high" || rawSort === "recent" ? rawSort : rawSort === "release" ? "recent" : "featured",
+    sort: rawSort === "price-low" || rawSort === "price-high" ? rawSort : "recent",
     page: /^\d+$/.test(rawPage) && Number.isSafeInteger(Number(rawPage)) ? Math.min(10000, Math.max(1, Number(rawPage))) : 1,
   };
 }
@@ -29,7 +29,7 @@ export function convenienceHref(query: ConvenienceQuery, page = 1) {
   if (query.week) params.set("week", query.week);
   if (query.chain) params.set("chain", query.chain);
   if (query.q) params.set("q", query.q);
-  if (query.sort !== "featured") params.set("sort", query.sort);
+  if (query.sort !== "recent") params.set("sort", query.sort);
   if (page > 1) params.set("page", String(page));
   return "/japan-convenience" + (params.size ? "?" + params.toString() : "");
 }
