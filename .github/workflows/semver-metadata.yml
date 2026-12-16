@@ -1,0 +1,20 @@
+name: 의존성 패치 정보 확인
+on:
+  push:
+    branches: [diagnose/semver-metadata]
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 공식 레지스트리 패치 정보 조회
+        run: |
+          node <<'NODE'
+          (async () => {
+            const response = await fetch('https://registry.npmjs.org/semver/7.8.6');
+            if (!response.ok) throw new Error('Registry status ' + response.status);
+            const data = await response.json();
+            console.log(JSON.stringify({ version: data.version, dist: data.dist, engines: data.engines }));
+          })().catch(error => { console.error(error.message); process.exit(1); });
+          NODE
