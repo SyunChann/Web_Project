@@ -10,6 +10,7 @@ export const archiveNavigation = [
 ] as const;
 export const cityWalkHref = '/hakata.html';
 export const informationNavigation = [
+  {href:'/japan-convenience',label:'일본 편의점 신상품',icon:'Store',key:'japan-convenience'},
   {href:'/game-deals',label:'게임 할인',icon:'Gamepad2',key:'game-deals'},
   {href:'/japan-weather',label:'일본 날씨',icon:'CloudSun',key:'japan-weather'},
   {href:cityWalkHref,label:'3D 도시 산책',icon:'Map',key:'city-walk'},

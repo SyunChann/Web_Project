@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ExternalLink, Store } from "lucide-react";
+import Pagination from "@/components/Pagination";
+import { ConvenienceArtwork } from "@/components/discovery/ConvenienceArtwork";
+import { getJapanConvenienceItems } from "@/data/japanConvenience";
+import { convenienceChains, convenienceCollectedTime, convenienceDate, convenienceHref, conveniencePageSize, convenienceQuery, convenienceUrl } from "@/lib/japanConvenience";
+import common from "@/components/discovery/Discovery.module.css";
+import styles from "@/components/discovery/JapanConvenience.module.css";
+
+export const metadata: Metadata = {
+  title: "일본 편의점 신상품 | 취향 보관소",
+  description: "세븐일레븐·패밀리마트·로손의 신상품을 살펴보고 엔화 가격과 출시일을 확인하세요.",
+  alternates: { canonical: "/japan-convenience" },
+};
+export const dynamic = "force-dynamic";
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+export default async function JapanConveniencePage({ searchParams }: Props) {
+  const query = convenienceQuery(await searchParams);
+  const result = await getJapanConvenienceItems(query);
+  const yen = new Intl.NumberFormat("ko-KR");
+  return <main className={common.page}>
+    <header className={common.hero}>
+      <p className={common.eyebrow}>JAPAN CONVENIENCE STORES</p>
+      <h1>일본 편의점 신상품</h1>
+      <p className={common.description}>세븐일레븐·패밀리마트·로손의 신상품을 한곳에서 둘러보세요. 상품명은 일본어 원문으로 제공하며 식품과 생활·캐릭터 상품을 함께 표시합니다.</p>
+    </header>
+    <nav className={styles.chains} aria-label="편의점 선택">
+      <Link href={convenienceHref({ ...query, chain: "" })} prefetch={false} aria-current={!query.chain ? "page" : undefined}>전체</Link>
+      {convenienceChains.map(chain => <Link key={chain.key} href={convenienceHref({ ...query, chain: chain.key })} prefetch={false} aria-current={query.chain === chain.key ? "page" : undefined}>{chain.label}</Link>)}
+    </nav>
+    <form method="get" action="/japan-convenience" className={styles.filters} role="search" aria-label="편의점 상품 검색">
+      {query.chain ? <input type="hidden" name="chain" value={query.chain} /> : null}
+      <label>상품명 검색<input type="search" name="q" defaultValue={query.q} maxLength={80} placeholder="일본어 상품명으로 검색" /></label>
+      <label>정렬<select name="sort" defaultValue={query.sort}><option value="release">출시일 최신순</option><option value="price-low">가격 낮은순</option><option value="price-high">가격 높은순</option></select></label>
+      <button className={styles.submit} type="submit">조회</button>
+      <Link href="/japan-convenience" prefetch={false} className={styles.reset}>조건 초기화</Link>
+    </form>
+    <p className={common.notice}>가격은 <strong>일본 엔화(JPY)</strong> 기준입니다. 판매 지역·매장에 따라 취급 상품과 가격이 다를 수 있으니 구매 전 공식 상품 페이지를 확인해 주세요.</p>
+    {result.state === "unavailable" ? <div className={common.empty} role="status"><h2>신상품 정보를 불러오지 못했습니다</h2><p>조회가 지연되고 있습니다. 잠시 후 다시 확인해 주세요.</p></div> : <>
+      <p className={common.meta} aria-live="polite"><span>조회 결과 {yen.format(result.count)}개</span><span>최근 수집 {convenienceCollectedTime(result.collectedAt)} · 일본 시간</span></p>
+      {result.items.length ? <ul id="convenience-results" className={styles.results}>
+        {result.items.map(item => {
+          const chain = convenienceChains.find(value => value.key === item.chain);
+          const productUrl = convenienceUrl(item.product_url, item.chain);
+          const imageUrl = convenienceUrl(item.image_url, item.chain);
+          const release = convenienceDate(item.release_date);
+          const price = typeof item.price_jpy === "number" && Number.isFinite(item.price_jpy) && item.price_jpy >= 0 ? item.price_jpy : null;
+          return <li key={String(item.id)} className={styles.card} data-chain={item.chain}>
+            <ConvenienceArtwork src={imageUrl} name={item.product_name} />
+            <article className={styles.body}>
+              <p className={styles.brand}><Store size={15} aria-hidden="true" />{chain?.label ?? "편의점"}</p>
+              <h2 className={styles.name} lang="ja">{productUrl ? <a href={productUrl} target="_blank" rel="noopener noreferrer">{item.product_name}</a> : item.product_name}</h2>
+              {item.category ? <p className={styles.category} lang="ja">{item.category}</p> : null}
+              <p className={styles.price}>{price === null ? "가격 미확인" : <>¥{yen.format(price)}<small>JPY</small></>}</p>
+              <p className={styles.date}>{release ? <>출시 <time dateTime={item.release_date!}>{release}</time></> : "출시일 미확인"}</p>
+              {productUrl ? <a className={styles.link} href={productUrl} target="_blank" rel="noopener noreferrer">공식 상품 보기<ExternalLink size={14} aria-hidden="true" /></a> : null}
+            </article>
+          </li>;
+        })}
+      </ul> : <div className={common.empty} role="status"><h2>조건에 맞는 상품이 없습니다</h2><p>다른 상품명이나 편의점을 선택해 주세요.</p></div>}
+      <div className={styles.pagination}><Pagination currentPage={result.page} totalPages={Math.max(1, Math.ceil(result.count / conveniencePageSize))} getHref={page => convenienceHref(query, page)} theme="green" /></div>
+    </>}
+    <footer className={common.source}>출처 <a href="https://www.sej.co.jp/products/" target="_blank" rel="noopener noreferrer">세븐일레븐</a> · <a href="https://www.family.co.jp/goods.html" target="_blank" rel="noopener noreferrer">패밀리마트</a> · <a href="https://www.lawson.co.jp/recommend/new/" target="_blank" rel="noopener noreferrer">로손</a><br />수집된 상품 정보를 제공하며 변경 내용은 최대 5분 후 반영됩니다. 출시일이 없는 상품은 미확인으로 표시합니다.</footer>
+  </main>;
+}

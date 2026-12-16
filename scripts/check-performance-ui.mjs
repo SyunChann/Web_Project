@@ -59,6 +59,21 @@ try {
   await until(()=>evaluate('document.body.innerText.includes("팀별 드래프트 성과")'),30000);
   assert.equal(hasRawGames(await rawChunks()),true,"Detailed analysis did not load the match data chunk");
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Detailed analysis overflows mobile");
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience"});
+  await until(()=>evaluate('document.querySelector("main h1")?.textContent === "일본 편의점 신상품" && document.readyState === "complete"'),45000);
+  const convenienceCount=await evaluate('document.querySelectorAll("#convenience-results > li").length');
+  assert.ok(convenienceCount > 0 && convenienceCount <= 24, "Convenience page should load public products");
+  for(const width of [375,1280]){
+    await send("Emulation.setDeviceMetricsOverride",{width,height:844,deviceScaleFactor:1,mobile:width===375});
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Convenience page overflows");
+  }
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?chain=familymart"});
+  await until(()=>evaluate('location.search.includes("chain=familymart") && document.readyState==="complete" && document.querySelectorAll("#convenience-results > li").length > 0'));
+  assert.equal(await evaluate('Array.from(document.querySelectorAll("#convenience-results > li")).every(item=>item.dataset.chain==="familymart")'),true,"Chain filter was not applied");
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?q=no-convenience-product-zzzz"});
+  await until(()=>evaluate('document.querySelector("main")?.innerText.includes("조건에 맞는 상품이 없습니다")'));
+  console.log("Convenience browser checks passed: public data, chain/search filters and mobile/desktop layout.");
+  await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-weather"});
   await until(()=>evaluate('document.querySelectorAll("main h2 a").length === 5'));
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Weather list overflows mobile");
