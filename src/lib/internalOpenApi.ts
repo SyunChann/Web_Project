@@ -130,6 +130,7 @@ export const internalOpenApi = {
                       "brand": "예시 브랜드",
                       "store": "예시 판매처",
                       "product_url": "https://example.com/product",
+                      "image_url": "https://example.com/product.jpg",
                       "price_krw": 7990,
                       "shipping_krw": 3000,
                       "total_weight_g": 1000,
@@ -167,6 +168,7 @@ export const internalOpenApi = {
                       "brand": "예시 브랜드",
                       "store": "예시 판매처",
                       "product_url": "https://example.com/product",
+                      "image_url": "https://example.com/product.jpg",
                       "price_krw": 7990,
                       "shipping_krw": 3000,
                       "total_weight_g": 1000,
@@ -381,6 +383,7 @@ ChickenBreastPrice: {
     "brand",
     "store",
     "product_url",
+    "image_url",
     "price_krw",
     "shipping_krw",
     "total_weight_g",
@@ -406,6 +409,12 @@ ChickenBreastPrice: {
       "type": "string",
       "description": "원문 상품 주소",
       "format": "uri"
+    },
+    "image_url": {
+      "type": "string",
+      "description": "상품 이미지 주소. 미확인이면 null",
+      "format": "uri",
+      "nullable": true
     },
     "price_krw": {
       "type": "number",
