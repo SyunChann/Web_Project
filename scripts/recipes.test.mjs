@@ -96,10 +96,10 @@ test("failed saves do not invalidate cached recipes or expose database details",
   assert.ok(result.error); assert.ok(!result.error.includes("private database"));
   assert.equal(h.invalidations.length, 0);
 });
-test("all 17 personal notes stay valid without invented mandatory steps", () => {
+test("all 16 personal notes stay valid without invented mandatory steps", () => {
   const notes = JSON.parse(readFileSync("src/data/recipe-seed.json", "utf8"));
-  assert.equal(notes.length, 17);
-  assert.equal(new Set(notes.map(note => note.title)).size, 17);
+  assert.equal(notes.length, 16);
+  assert.equal(new Set(notes.map(note => note.title)).size, 16);
   for (const note of notes) { const data = new FormData(); for (const [key, value] of Object.entries(note)) data.set(key, value); assert.equal(model.readRecipePayload(data).title, note.title); }
   assert.equal(notes.find(note => note.title === "콩불").steps, "");
 });
@@ -113,12 +113,13 @@ test("numbered instruction notes stay attached to their original cooking step", 
 test("reviewed recipes preserve original quantities and omit editor-added warnings", () => {
   const rows = JSON.parse(readFileSync("src/data/recipe-seed.json", "utf8"));
   const get = title => rows.find(row => row.title === title);
-  assert.match(get("대패 삼겹살 감자탕").steps, /물\(200nl\)/);
+  assert.equal(get("감자탕"), undefined);
+  assert.match(get("대패 삼겹살 감자탕").steps, /물\(200ml\)/);
   assert.match(get("부타노가쿠니").seasoning, /85도.*1\.5리터.*가쓰오부시 15g/);
   assert.match(get("부타노가쿠니").steps, /1\.5L 물 넣고 80도/);
   assert.match(get("지코바 양념 및 레시피").seasoning, /고추2/);
   assert.match(get("지코바 양념 및 레시피").steps, /소고기다시다1/);
-  assert.match(get("찜닭").seasoning, /물1\n다진 1/);
+  assert.match(get("찜닭").seasoning, /물1\n다진마늘 1/);
   assert.equal(model.recipeSteps(get("꽃게해장국").steps).length, 9);
   assert.match(model.recipeSteps(get("꽃게해장국").steps)[5], /MSG.*1\/5큰술/);
   assert.equal(model.recipeSteps(get("꽃게탕&꽃게해장국 레시피").steps).length, 4);
