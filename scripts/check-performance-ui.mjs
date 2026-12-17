@@ -39,6 +39,47 @@ try {
     }
   });
   await send("Page.enable");await send("Runtime.enable");
+
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes"});
+  await until(()=>evaluate('document.querySelector("main h1")?.textContent==="요리 레시피" && document.querySelectorAll("#recipe-results > a").length>0 && document.readyState==="complete"'));
+  assert.equal(await evaluate('Boolean(document.querySelector(\'#site-sidebar-links a[href="/recipes"]\'))'),true);
+  assert.ok(await evaluate('document.querySelectorAll("#recipe-results > a").length<=12'));
+  for(const width of [375,1280]){
+    await send("Emulation.setDeviceMetricsOverride",{width,height:844,deviceScaleFactor:1,mobile:width===375});
+    await pause(200);
+    assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,"Recipe cards overflow");
+  }
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes?page=2"});
+  await until(()=>evaluate('location.search.includes("page=2") && document.querySelector(\'main nav[aria-label="페이지 이동"] a[aria-current="page"]\')?.textContent.trim()==="2"'));
+  assert.ok(await evaluate('document.querySelectorAll("#recipe-results > a").length>0'));
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes?category=sauce"});
+  await until(()=>evaluate('location.search.includes("category=sauce") && document.querySelector("#recipe-results")?.textContent.includes("야키니쿠 타레")'));
+  assert.equal(await evaluate('Array.from(document.querySelectorAll("#recipe-results > a")).every(card=>card.textContent.includes("소스·양념"))'),true);
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes?q="+encodeURIComponent("모츠나베")});
+  await until(()=>evaluate('document.querySelector("#recipe-results")?.textContent.includes("모츠나베") && document.querySelectorAll("#recipe-results > a").length===1'));
+  const recipePath=await evaluate('new URL(document.querySelector("#recipe-results > a").href).pathname');
+  await send("Page.navigate",{url:"http://127.0.0.1:4300"+recipePath});
+  await until(()=>evaluate('document.querySelector("main h1")?.textContent==="모츠나베" && document.querySelector(\'input[type="checkbox"]\')'));
+  assert.equal(await evaluate('document.querySelectorAll("main ol > li").length'),8);
+  assert.equal(await evaluate('Boolean(document.querySelector(\'main a[href$="/edit"]\'))'),false,"Anonymous user must not see edit controls");
+  await evaluate('document.querySelector(\'main input[type="checkbox"]\').click()');
+  assert.equal(await evaluate('document.querySelectorAll(\'main input[type="checkbox"]:checked\').length'),1);
+  for(const width of [375,1280]){
+    await send("Emulation.setDeviceMetricsOverride",{width,height:844,deviceScaleFactor:1,mobile:width===375});
+    for(const dark of [false,true]){
+      await evaluate('document.documentElement.classList.toggle("dark",'+dark+')');
+      await pause(200);
+      assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,"Recipe detail overflows");
+    }
+  }
+  await evaluate('document.documentElement.classList.remove("dark")');
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes?q=no-recipe-zzzz"});
+  await until(()=>evaluate('document.querySelector("main")?.textContent.includes("조건에 맞는 레시피가 없습니다")'));
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes/new"});
+  await until(()=>evaluate('location.pathname==="/login"'));
+  assert.ok((await evaluate('location.search')).includes("recipes"));
+  console.log("Recipe browser checks passed: seeded notes, filters, pagination, ingredient checks, steps, anonymous access, mobile and dark theme.");
+
   await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
   await send("Page.navigate",{url:"http://127.0.0.1:4300/lck-analysis"});
   await until(()=>evaluate('document.body.innerText.includes("상세 분석 열기") && document.readyState === "complete"'));

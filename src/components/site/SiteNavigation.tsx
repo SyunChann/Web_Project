@@ -2,10 +2,10 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
-import { CloudSun, Gamepad2, ArrowLeftRight, Bookmark, CalendarDays, ChartNoAxesCombined, ChevronDown, House, Library, Map, MapPinned, Menu, PanelLeftClose, PanelLeftOpen, Plane, PlaneTakeoff, ShoppingBag, Store, Trophy, Utensils, Wine } from 'lucide-react';
+import { ChefHat, CloudSun, Gamepad2, ArrowLeftRight, Bookmark, CalendarDays, ChartNoAxesCombined, ChevronDown, House, Library, Map, MapPinned, Menu, PanelLeftClose, PanelLeftOpen, Plane, PlaneTakeoff, ShoppingBag, Store, Trophy, Utensils, Wine } from 'lucide-react';
 import { archiveNavigation, informationNavigation, informationNavigationGroups, siteSection, siteSectionLabel, contentSections } from '@/lib/siteNavigation';
 import styles from '@/components/home/Home.module.css';
-const icons={CloudSun,Gamepad2,ArrowLeftRight,Bookmark,CalendarDays,ChartNoAxesCombined,House,Library,Map,MapPinned,Plane,PlaneTakeoff,ShoppingBag,Store,Trophy,Utensils,Wine};
+const icons={ChefHat,CloudSun,Gamepad2,ArrowLeftRight,Bookmark,CalendarDays,ChartNoAxesCombined,House,Library,Map,MapPinned,Plane,PlaneTakeoff,ShoppingBag,Store,Trophy,Utensils,Wine};
 export function SiteNavigationLinks() {
   const path=usePathname();const scope=useSearchParams().get('scope') || '';const active=siteSection(path,scope);
   function links(items:readonly {href:string;label:string;icon:keyof typeof icons;key:string}[]) {return items.map(item=>{const Icon=icons[item.icon];

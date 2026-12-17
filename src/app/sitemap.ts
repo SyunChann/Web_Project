@@ -17,6 +17,7 @@ const publicRoutes = [
   { path: "/restaurants/map/overseas", changeFrequency: "weekly", priority: 0.6 },
   { path: "/travel/items", changeFrequency: "weekly", priority: 0.8 },
   { path: "/travel/map", changeFrequency: "weekly", priority: 0.6 },
+  { path: "/recipes", changeFrequency: "weekly", priority: 0.8 },
   { path: "/drinks", changeFrequency: "weekly", priority: 0.8 },
   { path: "/departures", changeFrequency: "daily", priority: 0.6 },
   { path: "/game-deals", changeFrequency: "daily", priority: 0.6 },
