@@ -1,5 +1,5 @@
 import { loginHref } from "@/lib/returnTo";
-import { ArrowLeft, Bookmark, Library, MapPinned, Utensils, Plane, ShoppingCart, Wine } from "lucide-react";
+import { ChefHat, ArrowLeft, Bookmark, Library, MapPinned, Utensils, Plane, ShoppingCart, Wine } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -210,6 +210,7 @@ export default async function NewPostPage({ searchParams }: NewPostPageProps) {
             description="사용한 상품의 리뷰를 기록합니다."
             tone="merchandise"
           />
+          <PostTypeCard href="/recipes/new" icon={<ChefHat size={20} />} title="요리 레시피" description="재료와 양념, 조리 순서와 나만의 팁을 남깁니다." tone="recipes" />
           <PostTypeCard href="/drinks/new" icon={<Wine size={20} />} title="술 취향" description="마신 술 리뷰와 궁금한 술, 별점과 맛을 남깁니다." tone="drinks" />
         </div>
       </section>
@@ -228,9 +229,10 @@ function PostTypeCard({
   icon: ReactNode;
   title: string;
   description: string;
-  tone: "review" | "watchlist" | "restaurants" | "overseas" | "travel" | "merchandise" | "drinks";
+  tone: "review" | "watchlist" | "restaurants" | "overseas" | "travel" | "merchandise" | "drinks" | "recipes";
 }) {
   const theme = {
+    recipes: { border: "hover:border-[#47644c]", icon: "bg-[#edf2e9] text-[#47644c]" },
     drinks: { border: "hover:border-[#304d70]", icon: "bg-[#eaf0f6] text-[#304d70]" },
     review: {
       border: "hover:border-[#be4b49]",

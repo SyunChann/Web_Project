@@ -16,3 +16,9 @@ test('discovery routes select the proper menu even on game and city detail pages
     assert.ok(exports.informationNavigation.some(item=>item.key===exports.siteSection(path)));
   }
 });
+
+test('recipes appear in record navigation and the mobile content menu',()=>{
+  assert.ok(exports.archiveNavigation.some(item=>item.key==='recipes' && item.href==='/recipes'));
+  assert.ok(exports.contentSections.includes('recipes'));
+  assert.equal(exports.siteSectionLabel('/recipes/example/edit'),'요리 레시피');
+});
