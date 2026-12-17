@@ -73,6 +73,15 @@ try {
     }
   }
   await evaluate('document.documentElement.classList.remove("dark")');
+
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes?q="+encodeURIComponent("꽃게해장국")});
+  await until(()=>evaluate('Array.from(document.querySelectorAll("#recipe-results h2")).some(title=>title.textContent==="꽃게해장국")'));
+  const flowerPath=await evaluate('new URL(Array.from(document.querySelectorAll("#recipe-results h2")).find(title=>title.textContent==="꽃게해장국").closest("a").href).pathname');
+  await send("Page.navigate",{url:"http://127.0.0.1:4300"+flowerPath});
+  await until(()=>evaluate('document.querySelector("main h1")?.textContent==="꽃게해장국" && document.querySelectorAll("main ol > li").length===9'));
+  assert.ok(await evaluate('document.querySelectorAll("main ol > li")[4].textContent.includes("쌀뜨물")'));
+  assert.ok(await evaluate('document.querySelectorAll("main ol > li")[5].textContent.includes("MSG")'));
+  console.log("Recipe original-note checks passed: continuation notes stay in the correct step.");
   await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes?q=no-recipe-zzzz"});
   await until(()=>evaluate('document.querySelector("main")?.textContent.includes("조건에 맞는 레시피가 없습니다")'));
   await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes/new"});

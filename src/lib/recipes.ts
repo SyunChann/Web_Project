@@ -13,7 +13,15 @@ export function recipeLines(value: string) {
   return value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
 }
 export function recipeSteps(value: string) {
-  return recipeLines(value).map(line => line.replace(/^\d+\s*[.)．]\s*/, ""));
+  const lines = recipeLines(value);
+  const numbered = /^\d+\s*[.)．]\s*/;
+  if (!numbered.test(lines[0] ?? "")) return lines.map(line => line.replace(numbered, ""));
+  const steps: string[] = [];
+  for (const line of lines) {
+    if (numbered.test(line)) steps.push(line.replace(numbered, ""));
+    else steps[steps.length - 1] += "\n" + line;
+  }
+  return steps;
 }
 export function recipeFilters(params: Record<string, string | string[] | undefined>) {
   const q = typeof params.q === "string" ? params.q.replace(/[\x00-\x1f\x7f]/g, "").trim().slice(0, 80) : "";
