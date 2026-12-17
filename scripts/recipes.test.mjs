@@ -7,7 +7,7 @@ import ts from "typescript";
 function compile(path, dependencies = {}) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(path, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
-    { exports, FormData, URLSearchParams, Date, Object, require(name) { if (name in dependencies) return dependencies[name]; throw Error(name); } });
+    { exports, FormData, URLSearchParams, AbortSignal, Date, Object, require(name) { if (name in dependencies) return dependencies[name]; throw Error(name); } });
   return exports;
 }
 const model = compile("src/lib/recipes.ts");
@@ -124,4 +124,26 @@ test("reviewed recipes preserve original quantities and omit editor-added warnin
   assert.match(model.recipeSteps(get("꽃게해장국").steps)[5], /MSG.*1\/5큰술/);
   assert.equal(model.recipeSteps(get("꽃게탕&꽃게해장국 레시피").steps).length, 4);
   assert.ok(!rows.some(row => /원문|확인해야|확인 필요/.test(row.notes)));
+});
+
+test("a deleted recipe disappears from the next list read without returning a previous snapshot", async () => {
+  let calls = 0;
+  const snapshots = [
+    { items: [{ id, title: "임시 레시피" }], total_count: 1, page: 1 },
+    { items: [], total_count: 0, page: 1 },
+  ];
+  const api = compile("src/data/recipes.ts", {
+    "server-only": {}, react: { cache: fn => fn },
+    "next/cache": { unstable_cache(fn) { let prior; return async (...args) => prior ??= await fn(...args); } },
+    "@/lib/recipes": model,
+    "@/lib/supabase/public": { createSupabasePublicClient: () => ({
+      rpc: () => ({ abortSignal: async () => ({ data: snapshots[calls++], error: null }) }),
+    }) },
+  });
+  const first = await api.getRecipes({});
+  const next = await api.getRecipes({});
+  assert.equal(first.posts.length, 1);
+  assert.equal(next.posts.length, 0);
+  assert.equal(next.count, 0);
+  assert.equal(calls, 2);
 });
