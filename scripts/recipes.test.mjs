@@ -35,7 +35,7 @@ test("query normalization and URLs keep recipe browsing bounded", () => {
   assert.equal(model.recipeFilters({ page: "99999" }).page, 10000);
   assert.equal(model.recipeFilters({ category: "constructor" }).category, "");
 });
-function actionHarness({ user = { id: owner, email_confirmed_at: "2026-01-01", is_anonymous: false }, oldOwner = owner, failed = false } = {}) {
+function actionHarness({ user = { id: owner, email_confirmed_at: "2026-01-01", is_anonymous: false }, oldOwner = owner, failed = false, admin = false } = {}) {
   const calls = [], invalidations = [];
   const db = { auth: { getUser: async () => ({ data: { user } }) }, from(table) {
     const call = { table, operation: "select", filters: [] }; calls.push(call);
@@ -43,7 +43,7 @@ function actionHarness({ user = { id: owner, email_confirmed_at: "2026-01-01", i
       if (failed) return { data: null, error: Error("private database details") };
       if (table === "member_profiles") return { data: { nickname: "요리 친구" }, error: null };
       if (call.operation === "select") return { data: { author_id: oldOwner }, error: null };
-      if (call.operation === "delete" && oldOwner !== user?.id) return { data: null, error: null };
+      if (call.operation === "delete" && oldOwner !== user?.id && !admin) return { data: null, error: null };
       return { data: { id }, error: null };
     };
     const query = {
@@ -61,6 +61,7 @@ function actionHarness({ user = { id: owner, email_confirmed_at: "2026-01-01", i
     "next/cache": { updateTag: tag => invalidations.push(tag), revalidatePath: () => {} },
     "@/lib/supabase/server": { createSupabaseServerClient: async () => db },
     "@/lib/recipes": model,
+    "@/lib/recipeAccess": { isRecipeAdmin: async () => admin },
   });
   return { actions, calls, invalidations };
 }
@@ -146,4 +147,30 @@ test("a deleted recipe disappears from the next list read without returning a pr
   assert.equal(next.posts.length, 0);
   assert.equal(next.count, 0);
   assert.equal(calls, 2);
+});
+
+test("a registered admin can edit and delete another author's recipe without reassigning ownership", async () => {
+  const h = actionHarness({ oldOwner: id, admin: true });
+  assert.equal((await h.actions.saveRecipe(id, form())).id, id);
+  const update = h.calls.find(call => call.operation === "update");
+  assert.deepEqual(update.filters, [["id", id]]);
+  assert.equal(Object.hasOwn(update.payload, "author_id"), false);
+  assert.equal(Object.hasOwn(update.payload, "author_name"), false);
+  assert.equal((await h.actions.deleteRecipe(id)).id, id);
+  assert.deepEqual(h.calls.at(-1).filters, [["id", id]]);
+});
+
+test("recipe admin status comes from the DB rule, ignores forged profile data and fails closed", async () => {
+  const access = compile("src/lib/recipeAccess.ts", { "server-only": {} });
+  const verified = { id: owner, email_confirmed_at: "2026-01-01", is_anonymous: false, user_metadata: { nickname: "관리자", role: "admin" } };
+  let calls = 0;
+  const db = result => ({ rpc: async name => { calls++; assert.equal(name, "is_admin"); return result; } });
+  assert.equal(await access.isRecipeAdmin(db({ data: false, error: null }), verified), false);
+  assert.equal(await access.isRecipeAdmin(db({ data: true, error: null }), verified), true);
+  assert.equal(await access.isRecipeAdmin(db({ data: "true", error: null }), verified), false);
+  assert.equal(await access.isRecipeAdmin(db({ data: true, error: Error("not available") }), verified), false);
+  const before = calls;
+  assert.equal(await access.isRecipeAdmin(db({ data: true }), null), false);
+  assert.equal(await access.isRecipeAdmin(db({ data: true }), { ...verified, email_confirmed_at: null }), false);
+  assert.equal(calls, before);
 });
