@@ -1,17 +1,16 @@
 import "server-only";
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
-import { recipeFilters, recipePageSize, recipeIdValid, type Recipe, type RecipePreview } from "@/lib/recipes";
+import { recipeFilters, recipeIdValid, type Recipe, type RecipePreview } from "@/lib/recipes";
 
 const unavailable = "레시피를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
-const readList = unstable_cache(async (filters: ReturnType<typeof recipeFilters>) => {
+async function readList(filters: ReturnType<typeof recipeFilters>) {
   const db = createSupabasePublicClient();
   if (!db) throw Error("Recipe database unavailable");
   const { data, error } = await db.rpc("recipe_list_page_v1", { p_query: filters.q, p_category: filters.category, p_page: filters.page }).abortSignal(AbortSignal.timeout(8000));
   if (error || !data || !Array.isArray(data.items) || !Number.isFinite(data.total_count)) throw Error("Recipe list unavailable");
   return { posts: data.items as RecipePreview[], count: data.total_count as number, page: data.page as number };
-}, ["recipe-list-v2"], { revalidate: 60, tags: ["recipes"] });
+}
 export async function getRecipes(params: Record<string, string | string[] | undefined>) {
   const filters = recipeFilters(params);
   try { return { ...await readList(filters), filters, error: null }; }
