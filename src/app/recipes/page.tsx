@@ -6,6 +6,7 @@ import { RecipeListFreshness } from "@/components/recipes/RecipeListFreshness";
 import { DeleteRecipeButton } from "@/components/recipes/DeleteRecipeButton";
 import { getSupabaseServerSession } from "@/lib/supabase/session";
 import { loginHref } from "@/lib/returnTo";
+import { isRecipeAdmin } from "@/lib/recipeAccess";
 import { getRecipes } from "@/data/recipes";
 import { recipeCategories, recipeHref, recipeLines, recipePageSize } from "@/lib/recipes";
 import styles from "@/components/recipes/Recipes.module.css";
@@ -15,9 +16,10 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
   const [result, { user, supabase }] = await Promise.all([getRecipes(await searchParams), getSupabaseServerSession()]);
   const { filters, posts, count, page, error } = result;
   const pages = Math.max(1, Math.ceil(count / recipePageSize));
-  const owned = user && supabase && posts.length
+  const admin = await isRecipeAdmin(supabase, user);
+  const owned = user && supabase && posts.length && !admin
     ? await supabase.from("recipe_posts").select("id").eq("author_id", user.id).in("id", posts.map(post => post.id))
-    : { data: [], error: null };
+    : { data: admin ? posts.map(post => ({ id: post.id })) : [], error: null };
   const ownedIds = new Set((owned.data ?? []).map(post => post.id));
 
   return <main className={styles.page}>
@@ -26,7 +28,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
     <form action="/recipes" className={styles.filters} role="search" aria-label="레시피 검색">{filters.category ? <input name="category" type="hidden" value={filters.category} /> : null}<label>요리명 검색<input name="q" type="search" defaultValue={filters.q} placeholder="어떤 요리를 만들어 볼까요?" maxLength={80} /></label><button type="submit" className={styles.primary}>검색</button>{filters.q ? <Link prefetch={false} href={recipeHref({ ...filters, q: "" })} className={styles.secondary}>검색 초기화</Link> : null}</form>
     <nav className={styles.tabs} aria-label="레시피 분류"><Link href={recipeHref({ ...filters, category: "" })} aria-current={!filters.category ? "page" : undefined}>전체</Link>{Object.entries(recipeCategories).map(([key, label]) => <Link key={key} href={recipeHref({ ...filters, category: key })} aria-current={filters.category === key ? "page" : undefined}>{label}</Link>)}</nav>
     {user && owned.error ? <p className={styles.manageHint} role="status">관리 정보를 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.</p> : null}
-    {user && !owned.error && posts.length > 0 && ownedIds.size === 0 ? <p className={styles.manageHint}>현재 계정으로 작성한 글에만 수정·삭제 버튼이 표시됩니다.</p> : null}
+    {user && !owned.error && posts.length > 0 && ownedIds.size === 0 ? <p className={styles.manageHint}>작성자 또는 관리자에게 수정·삭제 버튼이 표시됩니다.</p> : null}
     {!user ? <p className={styles.manageHint}><Link href={loginHref("/recipes")}>로그인하고 내 레시피 수정·삭제</Link></p> : null}
     <div className={styles.meta}><BookOpen size={14} aria-hidden="true" /><span>{count}개의 레시피 · 최신순</span></div>
     {error ? <p role="status" className={styles.empty}>{error}</p> : posts.length ? <div className={styles.grid} id="recipe-results">{posts.map(post => <article key={post.id} className={styles.card} data-recipe-id={post.id}><Link prefetch={false} href={"/recipes/" + post.id} className={styles.cardLink}>

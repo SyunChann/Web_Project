@@ -1,4 +1,4 @@
--- 요리 레시피 게시판. 공개 읽기, 이메일 인증된 작성자의 본인 글만 변경.
+-- 요리 레시피 게시판. 공개 읽기, 작성자 또는 기존 관리자의 수정·삭제.
 begin;
 create table public.recipe_posts (
   id uuid primary key default gen_random_uuid(),
@@ -27,10 +27,10 @@ create policy "recipes public read" on public.recipe_posts for select to anon, a
 create policy "recipes own insert" on public.recipe_posts for insert to authenticated
   with check ((select private.is_member()) and author_id=(select auth.uid()));
 create policy "recipes own update" on public.recipe_posts for update to authenticated
-  using ((select private.is_member()) and author_id=(select auth.uid()))
-  with check ((select private.is_member()) and author_id=(select auth.uid()));
+  using ((select private.is_member()) and ((select public.is_admin()) or author_id=(select auth.uid())))
+  with check ((select private.is_member()) and ((select public.is_admin()) or author_id=(select auth.uid())));
 create policy "recipes own delete" on public.recipe_posts for delete to authenticated
-  using ((select private.is_member()) and author_id=(select auth.uid()));
+  using ((select private.is_member()) and ((select public.is_admin()) or author_id=(select auth.uid())));
 create function public.recipe_list_page_v1(p_query text default '', p_category text default '', p_page integer default 1)
 returns jsonb language sql stable security invoker set search_path='' as $$
   with filtered as materialized (
