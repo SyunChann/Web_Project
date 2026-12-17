@@ -103,3 +103,24 @@ test("all 17 personal notes stay valid without invented mandatory steps", () => 
   for (const note of notes) { const data = new FormData(); for (const [key, value] of Object.entries(note)) data.set(key, value); assert.equal(model.readRecipePayload(data).title, note.title); }
   assert.equal(notes.find(note => note.title === "콩불").steps, "");
 });
+
+test("numbered instruction notes stay attached to their original cooking step", () => {
+  const steps = Array.from(model.recipeSteps("1. 손질\n2. 끓이기\n*간을 확인\n*쌀뜨물 대체 가능\n3. 마무리"));
+  assert.deepEqual(steps, ["손질", "끓이기\n*간을 확인\n*쌀뜨물 대체 가능", "마무리"]);
+  assert.deepEqual(Array.from(model.recipeSteps("볶기\n끓이기")), ["볶기", "끓이기"]);
+  assert.deepEqual(Array.from(model.recipeSteps("")), []);
+});
+test("reviewed recipes preserve original quantities and omit editor-added warnings", () => {
+  const rows = JSON.parse(readFileSync("src/data/recipe-seed.json", "utf8"));
+  const get = title => rows.find(row => row.title === title);
+  assert.match(get("대패 삼겹살 감자탕").steps, /물\(200nl\)/);
+  assert.match(get("부타노가쿠니").seasoning, /85도.*1\.5리터.*가쓰오부시 15g/);
+  assert.match(get("부타노가쿠니").steps, /1\.5L 물 넣고 80도/);
+  assert.match(get("지코바 양념 및 레시피").seasoning, /고추2/);
+  assert.match(get("지코바 양념 및 레시피").steps, /소고기다시다1/);
+  assert.match(get("찜닭").seasoning, /물1\n다진 1/);
+  assert.equal(model.recipeSteps(get("꽃게해장국").steps).length, 9);
+  assert.match(model.recipeSteps(get("꽃게해장국").steps)[5], /MSG.*1\/5큰술/);
+  assert.equal(model.recipeSteps(get("꽃게탕&꽃게해장국 레시피").steps).length, 4);
+  assert.ok(!rows.some(row => /원문|확인해야|확인 필요/.test(row.notes)));
+});
