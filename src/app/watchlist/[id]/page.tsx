@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { postMetadata } from "@/lib/postMetadata";
+import { postMetadata, searchTitle } from "@/lib/postMetadata";
 import { deleteWatchlistItem } from "@/app/actions/watchlist";
 import { AppNav } from "@/components/AppNav";
 import { ListBackLink } from "@/components/ListBackLink";
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: WatchlistDetailPageProps) {
   const { id } = await params;
   const item = await getWatchItem(id);
 
-  return postMetadata({ title: item?.title ?? "기대작 없음", description: item?.reason, path: `/watchlist/${id}`, image: item?.thumbnail, imageAlt: item?.thumbnailAlt });
+  return postMetadata({ title: item ? searchTitle(item.title, [typeLabel(item.type), "기대작"]) : "기대작 없음", description: item?.reason, path: `/watchlist/${id}`, image: item?.thumbnail, imageAlt: item?.thumbnailAlt });
 }
 
 export default async function WatchlistDetailPage({

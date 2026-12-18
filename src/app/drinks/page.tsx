@@ -13,7 +13,7 @@ import { getDrinkPosts, drinkPhotoUrl } from "@/data/drinks";
 import { drinkCategories, drinkKinds, tasteTags, readDrinkFilters, type DrinkFilterParams } from "@/lib/drinks";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "술 취향 | 취향보관소", description: "위스키·사케·전통주·맥주, 마신 술의 리뷰와 궁금한 술을 모읍니다." };
+export const metadata: Metadata = { title: "위스키·사케 술 기록 | 취향 보관소", description: "위스키·사케·전통주·맥주, 마신 술의 리뷰와 궁금한 술을 모읍니다." };
 type Filters = DrinkFilterParams;
 export default async function DrinksPage({ searchParams }: { searchParams: Promise<Filters> }) {
   const params = await searchParams;

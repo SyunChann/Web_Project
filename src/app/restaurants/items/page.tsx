@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { contentRating, isReferenceContent } from "@/lib/referenceContent";
 import { AuthorBadge } from "@/components/AuthorBadge";
 import { MobileFilterDetails } from "@/components/MobileFilterDetails";
@@ -13,6 +14,12 @@ import {
   type RestaurantsReview,
   type ReviewSort,
 } from "@/data/restaurants";
+
+export const metadata: Metadata = {
+  title: "맛집 기록 | 취향 보관소",
+  description: "국내외 맛집 리뷰와 별점, 방문 기록을 한곳에서 확인하세요.",
+  alternates: { canonical: "/restaurants/items" },
+};
 
 type RestaurantsReviewsPageProps = {
   searchParams?: Promise<{

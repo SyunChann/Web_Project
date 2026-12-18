@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { contentRating, isReferenceContent } from "@/lib/referenceContent";
 import { AuthorBadge } from "@/components/AuthorBadge";
 import { MobileFilterDetails } from "@/components/MobileFilterDetails";
@@ -13,6 +14,12 @@ import {
   type Review,
   type ReviewSort,
 } from "@/data/reviews";
+
+export const metadata: Metadata = {
+  title: "영화·애니·게임 리뷰 기록 | 취향 보관소",
+  description: "영화, 애니, 게임, 드라마 감상 기록과 별점을 한곳에서 확인하세요.",
+  alternates: { canonical: "/reviews" },
+};
 
 type ReviewsPageProps = {
   searchParams?: Promise<{

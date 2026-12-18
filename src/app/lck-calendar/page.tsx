@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { BarChart3, CalendarDays, Gamepad2, Globe2, Radio } from "lucide-react";
 import type { ReactNode } from "react";
 import { AppNav } from "@/components/AppNav";
@@ -6,6 +7,12 @@ import type { EsportsSeasonEvent } from "@/data/lck";
 import { getLolEsportsSchedule } from "@/lib/naverLckSchedule";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "LCK 경기 일정 캘린더 | 취향 보관소",
+  description: "LCK 플레이인·플레이오프와 월드 챔피언십 경기 일정을 한국 표준시로 확인하세요.",
+  alternates: { canonical: "/lck-calendar" },
+};
 
 export default async function LckCalendarPage() {
   const { matches, seasonEvents, sourceAvailable } = await getLolEsportsSchedule();

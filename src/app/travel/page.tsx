@@ -13,7 +13,7 @@ import {
 } from "@/data/travel";
 
 export const metadata = {
-  title: "해외여행 리뷰 | 취향보관소",
+  title: "해외여행 리뷰 기록 | 취향 보관소",
   description: "다시 가고 싶은 해외여행 저장소",
 };
 

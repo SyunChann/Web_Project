@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { contentRating, isReferenceContent } from "@/lib/referenceContent";
 import { AuthorBadge } from "@/components/AuthorBadge";
 import { MobileFilterDetails } from "@/components/MobileFilterDetails";
@@ -13,6 +14,12 @@ import {
   type Travel,
   type ReviewSort,
 } from "@/data/travel";
+
+export const metadata: Metadata = {
+  title: "여행 기록 | 취향 보관소",
+  description: "국내외 여행 리뷰와 방문 장소, 동선 기록을 한곳에서 확인하세요.",
+  alternates: { canonical: "/travel/items" },
+};
 
 type TravelsPageProps = {
   searchParams?: Promise<{

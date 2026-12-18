@@ -5,7 +5,7 @@ import { AuthorBadge } from "@/components/AuthorBadge";
 import { ArrowLeft, ArrowRight, Calendar, Pencil, Star } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { postMetadata } from "@/lib/postMetadata";
+import { postMetadata, searchTitle } from "@/lib/postMetadata";
 import { deleteMerchandiseReview } from "@/app/actions/merchandise";
 import { AppNav } from "@/components/AppNav";
 import { ListBackLink } from "@/components/ListBackLink";
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: ReviewDetailPageProps) {
   const { id } = await params;
   const review = await getMerchandiseReview(id);
 
-  return postMetadata({ title: review?.title ?? "상품 리뷰 없음", description: review?.summary, path: `/merchandise/${id}`, image: review?.thumbnail, imageAlt: review?.thumbnailAlt });
+  return postMetadata({ title: review ? searchTitle(review.title, [review.category === "other" ? "" : categoryLabel(review.category), "상품 리뷰"]) : "상품 리뷰 없음", description: review?.summary, path: `/merchandise/${id}`, image: review?.thumbnail, imageAlt: review?.thumbnailAlt });
 }
 
 export default async function MerchandiseReviewDetailPage({
