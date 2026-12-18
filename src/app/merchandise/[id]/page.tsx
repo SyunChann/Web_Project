@@ -44,7 +44,7 @@ export default async function MerchandiseReviewDetailPage({
   if (!review) {
     notFound();
   }
-  if (isReferenceContent(review)) return <ReferenceContentPage title={review.title} summary={review.summary} body={review.review} thumbnail={review.thumbnail} backHref="/merchandise" backLabel="상품 리뷰" updatedAt={review.updatedAt} />;
+  if (isReferenceContent(review)) return <ReferenceContentPage title={review.title} summary={review.summary} body={review.review} thumbnail={review.thumbnail} backHref="/merchandise" backLabel="상품 리뷰" updatedAt={review.updatedAt} affiliateLink={merchandiseAffiliateLinks[review.id]} />;
 
   const { user } = await getSupabaseServerSession();
   const theme = categoryTheme(review.category);

@@ -1,8 +1,9 @@
 import { ImageCredit } from "@/components/ImageCredit";
 import Link from "next/link";
 import { ThumbnailImage } from "@/components/ThumbnailImage";
-export function ReferenceContentPage({ title, summary, body, thumbnail, backHref, backLabel, updatedAt, address, mapUrl }: {
- title: string; summary: string; body: string; thumbnail: string; backHref: string; backLabel: string; updatedAt: string; address?: string; mapUrl?: string;
+import type { MerchandiseAffiliateLink } from "@/lib/affiliateLinks";
+export function ReferenceContentPage({ title, summary, body, thumbnail, backHref, backLabel, updatedAt, address, mapUrl, affiliateLink }: {
+ title: string; summary: string; body: string; thumbnail: string; backHref: string; backLabel: string; updatedAt: string; address?: string; mapUrl?: string; affiliateLink?: MerchandiseAffiliateLink;
 }) {
  const date=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"long",day:"numeric"}).format(new Date(updatedAt));
  return <main className="min-h-screen"><article className="mx-auto max-w-3xl">
@@ -13,5 +14,10 @@ export function ReferenceContentPage({ title, summary, body, thumbnail, backHref
  {address ? <p className="mt-5 text-sm leading-7 text-[var(--muted)]">{address}</p> : null}
  {mapUrl ? <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent)]">지도에서 위치 보기 ↗</a> : null}
  <section className="mt-7 space-y-5 border-t border-[var(--line)] pt-6">{body.split(/\n\n+/).map((paragraph,index)=><p key={index} className="whitespace-pre-wrap break-words text-sm leading-8">{paragraph.split(/(https?:\/\/[^\s]+)/g).map((part,i)=>/^https?:\/\//.test(part)?<a key={i} href={part} target="_blank" rel="noopener noreferrer" className="break-all text-[var(--accent)] underline underline-offset-4">{part}</a>:part)}</p>)}</section>
+ {affiliateLink ? <section className="mt-8 rounded-lg border border-[var(--line)] bg-white p-6 shadow-sm">
+   <h2 className="text-xl font-bold">{affiliateLink.label}</h2>
+   {affiliateLink.iframe ? <iframe src={affiliateLink.iframe.src} width={affiliateLink.iframe.width} height={affiliateLink.iframe.height} frameBorder="0" scrolling="no" referrerPolicy="unsafe-url" title={affiliateLink.label} className="mt-4" /> : <a href={affiliateLink.url} target="_blank" rel="noopener noreferrer sponsored" className="mt-4 inline-flex min-h-11 items-center font-bold text-[var(--accent)]">{affiliateLink.label} ↗</a>}
+   <p className="mt-4 text-sm leading-6 text-[var(--muted)]">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+ </section> : null}
  </article></main>;
 }
