@@ -1,5 +1,5 @@
 create table if not exists public.api_service_health (
-  service text primary key check (service in ('icn-flights','icn-t1','icn-t2','exchange-koreaexim','exchange-ecb','toss','naver-shopping','lck-official','lck-naver','anilist')),
+  service text primary key check (service in ('icn-flights','icn-t1','icn-t2','exchange-koreaexim','exchange-ecb','toss','naver-shopping','lck-official','lck-naver','anilist','recipes-read','recipes-save','recipes-delete','japan-convenience','chicken-prices')),
   state text not null check (state in ('ok','empty','partial','stale','authentication','rate-limit','timeout','invalid-response','upstream-error','network-error')),
   checked_at timestamptz not null,
   duration_ms integer not null check (duration_ms between 0 and 300000),

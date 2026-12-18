@@ -1,4 +1,6 @@
 "use server";
+import { observeApi } from "@/lib/apiMonitoring";
+import { databaseObservation } from "@/lib/apiMonitoringModel";
 import { randomUUID } from "node:crypto";
 import { isRecipeAdmin } from "@/lib/recipeAccess";
 import { revalidatePath, updateTag } from "next/cache";
@@ -29,9 +31,9 @@ export async function saveRecipe(id: string | null, data: FormData): Promise<Rec
     if (id) {
       let query = db.from("recipe_posts").update({ ...payload, updated_at: new Date().toISOString() }).eq("id", id);
       if (!admin) query = query.eq("author_id", user.id);
-      result = await query.select("id").maybeSingle();
+      result = await observeApi("recipes-save", async () => query.select("id").maybeSingle(), databaseObservation);
     } else {
-      result = await db.from("recipe_posts").insert({ ...payload, id: postId, author_id: user.id, author_name: authorName }).select("id").single();
+      result = await observeApi("recipes-save", async () => db.from("recipe_posts").insert({ ...payload, id: postId, author_id: user.id, author_name: authorName }).select("id").single(), databaseObservation);
     }
     if (result.error || !result.data) return { error: "저장하지 못했습니다. 입력 내용과 로그인 상태를 확인해 주세요." };
     refresh(postId); return { id: postId };
@@ -46,7 +48,7 @@ export async function deleteRecipe(id: string): Promise<RecipeResult> {
     const admin = await isRecipeAdmin(db, user);
     let query = db.from("recipe_posts").delete().eq("id", id);
     if (!admin) query = query.eq("author_id", user.id);
-    const { data, error } = await query.select("id").maybeSingle();
+    const { data, error } = await observeApi("recipes-delete", async () => query.select("id").maybeSingle(), databaseObservation);
     if (error || !data) return { error: "작성자 또는 관리자만 삭제할 수 있습니다." };
     refresh(id); return { id };
   } catch { return { error: "삭제하지 못했습니다. 잠시 후 다시 시도해 주세요." }; }

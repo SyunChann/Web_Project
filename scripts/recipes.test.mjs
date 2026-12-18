@@ -7,7 +7,9 @@ import ts from "typescript";
 function compile(path, dependencies = {}) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(path, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
-    { exports, FormData, URLSearchParams, AbortSignal, Date, Object, require(name) { if (name in dependencies) return dependencies[name]; throw Error(name); } });
+    { exports, FormData, URLSearchParams, AbortSignal, Date, Object, require(name) { if (name === "@/lib/apiMonitoring") return { observeApi: async (_service, operation) => operation() };
+    if (name === "@/lib/apiMonitoringModel") return { databaseObservation: () => ({ state: "ok" }) };
+    if (name in dependencies) return dependencies[name]; throw Error(name); } });
   return exports;
 }
 const model = compile("src/lib/recipes.ts");

@@ -1,4 +1,6 @@
 import "server-only";
+import { observeApi } from "@/lib/apiMonitoring";
+import type { ApiObservation } from "@/lib/apiMonitoringModel";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 const cors = {
@@ -62,42 +64,46 @@ export async function chickenPricesGET(request: Request) {
   let options: ReturnType<typeof parseChickenPriceQuery>;
   try { options = parseChickenPriceQuery(new URL(request.url)); }
   catch { return json({ error: { code: "INVALID_QUERY", message: "조회 조건을 확인해 주세요." } }, 400); }
-  try {
-    const db = createSupabasePublicClient();
-    if (!db) throw Error("Database unavailable");
-    const signal = AbortSignal.timeout(8000);
-    let collectedAt = options.collectedAt;
-    if (!collectedAt) {
-      const latest = await db.from("chicken_breast_prices").select("collected_at")
-        .gte("collected_at", options.dates.since).lt("collected_at", options.dates.until)
-        .lte("collected_at", new Date().toISOString())
-        .order("collected_at", { ascending: false }).limit(1).abortSignal(signal).maybeSingle();
-      if (latest.error) throw Error("Latest query failed");
-      collectedAt = latest.data?.collected_at ?? null;
+  let observation: ApiObservation = { state: "upstream-error", httpStatus: 503 };
+  return observeApi("chicken-prices", async () => {
+    try {
+      const db = createSupabasePublicClient();
+      if (!db) throw Error("Database unavailable");
+      const signal = AbortSignal.timeout(8000);
+      let collectedAt = options.collectedAt;
+      if (!collectedAt) {
+        const latest = await db.from("chicken_breast_prices").select("collected_at")
+          .gte("collected_at", options.dates.since).lt("collected_at", options.dates.until)
+          .lte("collected_at", new Date().toISOString())
+          .order("collected_at", { ascending: false }).limit(1).abortSignal(signal).maybeSingle();
+        if (latest.error) throw Error("Latest query failed");
+        collectedAt = latest.data?.collected_at ?? null;
+      }
+      let items: ChickenPrice[] = [];
+      if (collectedAt) {
+        let query = db.from("chicken_breast_prices").select(fields).eq("collected_at", collectedAt);
+        for (const [key, value] of Object.entries(options.filters)) query = query.eq(key, value);
+        const result = await query.order("price_per_100g", { ascending: true, nullsFirst: false })
+          .order("price_krw", { ascending: true }).order("id", { ascending: true })
+          .range(options.offset, options.offset + options.limit).abortSignal(signal);
+        if (result.error) throw Error("Price query failed");
+        items = result.data ?? [];
+      }
+      observation = { state: items.length ? "ok" : "empty", sourceUpdatedAt: collectedAt };
+      const hasMore = items.length > options.limit;
+      return json({
+        data: items.slice(0, options.limit),
+        meta: { currency: "KRW", collected_at: collectedAt,
+          date: options.dates.date, timezone: "Asia/Seoul",
+          data_date: collectedAt ? koreaPriceDates(Date.parse(collectedAt)).date : null,
+          is_fallback: collectedAt ? koreaPriceDates(Date.parse(collectedAt)).date !== options.dates.date : false,
+          collection_schedule_kst: ["08:00", "20:00"],
+          limit: options.limit, offset: options.offset, has_more: hasMore,
+          next_offset: hasMore ? options.offset + options.limit : null,
+          sort: "price_per_100g", filters: options.filters },
+      });
+    } catch {
+      return json({ error: { code: "DATA_UNAVAILABLE", message: "가격 데이터를 조회할 수 없습니다." } }, 503);
     }
-    let items: ChickenPrice[] = [];
-    if (collectedAt) {
-      let query = db.from("chicken_breast_prices").select(fields).eq("collected_at", collectedAt);
-      for (const [key, value] of Object.entries(options.filters)) query = query.eq(key, value);
-      const result = await query.order("price_per_100g", { ascending: true, nullsFirst: false })
-        .order("price_krw", { ascending: true }).order("id", { ascending: true })
-        .range(options.offset, options.offset + options.limit).abortSignal(signal);
-      if (result.error) throw Error("Price query failed");
-      items = result.data ?? [];
-    }
-    const hasMore = items.length > options.limit;
-    return json({
-      data: items.slice(0, options.limit),
-      meta: { currency: "KRW", collected_at: collectedAt,
-        date: options.dates.date, timezone: "Asia/Seoul",
-        data_date: collectedAt ? koreaPriceDates(Date.parse(collectedAt)).date : null,
-        is_fallback: collectedAt ? koreaPriceDates(Date.parse(collectedAt)).date !== options.dates.date : false,
-        collection_schedule_kst: ["08:00", "20:00"],
-        limit: options.limit, offset: options.offset, has_more: hasMore,
-        next_offset: hasMore ? options.offset + options.limit : null,
-        sort: "price_per_100g", filters: options.filters },
-    });
-  } catch {
-    return json({ error: { code: "DATA_UNAVAILABLE", message: "가격 데이터를 조회할 수 없습니다." } }, 503);
-  }
+  }, () => observation);
 }

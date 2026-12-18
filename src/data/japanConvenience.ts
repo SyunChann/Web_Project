@@ -1,4 +1,5 @@
 import "server-only";
+import { observeApi } from "@/lib/apiMonitoring";
 import { unstable_cache } from "next/cache";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { convenienceDefaultWeek, conveniencePageSize, conveniencePattern, convenienceWeekRange, convenienceWeekFilter, type ConvenienceItem, type ConvenienceQuery, type ConvenienceWeek } from "@/lib/japanConvenience";
@@ -39,7 +40,7 @@ const read = unstable_cache(async (options: ConvenienceQuery) => {
   return { items: (result.data ?? []) as ConvenienceItem[], count, page };
 }, ["japan-convenience-items-fallback-week-v3"], { revalidate: 300 });
 
-export async function getJapanConvenienceItems(options: ConvenienceQuery): Promise<ConvenienceResult> {
+async function readConvenienceItems(options: ConvenienceQuery): Promise<ConvenienceResult> {
   try {
     const weeks = await readWeeks(options.chain, options.q);
     const week = options.week || convenienceDefaultWeek(weeks);
@@ -49,4 +50,12 @@ export async function getJapanConvenienceItems(options: ConvenienceQuery): Promi
   } catch {
     return { state: "unavailable", items: [], count: 0, page: options.page, collectedAt: null, weeks: [], week: options.week };
   }
+}
+
+export async function getJapanConvenienceItems(options: ConvenienceQuery): Promise<ConvenienceResult> {
+  return observeApi("japan-convenience", () => readConvenienceItems(options), result => ({
+    state: result.state === "unavailable" ? "upstream-error" : result.items.length ? "ok" : "empty",
+    sourceUpdatedAt: result.collectedAt,
+    httpStatus: result.state === "unavailable" ? 503 : undefined,
+  }));
 }

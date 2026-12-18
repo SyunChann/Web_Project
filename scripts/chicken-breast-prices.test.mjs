@@ -26,6 +26,7 @@ function harness({ rows = [], latest = "2026-12-14T00:00:00Z", error = false, co
   vm.runInNewContext(ts.transpileModule(readFileSync("src/lib/chickenBreastPrices.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText, { exports, require: name => {
+    if (name === "@/lib/apiMonitoring") return { observeApi: async (_service, operation) => operation() };
     if (name === "server-only") return {};
     if (name === "@/lib/supabase/public") return { createSupabasePublicClient: () => configured ? db : null };
     throw Error(name);

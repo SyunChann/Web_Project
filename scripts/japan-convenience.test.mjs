@@ -13,6 +13,8 @@ function load(path, modules = {}) {
   vm.runInNewContext(ts.transpileModule(readFileSync(path, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, { exports, require: name => {
+    if (name === "@/lib/apiMonitoring") return { observeApi: async (_service, operation) => operation() };
+    if (name === "@/lib/apiMonitoringModel") return { databaseObservation: () => ({ state: "ok" }) };
     if (name === "server-only") return {};
     if (name === "next/cache") return { unstable_cache: fn => fn };
     if (!(name in modules)) throw Error(name);

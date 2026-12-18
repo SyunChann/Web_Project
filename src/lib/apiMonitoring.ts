@@ -35,8 +35,10 @@ function queue(event: ApiEvent) {
       try {
         const db = client();
         if (!db) return;
-        const { error } = await db.rpc("record_api_observations_v1", { p_events: events });
-        if (error) throw Error("monitor storage unavailable");
+        for (let offset = 0; offset < events.length; offset += 20) {
+          const { error } = await db.rpc("record_api_observations_v1", { p_events: events.slice(offset, offset + 20) });
+          if (error) throw Error("monitor storage unavailable");
+        }
       } catch {
         events.forEach((e) => lastQueued.delete(e.service));
         // Never log upstream URLs, query strings, response bodies or credentials.
@@ -62,7 +64,7 @@ export async function getApiHealth(user: User | null) {
   if (!monitoringConfigured()) return { state: "unconfigured" as const, rows: [] as ApiHealthRow[] };
   try {
     const db = client()!;
-    const { data, error } = await db.from("api_service_health").select("service,state,checked_at,duration_ms,http_status,source_updated_at,last_success_at,last_error_at,last_error_state").limit(10);
+    const { data, error } = await db.from("api_service_health").select("service,state,checked_at,duration_ms,http_status,source_updated_at,last_success_at,last_error_at,last_error_state").limit(100);
     return { state: error ? "unavailable" as const : "ready" as const, rows: (error ? [] : data ?? []) as ApiHealthRow[] };
   } catch { return { state: "unavailable" as const, rows: [] as ApiHealthRow[] }; }
 }

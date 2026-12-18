@@ -1,4 +1,9 @@
 export const apiServices = {
+  "recipes-read": { name: "요리 레시피 조회", provider: "Supabase · 목록·상세", href: "/recipes", idleMinutes: 1440 },
+  "recipes-save": { name: "요리 레시피 저장", provider: "Supabase · 작성·수정", href: "/recipes", idleMinutes: 1440 },
+  "recipes-delete": { name: "요리 레시피 삭제", provider: "Supabase · 삭제", href: "/recipes", idleMinutes: 1440 },
+  "japan-convenience": { name: "일본 편의점 신상품", provider: "Supabase · 수집 자료 조회", href: "/japan-convenience", idleMinutes: 1440 },
+  "chicken-prices": { name: "닭가슴살 최저가 API", provider: "Supabase · 가격 자료 조회", href: "/api/v1/chicken-breast-prices", idleMinutes: 1440 },
   "icn-flights": { name: "일본행 항공편", provider: "공공데이터포털", href: "/departures", idleMinutes: 15 },
   "icn-t1": { name: "T1 출국장 혼잡도", provider: "공공데이터포털", href: "/departures", idleMinutes: 15 },
   "icn-t2": { name: "T2 출국장 혼잡도", provider: "공공데이터포털", href: "/departures", idleMinutes: 15 },
@@ -47,6 +52,7 @@ export function monitoringConfigured() { return Boolean(process.env.SUPABASE_SER
 export function serviceSuspended(service: ApiService) { return isRetiredApiService(service); }
 export function serviceConfigured(service: ApiService) {
   const has = (key: string) => Boolean(process.env[key]?.trim());
+  if (["recipes-read", "recipes-save", "recipes-delete", "japan-convenience", "chicken-prices"].includes(service)) return has("NEXT_PUBLIC_SUPABASE_URL") && (has("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") || has("NEXT_PUBLIC_SUPABASE_ANON_KEY"));
   if (service === "icn-flights") return has("DATA_GO_KR_API_KEY");
   if (service === "icn-t1" || service === "icn-t2") return has(service === "icn-t1" ? "ICN_CONGESTION_T1_API_KEY" : "ICN_CONGESTION_T2_API_KEY") || has("DATA_GO_KR_API_KEY");
   if (service === "exchange-koreaexim") return has("KOREAEXIM_API_KEY");
@@ -72,4 +78,15 @@ export function apiHealthPresentation(service: ApiService, row: ApiHealthRow | u
   if (now - Date.parse(row.checked_at) > apiServices[service].idleMinutes * 60000) return { label: "최근 조회 없음", tone: "gray" };
   if ((service === "icn-t1" || service === "icn-t2") && row.source_updated_at && now - Date.parse(row.source_updated_at) > 600000) return { label: "자료 갱신 지연", tone: "amber" };
   return { label: apiStateLabels[row.state], tone: row.state === "ok" || row.state === "empty" ? "green" : row.state === "stale" || row.state === "partial" ? "amber" : "red" };
+}
+
+/** 사용자 입력 검증·권한 거절은 호출부에서 제외하고 실제 DB 요청 결과만 분류합니다. */
+export function databaseObservation(result: { error?: { code?: string; name?: string } | null; status?: number; data?: unknown }): ApiObservation {
+  if (result.error) {
+    const error = result.error;
+    const state: ApiState = error.name === "AbortError" || error.name === "TimeoutError" || error.code === "57014" ? "timeout"
+      : result.status === 401 || result.status === 403 || error.code === "42501" ? "authentication" : "upstream-error";
+    return { state, httpStatus: result.status && result.status >= 400 ? result.status : 503 };
+  }
+  return { state: result.data == null || Array.isArray(result.data) && !result.data.length ? "empty" : "ok" };
 }
