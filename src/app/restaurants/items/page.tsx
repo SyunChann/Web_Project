@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { restaurantListMetadata, restaurantScope as parseScope } from "@/lib/restaurantMetadata";
 import { contentRating, isReferenceContent } from "@/lib/referenceContent";
 import { AuthorBadge } from "@/components/AuthorBadge";
 import { MobileFilterDetails } from "@/components/MobileFilterDetails";
@@ -15,11 +16,7 @@ import {
   type ReviewSort,
 } from "@/data/restaurants";
 
-export const metadata: Metadata = {
-  title: "맛집 기록 | 취향 보관소",
-  description: "국내외 맛집 리뷰와 별점, 방문 기록을 한곳에서 확인하세요.",
-  alternates: { canonical: "/restaurants/items" },
-};
+
 
 type RestaurantsReviewsPageProps = {
   searchParams?: Promise<{
@@ -30,6 +27,10 @@ type RestaurantsReviewsPageProps = {
     page?: string | string[];
   }>;
 };
+
+export async function generateMetadata({ searchParams }: RestaurantsReviewsPageProps): Promise<Metadata> {
+  return restaurantListMetadata((await searchParams) ?? {});
+}
 
 type ReviewCategory = RestaurantsReview["category"];
 type ReviewCategoryFilter = ReviewCategory | "all";
@@ -326,11 +327,6 @@ function parseCategory(value: string | string[] | undefined): ReviewCategoryFilt
   return "all";
 }
 
-function parseScope(value: string | string[] | undefined): RestaurantsReview["scope"] {
-  const scopeValue = Array.isArray(value) ? value[0] : value;
-
-  return scopeValue === "overseas" ? "overseas" : "domestic";
-}
 
 function parseSearchValue(value: string | string[] | undefined) {
   const searchValue = Array.isArray(value) ? value[0] : value;

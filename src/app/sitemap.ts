@@ -4,9 +4,11 @@ import { getMerchandiseReviews } from "@/data/merchandise";
 import { getRestaurantsReviews } from "@/data/restaurants";
 import { getReviews } from "@/data/reviews";
 import { getTravels, groupTravelPosts } from "@/data/travel";
-import { getDrinkPosts } from "@/data/drinks";
+import { getSitemapContent } from "@/data/sitemapContent";
 import { getWatchItems } from "@/data/watchlist";
 import { getSiteUrl } from "@/lib/siteUrl";
+
+export const revalidate = 60;
 
 const publicRoutes = [
   { path: "", changeFrequency: "weekly", priority: 1 },
@@ -14,6 +16,7 @@ const publicRoutes = [
   { path: "/watchlist/items", changeFrequency: "weekly", priority: 0.8 },
   { path: "/merchandise", changeFrequency: "weekly", priority: 0.8 },
   { path: "/restaurants/items", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/restaurants/items?scope=overseas", changeFrequency: "weekly", priority: 0.8 },
   { path: "/restaurants/map/domestic", changeFrequency: "weekly", priority: 0.6 },
   { path: "/restaurants/map/overseas", changeFrequency: "weekly", priority: 0.6 },
   { path: "/travel/items", changeFrequency: "weekly", priority: 0.8 },
@@ -36,7 +39,7 @@ const publicRoutes = [
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
-  const [reviews, watchItems, domesticRestaurants, overseasRestaurants, travels, merchandise] =
+  const [reviews, watchItems, domesticRestaurants, overseasRestaurants, travels, merchandise, content] =
     await Promise.all([
       getReviews(),
       getWatchItems(),
@@ -44,6 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       getRestaurantsReviews("overseas"),
       getTravels(),
       getMerchandiseReviews(),
+      getSitemapContent(),
     ]);
 
   const entries: MetadataRoute.Sitemap = publicRoutes.map((route) => ({
@@ -70,18 +74,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
   merchandise.forEach((item) => addContent("/merchandise", item.id, item.updatedAt));
 
-  // 술 기록은 페이지 단위로 불러오므로, 전체 건수에 닿을 때까지 이어서 가져온다.
-  let drinkPage = 1;
-  let drinkCount = Number.POSITIVE_INFINITY;
-  let drinkFetched = 0;
-  while (drinkFetched < drinkCount && drinkPage <= 50) {
-    const { posts, count } = await getDrinkPosts({ page: String(drinkPage) });
-    if (posts.length === 0) break;
-    drinkCount = count;
-    drinkFetched += posts.length;
-    posts.forEach((item) => addContent("/drinks", item.id, item.created_at));
-    drinkPage += 1;
-  }
+  content.drinks.forEach(item => addContent("/drinks", item.id, item.updated_at));
+  content.recipes.forEach(item => addContent("/recipes", item.id, item.updated_at));
 
   return [...new Map(entries.map((entry) => [entry.url, entry])).values()];
 }
