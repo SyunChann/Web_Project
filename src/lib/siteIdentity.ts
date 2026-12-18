@@ -16,5 +16,10 @@ export function websiteStructuredData() {
     url,
     description: siteDescription,
     inLanguage: "ko-KR",
+    sameAs: [
+      "https://www.instagram.com/syunarchive_0101",
+      "https://www.threads.com/@syunarchive_0101",
+      "https://github.com/SyunChann/Web_Project",
+    ],
   };
 }
