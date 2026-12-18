@@ -5,7 +5,7 @@ import { AuthorBadge } from "@/components/AuthorBadge";
 import { ArrowLeft, ArrowRight, Calendar, Pencil, Play, Star } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { postMetadata } from "@/lib/postMetadata";
+import { postMetadata, searchTitle } from "@/lib/postMetadata";
 import { deleteReview } from "@/app/actions/reviews";
 import { AppNav } from "@/components/AppNav";
 import { ListBackLink } from "@/components/ListBackLink";
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: ReviewDetailPageProps) {
   const { id } = await params;
   const review = await getReview(id);
 
-  return postMetadata({ title: review?.title ?? "리뷰 없음", description: review?.summary, path: `/reviews/${id}`, image: review?.thumbnail, imageAlt: review?.thumbnailAlt });
+  return postMetadata({ title: review ? searchTitle(review.title, [typeLabel(review.type), "리뷰"]) : "리뷰 없음", description: review?.summary, path: `/reviews/${id}`, image: review?.thumbnail, imageAlt: review?.thumbnailAlt });
 }
 
 export default async function ReviewDetailPage({

@@ -3,6 +3,12 @@ import { getSiteUrl } from "@/lib/siteUrl";
 
 export const defaultShareImage = "/share/home-v5";
 
+/** 검색 제목 뒤에 카테고리·후기 같은 검색어를 붙이되, 제목에 이미 있는 말은 반복하지 않는다. */
+export function searchTitle(title: string, terms: string[]) {
+  const missing = terms.filter((term) => term && !title.includes(term));
+  return missing.length ? `${title} ${missing.join(" ")}` : title;
+}
+
 export function postMetadata({ title, description, path, image, imageAlt }: {
   title: string; description?: string; path: string; image?: string; imageAlt?: string;
 }): Metadata {

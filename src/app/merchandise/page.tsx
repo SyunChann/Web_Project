@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { contentRating, isReferenceContent } from "@/lib/referenceContent";
 import { AuthorBadge } from "@/components/AuthorBadge";
 import { MobileFilterDetails } from "@/components/MobileFilterDetails";
@@ -13,6 +14,12 @@ import {
   type MerchandiseReview,
   type MerchandiseReviewSort,
 } from "@/data/merchandise";
+
+export const metadata: Metadata = {
+  title: "상품 리뷰 기록 | 취향 보관소",
+  description: "전자제품·패션·라이프스타일 등 직접 써 본 상품 리뷰와 별점을 확인하세요.",
+  alternates: { canonical: "/merchandise" },
+};
 
 type MerchandiseReviewsPageProps = {
   searchParams?: Promise<{

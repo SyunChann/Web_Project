@@ -6,14 +6,14 @@ import { CookingPot, ListChecks, NotebookPen } from "lucide-react";
 import { getRecipe } from "@/data/recipes";
 import { recipeCategories, recipeSteps } from "@/lib/recipes";
 import { getSupabaseServerSession } from "@/lib/supabase/session";
-import { postMetadata } from "@/lib/postMetadata";
+import { postMetadata, searchTitle } from "@/lib/postMetadata";
 import { IngredientChecklist } from "@/components/recipes/IngredientChecklist";
 import { DeleteRecipeButton } from "@/components/recipes/DeleteRecipeButton";
 import styles from "@/components/recipes/Recipes.module.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params, { post } = await getRecipe(id);
-  return postMetadata({ title: post?.title ?? "요리 레시피", description: post?.summary || post?.ingredients, path: "/recipes/" + id });
+  return postMetadata({ title: post ? searchTitle(post.title, ["레시피"]) : "요리 레시피", description: post?.summary || post?.ingredients, path: "/recipes/" + id });
 }
 export default async function RecipeDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params, { post, error } = await getRecipe(id);

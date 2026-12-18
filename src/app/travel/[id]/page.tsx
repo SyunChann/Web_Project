@@ -15,13 +15,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { postMetadata } from "@/lib/postMetadata";
+import { postMetadata, searchTitle } from "@/lib/postMetadata";
 import { deleteTravel } from "@/app/actions/travel";
 import { AppNav } from "@/components/AppNav";
 import { ListBackLink } from "@/components/ListBackLink";
 import { DeleteReviewButton } from "@/components/travel/DeleteTravelButtom";
 import { ThumbnailImage } from "@/components/ThumbnailImage";
-import { getTravel, getTravelGroup, sortTravelStops } from "@/data/travel";
+import { categoryLabel, getTravel, getTravelGroup, sortTravelStops } from "@/data/travel";
 import { canManageContent } from "@/lib/contentPermissions";
 import { getSupabaseServerSession } from "@/lib/supabase/session";
 import { getAirportCode } from "@/lib/airports";
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: TravelDetailPageProps) {
   const { id } = await params;
   const item = await getTravel(id);
 
-  return postMetadata({ title: item?.tripTitle ?? item?.title ?? "여행 기록 없음", description: item?.summary, path: `/travel/${id}`, image: item?.thumbnail, imageAlt: item?.thumbnailAlt });
+  return postMetadata({ title: item ? searchTitle(item.tripTitle ?? item.title, [item.category === "other" ? "" : categoryLabel(item.category), "여행", "후기"]) : "여행 기록 없음", description: item?.summary, path: `/travel/${id}`, image: item?.thumbnail, imageAlt: item?.thumbnailAlt });
 }
 
 export default async function TravelDetailPage({ params }: TravelDetailPageProps) {

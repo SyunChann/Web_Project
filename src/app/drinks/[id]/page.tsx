@@ -12,12 +12,12 @@ import styles from "@/components/drinks/Drinks.module.css";
 import { getDrinkPost, drinkPhotoUrl } from "@/data/drinks";
 import { drinkCategories, drinkKinds } from "@/lib/drinks";
 import { getSupabaseServerSession } from "@/lib/supabase/session";
-import { postMetadata } from "@/lib/postMetadata";
+import { postMetadata, searchTitle } from "@/lib/postMetadata";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { post } = await getDrinkPost(id);
-  return postMetadata({ title: post?.name ?? "술 기록", description: post?.body, path: `/drinks/${id}`, image: post?.images[0] ? drinkPhotoUrl(post.images[0]) : libraryImage(id) ?? undefined });
+  return postMetadata({ title: post ? searchTitle(post.name, [drinkCategories[post.category], post.kind === "review" ? "후기" : "궁금한 술"]) : "술 기록", description: post?.body, path: `/drinks/${id}`, image: post?.images[0] ? drinkPhotoUrl(post.images[0]) : libraryImage(id) ?? undefined });
 }
 export default async function DrinkDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
