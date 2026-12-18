@@ -16,7 +16,8 @@ export function ReferenceContentPage({ title, summary, body, thumbnail, backHref
  <section className="mt-7 space-y-5 border-t border-[var(--line)] pt-6">{body.split(/\n\n+/).map((paragraph,index)=><p key={index} className="whitespace-pre-wrap break-words text-sm leading-8">{paragraph.split(/(https?:\/\/[^\s]+)/g).map((part,i)=>/^https?:\/\//.test(part)?<a key={i} href={part} target="_blank" rel="noopener noreferrer" className="break-all text-[var(--accent)] underline underline-offset-4">{part}</a>:part)}</p>)}</section>
  {affiliateLink ? <section className="mt-8 rounded-lg border border-[var(--line)] bg-white p-6 shadow-sm">
    <h2 className="text-xl font-bold">{affiliateLink.label}</h2>
-   {affiliateLink.iframe ? <iframe src={affiliateLink.iframe.src} width={affiliateLink.iframe.width} height={affiliateLink.iframe.height} frameBorder="0" scrolling="no" referrerPolicy="unsafe-url" title={affiliateLink.label} className="mt-4" /> : <a href={affiliateLink.url} target="_blank" rel="noopener noreferrer sponsored" className="mt-4 inline-flex min-h-11 items-center font-bold text-[var(--accent)]">{affiliateLink.label} ↗</a>}
+   {affiliateLink.iframe ? <iframe src={affiliateLink.iframe.src} width={affiliateLink.iframe.width} height={affiliateLink.iframe.height} frameBorder="0" scrolling="no" referrerPolicy="unsafe-url" title={affiliateLink.label} className="mt-4" /> : null}
+   <div className="mt-4"><a href={affiliateLink.url} target="_blank" rel="noopener noreferrer sponsored" className="inline-flex min-h-11 items-center rounded-md bg-[#be4b49] px-5 py-3 font-bold text-white shadow-sm transition hover:bg-[#a33f3c]">쿠팡에서 보기 ↗</a></div>
    <p className="mt-4 text-sm leading-6 text-[var(--muted)]">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
  </section> : null}
  </article></main>;
