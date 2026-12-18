@@ -115,6 +115,11 @@ export default async function MerchandiseReviewDetailPage({
             <h1 className="mt-6 text-3xl font-bold leading-tight sm:text-4xl">
               {review.title}
             </h1>
+            {affiliateLink ? (
+              <p className="mt-3 w-fit rounded-md border border-[#ddd6cc] bg-[#f8f4ee] px-3 py-2 text-sm font-semibold leading-6 text-[#40362f]">
+                이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.
+              </p>
+            ) : null}
 
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-bold text-[#52616b]">
               <span className="flex items-center gap-2">
@@ -196,9 +201,6 @@ export default async function MerchandiseReviewDetailPage({
                 <ArrowRight size={17} />
               </a>
             </div>
-            <p className="mt-4 text-sm leading-6 text-[#7a6f63]">
-              이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.
-            </p>
           </section>
         ) : null}
         {previousReview || nextReview ? (
