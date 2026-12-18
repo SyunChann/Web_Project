@@ -11,9 +11,18 @@ let serverLog="";server.stdout.on("data",d=>serverLog+=d);server.stderr.on("data
 const chrome=spawn(chromePath,["--enable-unsafe-swiftshader","--headless=new","--no-sandbox","--disable-dev-shm-usage","--remote-debugging-address=127.0.0.1","--remote-debugging-port=9433","--remote-allow-origins=*","--user-data-dir="+profile,"about:blank"],{stdio:"ignore"});
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const sceneErrors=[];
-async function until(check,timeout=30000){
-  const start=Date.now();while(Date.now()-start<timeout){if(sceneErrors.length)throw Error(sceneErrors.join("\n"));try{const value=await check();if(value)return value;}catch{}await pause(150);}
-  throw Error("Browser check timed out");
+let browserState;
+async function until(check,timeout=30000,label="browser condition"){
+  let lastError="";
+  const start=Date.now();
+  while(Date.now()-start<timeout){
+    if(sceneErrors.length)throw Error(sceneErrors.join("\n"));
+    try{const value=await check();if(value)return value;}catch(error){lastError=String(error.message??error).slice(0,300);}
+    await pause(150);
+  }
+  let state;
+  try{state=await browserState?.();}catch{}
+  throw Error("Browser check timed out: "+label+" "+JSON.stringify({state,lastError}));
 }
 let socket;
 try {
@@ -26,6 +35,26 @@ try {
     return new Promise((resolve,reject)=>{const id=++sequence,timer=setTimeout(()=>{pending.delete(id);reject(Error("CDP timeout: "+method));},15000);pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params}));});
   }
   async function evaluate(expression){const result=await send("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(result.exceptionDetails)throw Error(JSON.stringify(result.exceptionDetails));return result.result.value;}
+  browserState=()=>evaluate('({url:location.href,title:document.title,readyState:document.readyState,h1:document.querySelector("main h1")?.textContent,status:document.querySelector("main [role=status]")?.textContent?.slice(0,300),width:innerWidth})');
+  async function recipeDetail(url, ready, label){
+    for(let attempt=0;attempt<2;attempt++){
+      const navigation=await send("Page.navigate",{url});
+      if(navigation.errorText){
+        if(attempt===0 && navigation.errorText==="net::ERR_ABORTED"){console.log("Retrying interrupted navigation:",label);continue;}
+        throw Error(label+": "+navigation.errorText);
+      }
+      try{return await until(()=>evaluate(ready),30000,label);}
+      catch(error){
+        const state=await browserState();
+        if(attempt===0 && state.url===url && state.status?.includes("레시피를 불러오지 못했습니다")){
+          console.log("Retrying one failed recipe data read:",label);
+          continue;
+        }
+        throw error;
+      }
+    }
+  }
+
   const shaderErrors=[];
   socket.addEventListener("message",event=>{
     const data=JSON.parse(event.data);
@@ -58,8 +87,7 @@ try {
   await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes?q="+encodeURIComponent("모츠나베")});
   await until(()=>evaluate('document.querySelector("#recipe-results")?.textContent.includes("모츠나베") && document.querySelectorAll("#recipe-results > article").length===1'));
   const recipePath=await evaluate('new URL(document.querySelector("#recipe-results > article > a").href).pathname');
-  await send("Page.navigate",{url:"http://127.0.0.1:4300"+recipePath});
-  await until(()=>evaluate('document.querySelector("main h1")?.textContent==="모츠나베" && document.querySelector(\'input[type="checkbox"]\')'));
+  await recipeDetail("http://127.0.0.1:4300"+recipePath,'document.querySelector("main h1")?.textContent==="모츠나베" && document.querySelector(\'input[type="checkbox"]\')',"motsunabe recipe detail");
   assert.equal(await evaluate('document.querySelectorAll("main ol > li").length'),8);
   assert.equal(await evaluate('Boolean(document.querySelector(\'main a[href$="/edit"]\'))'),false,"Anonymous user must not see edit controls");
   await evaluate('document.querySelector(\'main input[type="checkbox"]\').click()');
@@ -77,8 +105,7 @@ try {
   await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes?q="+encodeURIComponent("꽃게해장국")});
   await until(()=>evaluate('Array.from(document.querySelectorAll("#recipe-results h2")).some(title=>title.textContent==="꽃게해장국")'));
   const flowerPath=await evaluate('new URL(Array.from(document.querySelectorAll("#recipe-results h2")).find(title=>title.textContent==="꽃게해장국").closest("a").href).pathname');
-  await send("Page.navigate",{url:"http://127.0.0.1:4300"+flowerPath});
-  await until(()=>evaluate('document.querySelector("main h1")?.textContent==="꽃게해장국" && document.querySelectorAll("main ol > li").length===9'));
+  await recipeDetail("http://127.0.0.1:4300"+flowerPath,'document.querySelector("main h1")?.textContent==="꽃게해장국" && document.querySelectorAll("main ol > li").length===9',"crab recipe detail");
   assert.ok(await evaluate('document.querySelectorAll("main ol > li")[4].textContent.includes("쌀뜨물")'));
   assert.ok(await evaluate('document.querySelectorAll("main ol > li")[5].textContent.includes("MSG")'));
   console.log("Recipe original-note checks passed: continuation notes stay in the correct step.");
@@ -94,6 +121,22 @@ try {
   await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes/70cd14ce-6c58-4f77-9955-426a15bc2053"});
   await until(()=>evaluate('document.body.innerText.includes("404") && document.readyState==="complete"'));
   console.log("Recipe browser checks passed: seeded notes, filters, pagination, ingredient checks, steps, anonymous access, mobile and dark theme.");
+
+  const sitemapResponse=await fetch("http://127.0.0.1:4300/sitemap.xml");
+  assert.equal(sitemapResponse.status,200);
+  const sitemapXml=await sitemapResponse.text();
+  assert.ok(sitemapXml.includes(recipePath+"</loc>"),"Recipe detail missing from sitemap");
+  assert.ok(sitemapXml.includes("/restaurants/items?scope=overseas</loc>"),"Overseas list missing from sitemap");
+  assert.ok(!sitemapXml.includes("/recipes/70cd14ce-6c58-4f77-9955-426a15bc2053</loc>"),"Deleted recipe remains in sitemap");
+  for(const [scope,canonical,title] of [
+    ["","/restaurants/items","국내 맛집 기록"],
+    ["?scope=overseas","/restaurants/items?scope=overseas","해외 맛집 기록"],
+  ]){
+    await send("Page.navigate",{url:"http://127.0.0.1:4300/restaurants/items"+scope});
+    await until(()=>evaluate('document.readyState==="complete" && document.title.startsWith('+JSON.stringify(title)+') && new URL(document.querySelector(\'link[rel="canonical"]\').href).pathname+new URL(document.querySelector(\'link[rel="canonical"]\').href).search==='+JSON.stringify(canonical)),45000,"restaurant metadata "+(scope||"domestic"));
+  }
+  console.log("SEO browser checks passed: domestic/overseas canonical URLs, recipe sitemap inclusion and deleted recipe exclusion.");
+
 
   await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
   await send("Page.navigate",{url:"http://127.0.0.1:4300/lck-analysis"});
@@ -144,6 +187,8 @@ try {
   await send("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
   for (const dark of [false,true]) {
     await evaluate('document.documentElement.classList.toggle("dark",'+dark+')');
+    await until(()=>evaluate('innerWidth===1280 && document.querySelector(\'main nav[aria-label="페이지 이동"] a[aria-current="page"]\')?.getBoundingClientRect().width>0'),10000,"desktop pagination layout");
+    await pause(200); // Let the theme color transition finish before measuring contrast.
     const contrast=await evaluate(`(()=>{
       const active=document.querySelector('main nav[aria-label="페이지 이동"] a[aria-current="page"]');
       const style=getComputedStyle(active);
