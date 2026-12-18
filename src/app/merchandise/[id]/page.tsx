@@ -17,6 +17,7 @@ import {
   categoryTheme,
 } from "@/data/merchandise";
 import { canManageContent } from "@/lib/contentPermissions";
+import { merchandiseAffiliateLinks } from "@/lib/affiliateLinks";
 import { getSupabaseServerSession } from "@/lib/supabase/session";
 
 type ReviewDetailPageProps = {
@@ -168,6 +169,22 @@ export default async function MerchandiseReviewDetailPage({
             {review.review}
           </p>
         </section>
+        {merchandiseAffiliateLinks[review.id] ? (
+          <section className="mt-8 rounded-lg border border-[#ddd6cc] bg-white p-6 shadow-sm sm:p-8">
+            <a
+              href={merchandiseAffiliateLinks[review.id].url}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              className="inline-flex items-center gap-2 rounded-md bg-[#be4b49] px-5 py-3 font-bold text-white shadow-sm transition hover:bg-[#a33f3c]"
+            >
+              {merchandiseAffiliateLinks[review.id].label}
+              <ArrowRight size={17} />
+            </a>
+            <p className="mt-4 text-sm leading-6 text-[#7a6f63]">
+              이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.
+            </p>
+          </section>
+        ) : null}
         {previousReview || nextReview ? (
           <nav
             aria-label="리뷰 이전 다음 글"
