@@ -1,6 +1,6 @@
 -- Run after add-api-monitoring.sql. Only server-side service_role can access these records.
 create table if not exists public.api_service_observations (
-  service text not null check (service in ('icn-flights','icn-t1','icn-t2','exchange-koreaexim','exchange-ecb','toss','naver-shopping','lck-official','lck-naver','anilist')),
+  service text not null check (service in ('icn-flights','icn-t1','icn-t2','exchange-koreaexim','exchange-ecb','toss','naver-shopping','lck-official','lck-naver','anilist','recipes-read','recipes-save','recipes-delete','japan-convenience','chicken-prices')),
   checked_at timestamptz not null,
   state text not null check (state in ('ok','empty','partial','stale','authentication','rate-limit','timeout','invalid-response','upstream-error','network-error')),
   duration_ms integer not null check (duration_ms between 0 and 300000),

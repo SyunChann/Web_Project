@@ -139,7 +139,7 @@ test("admin panel renders safe configuration guidance without service key values
     "@/lib/apiMonitoring": { getApiHealth: async () => ({ state: "unconfigured", rows: [] }), getApiStatistics: async () => ({ state: "unconfigured", data: null }) },
   });
   const html = renderToStaticMarkup(await AdminApiStatus({ user: admin, now: instant }));
-  assert.ok(html.includes("외부 API 운영 현황") && html.includes("기록 저장 설정 필요") && html.includes("SUPABASE_SERVICE_ROLE_KEY"));
+  assert.ok(html.includes("서버·API 운영 현황") && html.includes("기록 저장 설정 필요") && html.includes("SUPABASE_SERVICE_ROLE_KEY"));
   assert.ok(!html.includes("토스 추천 상품") && !html.includes("ECB 환율"));
   assert.ok(!html.includes("private-fixture-marker") && !html.includes("upstream-fixture-key"));
 });
@@ -197,4 +197,56 @@ test("suspended Toss status takes priority over previous success, failure and mi
     }
     assert.equal(h.model.serviceSuspended("anilist"), false);
   }
+});
+
+test("board services share monitoring and preserve empty, failure and recovery without content", async () => {
+  const h = harness({ env: { NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public-fixture" } });
+  const observed = [];
+  const modules = {
+    "react": { cache: fn => fn },
+    "@/lib/recipes": { recipeFilters: () => ({ q: "", category: "", page: 1 }), recipeIdValid: () => true },
+    "@/lib/apiMonitoring": { observeApi: async (service, operation, classify) => {
+      const result = await h.core.observeApi(service, operation, value => {
+        const observation = classify(value); observed.push({ service, ...observation }); return observation;
+      }); return result;
+    } },
+  };
+  let failed = false, rows = [];
+  modules["@/lib/supabase/public"] = { createSupabasePublicClient: () => ({
+    rpc: () => ({ abortSignal: async () => ({ data: failed ? null : { items: rows, total_count: rows.length, page: 1 }, error: failed ? { code: "XX000", message: "private-fixture-marker" } : null }) }),
+  }) };
+  const recipes = h.load("src/data/recipes.ts", modules);
+  assert.equal((await recipes.getRecipes({})).count, 0);
+  failed = true; assert.ok((await recipes.getRecipes({})).error);
+  failed = false; rows = [{ title: "private-fixture-marker" }];
+  assert.equal((await recipes.getRecipes({})).count, 1);
+  assert.deepEqual(observed.map(x => x.state), ["empty", "upstream-error", "ok"]);
+  await h.afters.shift()();
+  assert.ok(!JSON.stringify(h.writes).includes("private-fixture-marker"));
+  assert.equal(h.model.serviceConfigured("recipes-read"), true);
+  assert.equal(h.model.databaseObservation({ error: { code: "57014" } }).state, "timeout");
+  assert.equal(h.model.databaseObservation({ error: { code: "42501" }, status: 403 }).state, "authentication");
+  assert.equal(h.model.databaseObservation({ error: null, data: null }).state, "empty");
+});
+
+test("expanded monitoring flushes every service in batches accepted by the database", async () => {
+  const h = harness();
+  const services = Object.keys(h.model.apiServices);
+  for (const service of services) {
+    await h.core.observeApi(service, async () => true);
+    await h.core.observeApi(service, async () => true, () => ({ state: "timeout" }));
+  }
+  await h.afters.shift()();
+  assert.equal(h.writes.reduce((sum, write) => sum + write.p_events.length, 0), services.length * 2);
+  assert.ok(h.writes.every(write => write.p_events.length <= 20));
+});
+
+test("expanded seven-day statistics accept all registered services and retain safety bounds", () => {
+  const h = harness();
+  const model = h.load("src/lib/apiStatisticsModel.ts");
+  const daily = Object.keys(h.model.apiServices).flatMap(service => Array.from({ length: 7 }, (_, i) => ({
+    service, day: "2026-11-" + (12 + i), total_count: 1, success_count: 1, limited_count: 0, duration_total_ms: 10, max_duration_ms: 10,
+  })));
+  assert.ok(daily.length > 70);
+  assert.ok(model.parseApiStatistics({ window_start: "2026-11-11T15:00:00Z", window_end: "2026-11-18T10:00:00Z", first_observation_at: null, daily, incidents: [] }));
 });

@@ -31,7 +31,7 @@ export function parseApiStatistics(value: unknown): ApiStatistics | null {
   const data = value as Record<string, unknown>;
   const validTime = (v: unknown): v is string => typeof v === "string" && Number.isFinite(Date.parse(v));
   if (!validTime(data.window_start) || !validTime(data.window_end) || Date.parse(data.window_end) < Date.parse(data.window_start)
-    || Date.parse(data.window_end) - Date.parse(data.window_start) > 7 * 86400000 || !Array.isArray(data.daily) || data.daily.length > 70 || !Array.isArray(data.incidents) || data.incidents.length > 500) return null;
+    || Date.parse(data.window_end) - Date.parse(data.window_start) > 7 * 86400000 || !Array.isArray(data.daily) || data.daily.length > Object.keys(apiServices).length * 7 || !Array.isArray(data.incidents) || data.incidents.length > Object.keys(apiServices).length * 50) return null;
   if (data.first_observation_at !== null && !validTime(data.first_observation_at)) return null;
   const seen = new Set<string>();
   for (const row of data.daily) {

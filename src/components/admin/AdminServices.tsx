@@ -12,6 +12,9 @@ export function AdminServices({ headingLevel = "h2" }: { headingLevel?: "h1" | "
     { title: "네이버 상품 검색", href: "/new?type=merchandise", ready: configured("NAVER_CLIENT_ID") && configured("NAVER_CLIENT_SECRET"), note: "상품 리뷰 작성 시 검색 연동" },
   ];
   const links = [
+    ["/recipes", "요리 레시피", "개인 레시피 작성·수정·삭제"],
+    ["/japan-convenience", "일본 편의점 신상품", "주차별 신상품·사진"],
+    ["/api/v1/chicken-breast-prices", "닭가슴살 최저가 API", "당일·전날 수집 가격 조회"],
     ["/drinks", "술 취향", "리뷰·궁금한 술·반 별 평점"],
     ["/departures", "인천공항 출국 안내", "출국장 혼잡도·일본행 항공편"],
     ["/release-calendar", "애니 신작 캘린더", "분기별 애니메이션 공개 일정"],
