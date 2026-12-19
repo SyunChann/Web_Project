@@ -20,7 +20,7 @@ export const internalOpenApi = {
 외부 API의 장애·응답시간 기록은 관리자 메뉴의 **외부 API 현황**에서 확인하세요.`,
   },
   servers: [{ url: "/", description: "현재 접속한 사이트" }],
-  tags: [{ name: "닭가슴살 가격", description: "외부 사이트용 수집 가격 공개 조회" },{name:"작성자 사진",description:"공개 글 작성자 사진 조회"},{ name: "애니 신작", description: "AniList 연동 일정 조회" }, { name: "회원가입", description: "닉네임 사용 가능 여부 확인" }],
+  tags: [{ name: "닭가슴살 가격", description: "외부 사이트용 수집 가격 공개 조회" },{name:"작성자 사진",description:"공개 글 작성자 사진 조회"},{ name: "애니 신작", description: "AniList 연동 일정 조회" }, { name: "회원가입", description: "닉네임 사용 가능 여부 확인" }, { name: "카카오 챗봇", description: "카카오톡 챗봇 스킬 서버 응답" }],
   paths: {
     "/api/v1/chicken-breast-prices": {
   "get": {
@@ -372,6 +372,39 @@ export const internalOpenApi = {
           "503": { description: "DB 또는 호출 제한 저장소 연결·설정 오류입니다.", content: json(ref("MessageError"), { message: "중복 확인을 완료하지 못했습니다. 잠시 후 시도해 주세요." }) },
         },
         "x-upstream": "Supabase PostgreSQL RPC (외부 HTTP API 운영 통계와 별도)",
+      },
+    },
+    "/api/kakao/skills/japan-convenience": {
+      post: {
+        tags: ["카카오 챗봇"], operationId: "kakaoConvenienceSkill", summary: "일본 편의점 신상품 챗봇 스킬", security: [],
+        description: "체인별 일본 편의점 신상품을 카드로 제공합니다. 카카오 챗봇 스킬 서버 규격으로 POST JSON을 받아 version 2.0 템플릿으로 응답합니다. 오류·빈 결과여도 HTTP 200 안내 문구를 반환하고, 발화와 사용자 ID는 로그에 남기지 않습니다. 문서에서는 POST 실행을 제공하지 않습니다.",
+        parameters: [{ name: "x-kakao-skill-secret", in: "header", required: false, description: "서버에 KAKAO_SKILL_SECRET이 설정된 경우에만 비교하는 스킬 헤더값", schema: { type: "string" } }],
+        requestBody: { required: false, content: json({ type: "object", properties: { action: { type: "object", description: "스킬 파라미터와 clientExtra" }, userRequest: { type: "object", description: "사용자 발화 등 카카오 요청 정보" } } }) },
+        responses: {
+          "200": { description: "카카오 스킬 응답 템플릿. 조회 실패·빈 결과도 안내 문구로 반환합니다.", content: json({ type: "object", required: ["version", "template"], properties: { version: { type: "string", enum: ["2.0"] }, template: { type: "object", required: ["outputs"], properties: { outputs: { type: "array", minItems: 1, maxItems: 3, items: { type: "object" } }, quickReplies: { type: "array", maxItems: 10, items: { type: "object" } } } } } }) },
+        },
+      },
+    },
+    "/api/kakao/skills/chicken-breast-prices": {
+      post: {
+        tags: ["카카오 챗봇"], operationId: "kakaoChickenSkill", summary: "닭가슴살 최저가 챗봇 스킬", security: [],
+        description: "최신 수집 닭가슴살 가격을 카드로 제공합니다. 카카오 챗봇 스킬 서버 규격으로 POST JSON을 받아 version 2.0 템플릿으로 응답합니다. 오류·빈 결과여도 HTTP 200 안내 문구를 반환하고, 발화와 사용자 ID는 로그에 남기지 않습니다. 문서에서는 POST 실행을 제공하지 않습니다.",
+        parameters: [{ name: "x-kakao-skill-secret", in: "header", required: false, description: "서버에 KAKAO_SKILL_SECRET이 설정된 경우에만 비교하는 스킬 헤더값", schema: { type: "string" } }],
+        requestBody: { required: false, content: json({ type: "object", properties: { action: { type: "object", description: "스킬 파라미터와 clientExtra" }, userRequest: { type: "object", description: "사용자 발화 등 카카오 요청 정보" } } }) },
+        responses: {
+          "200": { description: "카카오 스킬 응답 템플릿. 조회 실패·빈 결과도 안내 문구로 반환합니다.", content: json({ type: "object", required: ["version", "template"], properties: { version: { type: "string", enum: ["2.0"] }, template: { type: "object", required: ["outputs"], properties: { outputs: { type: "array", minItems: 1, maxItems: 3, items: { type: "object" } }, quickReplies: { type: "array", maxItems: 10, items: { type: "object" } } } } } }) },
+        },
+      },
+    },
+    "/api/kakao/skills/recipes": {
+      post: {
+        tags: ["카카오 챗봇"], operationId: "kakaoRecipesSkill", summary: "요리 레시피 검색 챗봇 스킬", security: [],
+        description: "레시피 검색 결과와 상세를 제공합니다. 카카오 챗봇 스킬 서버 규격으로 POST JSON을 받아 version 2.0 템플릿으로 응답합니다. 오류·빈 결과여도 HTTP 200 안내 문구를 반환하고, 발화와 사용자 ID는 로그에 남기지 않습니다. 문서에서는 POST 실행을 제공하지 않습니다.",
+        parameters: [{ name: "x-kakao-skill-secret", in: "header", required: false, description: "서버에 KAKAO_SKILL_SECRET이 설정된 경우에만 비교하는 스킬 헤더값", schema: { type: "string" } }],
+        requestBody: { required: false, content: json({ type: "object", properties: { action: { type: "object", description: "스킬 파라미터와 clientExtra" }, userRequest: { type: "object", description: "사용자 발화 등 카카오 요청 정보" } } }) },
+        responses: {
+          "200": { description: "카카오 스킬 응답 템플릿. 조회 실패·빈 결과도 안내 문구로 반환합니다.", content: json({ type: "object", required: ["version", "template"], properties: { version: { type: "string", enum: ["2.0"] }, template: { type: "object", required: ["outputs"], properties: { outputs: { type: "array", minItems: 1, maxItems: 3, items: { type: "object" } }, quickReplies: { type: "array", maxItems: 10, items: { type: "object" } } } } } }) },
+        },
       },
     },
   },
