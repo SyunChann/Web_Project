@@ -46,6 +46,11 @@ export function truncate(value: string, max: number) {
 function truncateBlock(value: string, max: number) {
   return value.length > max ? value.slice(0, max - 1).trimEnd() + "…" : value;
 }
+// 카드 설명처럼 줄바꿈을 살려야 하는 문구용. 줄 안의 공백만 정리합니다.
+function truncateLines(value: string, max: number) {
+  const text = value.split("\n").map(line => line.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+  return truncateBlock(text, max);
+}
 function httpsUrl(raw: string | null | undefined) {
   if (!raw) return null;
   try {
@@ -140,7 +145,7 @@ function convenienceCard(item: ConvenienceItem): BasicCard | null {
   buttons.push({ label: "전체 목록", action: "webLink", webLinkUrl: `${SITE}/japan-convenience?chain=${item.chain}` });
   return {
     title: truncate(item.product_name, 50),
-    description: truncate(`${chainLabel} · ${price}${release ? ` · ${release} 출시` : ""}`, 230),
+    description: truncateLines(`${chainLabel}\n${price}${release ? `\n${release} 출시` : ""}`, 230),
     thumbnail: { imageUrl, fixedRatio: true, altText: truncate(item.product_name, 50) },
     buttons,
   };
@@ -149,14 +154,14 @@ export async function kakaoConveniencePOST(request: Request) {
   return handleSkill(request, async input => {
     const chain = pickChain(input);
     if (!chain) {
-      return textResponse("어느 편의점 신상품을 볼까요?", convenienceChains.map(item => ({
+      return textResponse("어느 편의점 신상품을 볼까요?\n아래에서 골라 주세요.", convenienceChains.map(item => ({
         label: item.label, action: "message" as const, messageText: `${item.label} 신상품`,
       })));
     }
     const result = await getJapanConvenienceItems(convenienceQuery({ chain }));
     const label = convenienceChains.find(item => item.key === chain)?.label ?? chain;
     if (result.state === "unavailable" || !result.items.length) {
-      return textResponse(`${label} 신상품을 지금 불러오지 못했어요. 잠시 후 다시 시도해 주세요.`);
+      return textResponse(`${label} 신상품을 지금 불러오지 못했어요.\n잠시 후 다시 시도해 주세요.`);
     }
     const cards = result.items.map(convenienceCard).filter((card): card is BasicCard => !!card).slice(0, 10);
     const replies: QuickReply[] = [
@@ -167,7 +172,7 @@ export async function kakaoConveniencePOST(request: Request) {
     ];
     if (cards.length) {
       return skillResponse([
-        { simpleText: { text: `${label} 이번 주 신상품이에요. 옆으로 넘겨 보세요.` } },
+        { simpleText: { text: `${label} 이번 주 신상품이에요.\n옆으로 넘겨 보세요.` } },
         { carousel: { type: "basicCard", items: cards } },
       ], replies);
     }
@@ -175,7 +180,7 @@ export async function kakaoConveniencePOST(request: Request) {
       const official = convenienceUrl(item.product_url, item.chain);
       return {
         title: truncate(item.product_name, 50),
-        description: item.price_jpy !== null ? `${item.price_jpy.toLocaleString("ko-KR")}엔` : undefined,
+        description: truncateLines(`${item.price_jpy !== null ? `${item.price_jpy.toLocaleString("ko-KR")}엔` : "가격 확인 필요"}${convenienceDate(item.release_date) ? `\n${convenienceDate(item.release_date)} 출시` : ""}`, 100),
         ...(official ? { link: { web: official } } : {}),
       };
     });
@@ -194,7 +199,7 @@ function chickenCard(item: ChickenPrice): BasicCard | null {
   const weight = item.total_weight_g >= 1000 ? `${(item.total_weight_g / 1000).toLocaleString("ko-KR")}kg` : `${item.total_weight_g}g`;
   return {
     title: truncate(item.product_name, 50),
-    description: truncate(`${categoryLabels[item.category] ?? item.category} · ${unit}\n${item.price_krw.toLocaleString("ko-KR")}원 · ${shipping} · ${weight} · ${item.store}`, 230),
+    description: truncateLines(`${categoryLabels[item.category] ?? item.category} · ${unit}\n${item.price_krw.toLocaleString("ko-KR")}원 · ${shipping}\n${weight} · ${item.store}`, 230),
     thumbnail: { imageUrl, fixedRatio: true, altText: truncate(item.product_name, 50) },
     buttons: [{ label: "구매하기", action: "webLink", webLinkUrl: purchase }],
   };
@@ -203,7 +208,7 @@ export async function kakaoChickenPOST(request: Request) {
   return handleSkill(request, async () => {
     const result = await getLatestChickenPrices(30);
     if (!result.items.length || !result.collectedAt) {
-      return textResponse("닭가슴살 가격 자료가 아직 없어요. 매일 오전 8시와 오후 8시에 수집해요.");
+      return textResponse("닭가슴살 가격 자료가 아직 없어요.\n매일 오전 8시와 오후 8시에 수집해요.");
     }
     const ranked = result.items.filter(item => item.price_per_100g !== null);
     const best: ChickenPrice[] = [];
@@ -216,7 +221,7 @@ export async function kakaoChickenPOST(request: Request) {
       timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true,
     }).format(new Date(result.collectedAt));
     const isFallback = koreaPriceDates(Date.parse(result.collectedAt)).date !== result.dates.date;
-    const intro = `${when} 수집 기준 닭가슴살 최저가예요.${isFallback ? " 오늘 자료가 없어 전날 자료를 보여드려요." : ""} 배송비가 확인되지 않은 상품은 단가 순위에서 제외했어요.`;
+    const intro = [`${when} 수집 기준 닭가슴살 최저가예요.`, ...(isFallback ? ["오늘 자료가 없어 전날 자료를 보여드려요."] : []), "배송비가 확인되지 않은 상품은 단가 순위에서 제외했어요."].join("\n");
     const cards = ordered.map(chickenCard).filter((card): card is BasicCard => !!card).slice(0, 10);
     if (cards.length) {
       return skillResponse([
@@ -226,7 +231,7 @@ export async function kakaoChickenPOST(request: Request) {
     }
     const items: ListItem[] = ordered.slice(0, 5).map(item => ({
       title: truncate(item.product_name, 50),
-      description: `100g당 ${item.price_per_100g?.toLocaleString("ko-KR")}원 · ${item.store}`,
+      description: truncateLines(`100g당 ${item.price_per_100g?.toLocaleString("ko-KR")}원\n${item.store}`, 100),
       ...(httpsUrl(item.product_url) ? { link: { web: httpsUrl(item.product_url)! } } : {}),
     }));
     return skillResponse([
@@ -267,7 +272,7 @@ const categoryReplies: QuickReply[] = (Object.values(recipeCategories)).map(labe
 function recipeListResponse(posts: RecipePreview[], heading: string) {
   const items: ListItem[] = posts.slice(0, 5).map(post => ({
     title: truncate(post.title, 50),
-    description: truncate(`${recipeCategories[post.category]}${post.summary ? ` · ${post.summary}` : ""}`, 100),
+    description: truncateLines(`${recipeCategories[post.category]}${post.summary ? `\n${post.summary}` : ""}`, 100),
     action: "message",
     messageText: `레시피 상세 ${post.id}`,
   }));
@@ -282,8 +287,8 @@ function recipeDetailResponse(post: Recipe) {
   const steps = recipeSteps(post.steps);
   const material = [
     ingredients.length ? `재료\n${ingredients.join("\n")}` : "재료 정보가 없어요.",
-    seasoning.length ? `\n양념\n${seasoning.join("\n")}` : "",
-  ].join("\n");
+    ...(seasoning.length ? [`양념\n${seasoning.join("\n")}`] : []),
+  ].join("\n\n");
   const stepText = steps.length
     ? `조리 순서\n${steps.map((step, index) => `${index + 1}. ${step}`).join("\n")}`
     : "조리 순서 정보가 없어요.";
@@ -292,7 +297,7 @@ function recipeDetailResponse(post: Recipe) {
     {
       textCard: {
         title: truncate(post.title, 50),
-        description: truncate(`${recipeCategories[post.category]}${post.servings ? ` · ${post.servings}` : ""}${post.summary ? `\n${post.summary}` : ""}`, 400),
+        description: truncateLines(`${recipeCategories[post.category]}${post.servings ? ` · ${post.servings}` : ""}${post.summary ? `\n${post.summary}` : ""}`, 400),
         buttons: [
           { label: "상세 페이지 보기", action: "webLink", webLinkUrl: `${SITE}/recipes/${post.id}` },
           { label: "레시피 목록", action: "webLink", webLinkUrl: `${SITE}/recipes` },
@@ -313,16 +318,16 @@ export async function kakaoRecipesPOST(request: Request) {
     }
     const { q, category } = recipeSearch(input);
     if (!q && !category) {
-      return textResponse("어떤 레시피를 찾을까요? 요리 이름이나 재료를 입력하거나, 아래 분류를 골라 주세요.", categoryReplies);
+      return textResponse("어떤 레시피를 찾을까요?\n요리 이름이나 재료를 입력하거나, 아래 분류를 골라 주세요.", categoryReplies);
     }
     const result = await getRecipes({ q, category });
     if (result.error) return textResponse(result.error, categoryReplies);
     if (!result.posts.length) {
-      return textResponse(`'${truncate(q || recipeCategories[category as RecipeCategory], 30)}' 레시피를 찾지 못했어요. 다른 이름으로 검색해 보세요.`, categoryReplies);
+      return textResponse(`'${truncate(q || recipeCategories[category as RecipeCategory], 30)}' 레시피를 찾지 못했어요.\n다른 이름으로 검색해 보세요.`, categoryReplies);
     }
     const heading = q
-      ? `'${truncate(q, 30)}' 레시피 ${result.count}개를 찾았어요. 눌러서 자세히 보세요.`
-      : `${recipeCategories[category as RecipeCategory]} 레시피예요. 눌러서 자세히 보세요.`;
+      ? `'${truncate(q, 30)}' 레시피 ${result.count}개를 찾았어요.\n눌러서 자세히 보세요.`
+      : `${recipeCategories[category as RecipeCategory]} 레시피예요.\n눌러서 자세히 보세요.`;
     return recipeListResponse(result.posts, heading);
   }, "레시피 조회가 늦어지고 있어요. 잠시 후 다시 시도해 주세요.");
 }
