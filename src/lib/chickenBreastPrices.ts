@@ -9,7 +9,7 @@ const cors = {
   "Access-Control-Allow-Headers": "Accept, Content-Type",
 };
 const fields = "product_name,brand,store,product_url,image_url,price_krw,shipping_krw,total_weight_g,category,price_per_100g,collected_at";
-type ChickenPrice = {
+export type ChickenPrice = {
   product_name: string; brand: string | null; store: string; product_url: string; image_url: string | null;
   price_krw: number; shipping_krw: number | null; total_weight_g: number;
   category: string; price_per_100g: number | null; collected_at: string;
@@ -60,6 +60,50 @@ export function chickenPricesOPTIONS() {
   return new Response(null, { status: 204, headers: { ...cors, "Access-Control-Max-Age": "86400", "Cache-Control": "public, max-age=86400" } });
 }
 
+export type ChickenPriceResult = {
+  items: ChickenPrice[]; collectedAt: string | null;
+  dates: ReturnType<typeof koreaPriceDates>; hasMore: boolean;
+};
+
+async function readChickenPrices(options: ReturnType<typeof parseChickenPriceQuery>): Promise<ChickenPriceResult> {
+  const db = createSupabasePublicClient();
+  if (!db) throw Error("Database unavailable");
+  const signal = AbortSignal.timeout(8000);
+  let collectedAt = options.collectedAt;
+  if (!collectedAt) {
+    const latest = await db.from("chicken_breast_prices").select("collected_at")
+      .gte("collected_at", options.dates.since).lt("collected_at", options.dates.until)
+      .lte("collected_at", new Date().toISOString())
+      .order("collected_at", { ascending: false }).limit(1).abortSignal(signal).maybeSingle();
+    if (latest.error) throw Error("Latest query failed");
+    collectedAt = latest.data?.collected_at ?? null;
+  }
+  let items: ChickenPrice[] = [];
+  if (collectedAt) {
+    let query = db.from("chicken_breast_prices").select(fields).eq("collected_at", collectedAt);
+    for (const [key, value] of Object.entries(options.filters)) query = query.eq(key, value);
+    const result = await query.order("price_per_100g", { ascending: true, nullsFirst: false })
+      .order("price_krw", { ascending: true }).order("id", { ascending: true })
+      .range(options.offset, options.offset + options.limit).abortSignal(signal);
+    if (result.error) throw Error("Price query failed");
+    items = result.data ?? [];
+  }
+  const hasMore = items.length > options.limit;
+  return { items: items.slice(0, options.limit), collectedAt, dates: options.dates, hasMore };
+}
+
+// 카카오 챗봇 등 서버 내부 재사용용. 모니터링은 이 함수에서 한 번만 기록합니다.
+export async function getLatestChickenPrices(limit = 20): Promise<ChickenPriceResult> {
+  let observation: ApiObservation = { state: "upstream-error", httpStatus: 503 };
+  return observeApi("chicken-prices", async () => {
+    const result = await readChickenPrices({
+      limit, offset: 0, filters: {}, collectedAt: null, dates: koreaPriceDates(),
+    });
+    observation = { state: result.items.length ? "ok" : "empty", sourceUpdatedAt: result.collectedAt };
+    return result;
+  }, () => observation);
+}
+
 export async function chickenPricesGET(request: Request) {
   let options: ReturnType<typeof parseChickenPriceQuery>;
   try { options = parseChickenPriceQuery(new URL(request.url)); }
@@ -67,32 +111,10 @@ export async function chickenPricesGET(request: Request) {
   let observation: ApiObservation = { state: "upstream-error", httpStatus: 503 };
   return observeApi("chicken-prices", async () => {
     try {
-      const db = createSupabasePublicClient();
-      if (!db) throw Error("Database unavailable");
-      const signal = AbortSignal.timeout(8000);
-      let collectedAt = options.collectedAt;
-      if (!collectedAt) {
-        const latest = await db.from("chicken_breast_prices").select("collected_at")
-          .gte("collected_at", options.dates.since).lt("collected_at", options.dates.until)
-          .lte("collected_at", new Date().toISOString())
-          .order("collected_at", { ascending: false }).limit(1).abortSignal(signal).maybeSingle();
-        if (latest.error) throw Error("Latest query failed");
-        collectedAt = latest.data?.collected_at ?? null;
-      }
-      let items: ChickenPrice[] = [];
-      if (collectedAt) {
-        let query = db.from("chicken_breast_prices").select(fields).eq("collected_at", collectedAt);
-        for (const [key, value] of Object.entries(options.filters)) query = query.eq(key, value);
-        const result = await query.order("price_per_100g", { ascending: true, nullsFirst: false })
-          .order("price_krw", { ascending: true }).order("id", { ascending: true })
-          .range(options.offset, options.offset + options.limit).abortSignal(signal);
-        if (result.error) throw Error("Price query failed");
-        items = result.data ?? [];
-      }
+      const { items, collectedAt, hasMore } = await readChickenPrices(options);
       observation = { state: items.length ? "ok" : "empty", sourceUpdatedAt: collectedAt };
-      const hasMore = items.length > options.limit;
       return json({
-        data: items.slice(0, options.limit),
+        data: items,
         meta: { currency: "KRW", collected_at: collectedAt,
           date: options.dates.date, timezone: "Asia/Seoul",
           data_date: collectedAt ? koreaPriceDates(Date.parse(collectedAt)).date : null,
