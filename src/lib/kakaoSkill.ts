@@ -16,7 +16,7 @@ import {
 const SITE = "https://syun-archive.vercel.app";
 const TIME_LIMIT_MS = 3800; // 카카오 스킬 응답 제한 5초 안에 답하기 위한 내부 제한
 
-type QuickReply = { label: string; action: "message"; messageText: string };
+type QuickReply = { label: string; action: "block"; blockId: string; extra?: Record<string, string> };
 type Button = { label: string; action: "webLink"; webLinkUrl: string };
 type BasicCard = {
   title: string; description: string;
@@ -30,13 +30,19 @@ type Output =
   | { textCard: { title: string; description: string; buttons: Button[] } };
 type ListItem = {
   title: string; description?: string; imageUrl?: string;
-  action?: "message"; messageText?: string; link?: { web: string };
+  action?: "block"; blockId?: string; extra?: Record<string, string>; link?: { web: string };
 };
 
+// 챗봇 관리자센터 시나리오 블록 ID입니다. 발화 패턴 매칭에 기대지 않고 블록을 직접 호출합니다.
+const BLOCKS = {
+  convenience: "6b26d918aee03d574b9d6abf", // 편의점 신상품
+  chicken: "6b26d93d6b1a2ed9063702ec", // 닭가슴살 최저가
+  recipes: "6b26d96f67d90ad1932806b9", // 레시피 검색
+} as const;
 const menuReplies: QuickReply[] = [
-  { label: "편의점 신상품", action: "message", messageText: "편의점 신상품" },
-  { label: "닭가슴살 최저가", action: "message", messageText: "닭가슴살 최저가" },
-  { label: "레시피 검색", action: "message", messageText: "레시피 검색" },
+  { label: "편의점 신상품", action: "block", blockId: BLOCKS.convenience },
+  { label: "닭가슴살 최저가", action: "block", blockId: BLOCKS.chicken },
+  { label: "레시피 검색", action: "block", blockId: BLOCKS.recipes },
 ];
 
 export function truncate(value: string, max: number) {
@@ -155,7 +161,7 @@ export async function kakaoConveniencePOST(request: Request) {
     const chain = pickChain(input);
     if (!chain) {
       return textResponse("어느 편의점 신상품을 볼까요?\n아래에서 골라 주세요.", convenienceChains.map(item => ({
-        label: item.label, action: "message" as const, messageText: `${item.label} 신상품`,
+        label: item.label, action: "block" as const, blockId: BLOCKS.convenience, extra: { chain: item.key },
       })));
     }
     const result = await getJapanConvenienceItems(convenienceQuery({ chain }));
@@ -166,7 +172,7 @@ export async function kakaoConveniencePOST(request: Request) {
     const cards = result.items.map(convenienceCard).filter((card): card is BasicCard => !!card).slice(0, 10);
     const replies: QuickReply[] = [
       ...convenienceChains.filter(item => item.key !== chain).map(item => ({
-        label: item.label, action: "message" as const, messageText: `${item.label} 신상품`,
+        label: item.label, action: "block" as const, blockId: BLOCKS.convenience, extra: { chain: item.key },
       })),
       ...menuReplies.slice(1),
     ];
@@ -251,7 +257,9 @@ function recipeDetailId(input: SkillInput) {
 }
 function recipeSearch(input: SkillInput): { q: string; category: RecipeCategory | "" } {
   const categoryRaw = input.clientExtra.category ?? input.params.category ?? "";
-  let category: RecipeCategory | "" = Object.hasOwn(recipeCategories, categoryRaw) ? categoryRaw as RecipeCategory : "";
+  let category: RecipeCategory | "" = Object.hasOwn(recipeCategories, categoryRaw)
+    ? categoryRaw as RecipeCategory
+    : (Object.entries(recipeCategories) as [RecipeCategory, string][]).find(([, label]) => label === categoryRaw)?.[0] ?? "";
   if (!category) {
     const found = (Object.entries(recipeCategories) as [RecipeCategory, string][])
       .find(([, label]) => input.utterance.includes(label));
@@ -266,15 +274,16 @@ function recipeSearch(input: SkillInput): { q: string; category: RecipeCategory 
     .replace(/\s+/g, " ").trim();
   return { q: cleaned.slice(0, 80), category };
 }
-const categoryReplies: QuickReply[] = (Object.values(recipeCategories)).map(label => ({
-  label, action: "message" as const, messageText: `레시피 카테고리 ${label}`,
+const categoryReplies: QuickReply[] = (Object.entries(recipeCategories) as [RecipeCategory, string][]).map(([key, label]) => ({
+  label, action: "block" as const, blockId: BLOCKS.recipes, extra: { category: key },
 }));
 function recipeListResponse(posts: RecipePreview[], heading: string) {
   const items: ListItem[] = posts.slice(0, 5).map(post => ({
     title: truncate(post.title, 50),
     description: truncateLines(`${recipeCategories[post.category]}${post.summary ? `\n${post.summary}` : ""}`, 100),
-    action: "message",
-    messageText: `레시피 상세 ${post.id}`,
+    action: "block",
+    blockId: BLOCKS.recipes,
+    extra: { recipeId: post.id },
   }));
   return skillResponse([
     { simpleText: { text: heading } },
