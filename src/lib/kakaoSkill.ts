@@ -337,7 +337,7 @@ export async function kakaoRecipesPOST(request: Request) {
     if (!result.posts.length) {
       return textResponse(`'${truncate(q || recipeCategories[category as RecipeCategory], 30)}' 레시피를 찾지 못했어요.\n다른 이름으로 검색해 보세요.`, categoryReplies);
     }
-    if (q && result.posts.length === 1 && result.posts[0].title === q) {
+    if (q && result.posts.length === 1 && result.posts[0].title.replace(/\s*레시피$/, "") === q) {
       const { post } = await getRecipe(result.posts[0].id);
       if (post) return recipeDetailResponse(post);
     }
