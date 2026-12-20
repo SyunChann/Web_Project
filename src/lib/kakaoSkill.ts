@@ -16,7 +16,9 @@ import {
 const SITE = "https://syun-archive.vercel.app";
 const TIME_LIMIT_MS = 3800; // 카카오 스킬 응답 제한 5초 안에 답하기 위한 내부 제한
 
-type QuickReply = { label: string; action: "block"; blockId: string; extra?: Record<string, string> };
+type QuickReply =
+  | { label: string; action: "block"; blockId: string; extra?: Record<string, string> }
+  | { label: string; action: "message"; messageText: string; extra?: Record<string, string> };
 type Button = { label: string; action: "webLink"; webLinkUrl: string };
 type BasicCard = {
   title: string; description: string;
@@ -30,7 +32,8 @@ type Output =
   | { textCard: { title: string; description: string; buttons: Button[] } };
 type ListItem = {
   title: string; description?: string; imageUrl?: string;
-  action?: "block"; blockId?: string; extra?: Record<string, string>; link?: { web: string };
+  action?: "block" | "message"; blockId?: string; messageText?: string;
+  extra?: Record<string, string>; link?: { web: string };
 };
 
 // 챗봇 관리자센터 시나리오 블록 ID입니다. 발화 패턴 매칭에 기대지 않고 블록을 직접 호출합니다.
@@ -161,7 +164,7 @@ export async function kakaoConveniencePOST(request: Request) {
     const chain = pickChain(input);
     if (!chain) {
       return textResponse("어느 편의점 신상품을 볼까요?\n아래에서 골라 주세요.", convenienceChains.map(item => ({
-        label: item.label, action: "block" as const, blockId: BLOCKS.convenience, extra: { chain: item.key },
+        label: item.label, action: "message" as const, messageText: `${item.label} 신상품`, extra: { chain: item.key },
       })));
     }
     const result = await getJapanConvenienceItems(convenienceQuery({ chain }));
@@ -172,7 +175,7 @@ export async function kakaoConveniencePOST(request: Request) {
     const cards = result.items.map(convenienceCard).filter((card): card is BasicCard => !!card).slice(0, 10);
     const replies: QuickReply[] = [
       ...convenienceChains.filter(item => item.key !== chain).map(item => ({
-        label: item.label, action: "block" as const, blockId: BLOCKS.convenience, extra: { chain: item.key },
+        label: item.label, action: "message" as const, messageText: `${item.label} 신상품`, extra: { chain: item.key },
       })),
       ...menuReplies.slice(1),
     ];
@@ -275,14 +278,14 @@ function recipeSearch(input: SkillInput): { q: string; category: RecipeCategory 
   return { q: cleaned.slice(0, 80), category };
 }
 const categoryReplies: QuickReply[] = (Object.entries(recipeCategories) as [RecipeCategory, string][]).map(([key, label]) => ({
-  label, action: "block" as const, blockId: BLOCKS.recipes, extra: { category: key },
+  label, action: "message" as const, messageText: `${label} 레시피`, extra: { category: key },
 }));
 function recipeListResponse(posts: RecipePreview[], heading: string) {
   const items: ListItem[] = posts.slice(0, 5).map(post => ({
     title: truncate(post.title, 50),
     description: truncateLines(`${recipeCategories[post.category]}${post.summary ? `\n${post.summary}` : ""}`, 100),
-    action: "block",
-    blockId: BLOCKS.recipes,
+    action: "message",
+    messageText: `${post.title} 레시피`,
     extra: { recipeId: post.id },
   }));
   return skillResponse([
@@ -333,6 +336,10 @@ export async function kakaoRecipesPOST(request: Request) {
     if (result.error) return textResponse(result.error, categoryReplies);
     if (!result.posts.length) {
       return textResponse(`'${truncate(q || recipeCategories[category as RecipeCategory], 30)}' 레시피를 찾지 못했어요.\n다른 이름으로 검색해 보세요.`, categoryReplies);
+    }
+    if (q && result.posts.length === 1 && result.posts[0].title === q) {
+      const { post } = await getRecipe(result.posts[0].id);
+      if (post) return recipeDetailResponse(post);
     }
     const heading = q
       ? `'${truncate(q, 30)}' 레시피 ${result.count}개를 찾았어요.\n눌러서 자세히 보세요.`
