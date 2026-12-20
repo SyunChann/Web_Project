@@ -44,6 +44,7 @@ test("latest snapshot, exact filters, stable unit-price order and bounded lookah
   assert.equal(body.data.length, 1); assert.equal(body.meta.next_offset, 1);
   assert.equal(body.meta.has_more, true); assert.equal(h.calls.length, 2);
   assert.deepEqual(h.calls[1].range, [0, 1]);
+  assert.deepEqual(h.calls[0].notFuture, ["collected_at", "2026-12-14T12:15:00.000Z"]);
   assert.deepEqual(h.calls[1].filters, [["collected_at", "2026-12-14T00:00:00Z"], ["store", "shop"], ["category", "raw_frozen"]]);
   assert.deepEqual(h.calls[1].orders.map(v => v[0]), ["price_per_100g", "price_krw", "id"]);
   assert.ok(!h.calls[1].fields.split(",").includes("id"));
