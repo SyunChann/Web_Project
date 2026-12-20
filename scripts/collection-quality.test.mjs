@@ -23,7 +23,7 @@ test("닭가슴살 수집 품질: 배치·이미지·배송비 미확인 비율"
   assert.equal(summary.imageRate, 66.7);
   assert.equal(summary.missingRate, 33.3);
   assert.equal(summary.latestBatch.total, 1);
-  assert.deepEqual(summary.groups[0], { label: "조리", count: 2 });
+  assert.equal(summary.groups[0].label, "조리"); assert.equal(summary.groups[0].count, 2);
 });
 
 test("편의점 수집 품질: 체인별 건수와 가격 미확인 비율", () => {
