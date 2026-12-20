@@ -1,9 +1,18 @@
 import { loadDiscovery } from "./helpers/discovery.mjs";
 const games=loadDiscovery("src/lib/gameDeals.ts"), weather=loadDiscovery("src/lib/japanWeather.ts");
 async function json(url) {
-  const response=await fetch(url,{headers:{Accept:"application/json","User-Agent":"SyunArchive/1.0 (+https://syun-archive.vercel.app)"},signal:AbortSignal.timeout(15000)});
-  if(!response.ok)throw Error(`Upstream HTTP ${response.status}: ${(await response.text()).slice(0,300)}`);
-  return response.json();
+  let lastError;
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      const response=await fetch(url,{headers:{Accept:"application/json","User-Agent":"SyunArchive/1.0 (+https://syun-archive.vercel.app)"},signal:AbortSignal.timeout(15000)});
+      if(!response.ok)throw Error(`Upstream HTTP ${response.status}: ${(await response.text()).slice(0,300)}`);
+      return await response.json();
+    }catch(error){
+      lastError=error;
+      if(attempt<2)await new Promise(resolve=>setTimeout(resolve,2000*(attempt+1)));
+    }
+  }
+  throw lastError;
 }
 const observation=loadDiscovery("src/lib/japanObservation.ts",{"@/lib/japanWeather":weather});
 let failed=false;
