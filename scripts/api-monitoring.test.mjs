@@ -137,6 +137,8 @@ test("admin panel renders safe configuration guidance without service key values
     "react/jsx-runtime": jsx, "next/link": { default: ({ href, children, ...props }) => React.createElement("a", { href, ...props }, children) },
     "./AdminApiRefresh": { AdminApiRefresh: () => React.createElement("button", null, "기록 새로고침") },
     "@/lib/apiMonitoring": { getApiHealth: async () => ({ state: "unconfigured", rows: [] }), getApiStatistics: async () => ({ state: "unconfigured", data: null }) },
+    "@/lib/collectionQuality": { getCollectionQuality: async () => ({ state: "unavailable", chicken: null, convenience: null }) },
+    "./AdminCollectionQuality": { AdminCollectionQuality: () => React.createElement("section", null, "수집 품질 지표") },
   });
   const html = renderToStaticMarkup(await AdminApiStatus({ user: admin, now: instant }));
   assert.ok(html.includes("서버·API 운영 현황") && html.includes("기록 저장 설정 필요") && html.includes("SUPABASE_SERVICE_ROLE_KEY"));
