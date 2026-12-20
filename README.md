@@ -1,5 +1,12 @@
 # 취향 보관소
 
+[![Build Check](https://github.com/SyunChann/Web_Project/actions/workflows/build-check.yml/badge.svg)](https://github.com/SyunChann/Web_Project/actions/workflows/build-check.yml)
+[![Discovery API Check](https://github.com/SyunChann/Web_Project/actions/workflows/discovery-api-check.yml/badge.svg)](https://github.com/SyunChann/Web_Project/actions/workflows/discovery-api-check.yml)
+[![Optimization Comparison](https://github.com/SyunChann/Web_Project/actions/workflows/optimization-comparison.yml/badge.svg)](https://github.com/SyunChann/Web_Project/actions/workflows/optimization-comparison.yml)
+[![Reference Source Check](https://github.com/SyunChann/Web_Project/actions/workflows/reference-source-check.yml/badge.svg)](https://github.com/SyunChann/Web_Project/actions/workflows/reference-source-check.yml)
+
+회귀 테스트 50개 파일(`scripts/*.test.mjs`)이 CI에서 린트·빌드와 함께 실행됩니다.
+
 영화와 게임, 물건, 맛집, 여행과 술에 대한 기록을 사진과 함께 모으는 개인 아카이브입니다. 홈에서 최근 기록과 게임 할인, 일본 날씨, 인천공항 출국장 대기 시간과 환율을 확인할 수 있습니다.
 
 기록을 남기는 데서 그치지 않고, 외부 데이터를 주기적으로 수집해 DB에 쌓고 공개 API와 카카오톡 챗봇으로 다시 제공하는 풀스택 웹 서비스로 운영하고 있습니다. 기획부터 개발, 배포, 운영 자동화까지 혼자 맡고 있습니다.
