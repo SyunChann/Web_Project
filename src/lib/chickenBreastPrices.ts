@@ -15,6 +15,8 @@ export type ChickenPrice = {
   category: string; price_per_100g: number | null; collected_at: string;
 };
 const allowed = new Set(["limit", "offset", "brand", "store", "category", "collected_at"]);
+// 수집 작업이 배치 시각을 몇 분 앞당겨 적어도 최신 배치가 숨지 않도록 허용하는 오차입니다.
+const collectedAtSkewMs = 15 * 60 * 1000;
 
 export function koreaPriceDates(now = Date.now()) {
   const date = new Date(now + 9 * 3600000).toISOString().slice(0, 10);
@@ -73,7 +75,7 @@ async function readChickenPrices(options: ReturnType<typeof parseChickenPriceQue
   if (!collectedAt) {
     const latest = await db.from("chicken_breast_prices").select("collected_at")
       .gte("collected_at", options.dates.since).lt("collected_at", options.dates.until)
-      .lte("collected_at", new Date().toISOString())
+      .lte("collected_at", new Date(Date.now() + collectedAtSkewMs).toISOString())
       .order("collected_at", { ascending: false }).limit(1).abortSignal(signal).maybeSingle();
     if (latest.error) throw Error("Latest query failed");
     collectedAt = latest.data?.collected_at ?? null;
