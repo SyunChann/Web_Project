@@ -1,9 +1,6 @@
 # 취향 보관소
 
 [![Build Check](https://github.com/SyunChann/Web_Project/actions/workflows/build-check.yml/badge.svg)](https://github.com/SyunChann/Web_Project/actions/workflows/build-check.yml)
-[![Discovery API Check](https://github.com/SyunChann/Web_Project/actions/workflows/discovery-api-check.yml/badge.svg)](https://github.com/SyunChann/Web_Project/actions/workflows/discovery-api-check.yml)
-[![Optimization Comparison](https://github.com/SyunChann/Web_Project/actions/workflows/optimization-comparison.yml/badge.svg)](https://github.com/SyunChann/Web_Project/actions/workflows/optimization-comparison.yml)
-[![Reference Source Check](https://github.com/SyunChann/Web_Project/actions/workflows/reference-source-check.yml/badge.svg)](https://github.com/SyunChann/Web_Project/actions/workflows/reference-source-check.yml)
 
 회귀 테스트 50개 파일(`scripts/*.test.mjs`)이 CI에서 린트·빌드와 함께 실행됩니다.
 
