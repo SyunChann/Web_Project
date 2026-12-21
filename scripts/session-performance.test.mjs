@@ -28,7 +28,7 @@ test("a rejected identity is never replaced by the user object from cookies", as
   });
   assert.equal((await getSupabaseServerSession()).user, null);
 });
-function proxyHarness({ authenticated = true, refresh = false, failure = false } = {}) {
+function proxyHarness({ authenticated = true, refresh = false, failure = false, thrown = null } = {}) {
   const requestCookies = new Map(authenticated ? [["sb-project-auth-token", "private-session"]] : []);
   let created = 0, refreshed = 0;
   const responses = [];
@@ -37,7 +37,7 @@ function proxyHarness({ authenticated = true, refresh = false, failure = false }
     "next/server": { NextResponse }, "./config": { supabaseUrl: "https://fixture.supabase.co", supabaseKey: "public" },
     "@supabase/ssr": { createServerClient: (_url, _key, { cookies }) => { created++; return { auth: {
       getUser: () => { throw Error("proxy must not authorize"); },
-      getSession: async () => { refreshed++; if (refresh) cookies.setAll([{ name: "sb-project-auth-token", value: "refreshed", options: { path: "/" } }], { "Cache-Control": "private, no-store", Expires: "0" }); return { data: { session: { user: { is_admin: true } } }, error: failure ? {} : null }; },
+      getSession: async () => { refreshed++; if (thrown) throw thrown; if (refresh) cookies.setAll([{ name: "sb-project-auth-token", value: "refreshed", options: { path: "/" } }], { "Cache-Control": "private, no-store", Expires: "0" }); return { data: { session: { user: { is_admin: true } } }, error: failure === true ? { code: "refresh_token_not_found" } : failure || null }; },
     } }; } },
   });
   const request = { cookies: { getAll: () => [...requestCookies].map(([name, value]) => ({ name, value })), set: (name, value) => requestCookies.set(name, value), delete: name => requestCookies.delete(name), has: name => requestCookies.has(name) } };
@@ -54,4 +54,38 @@ test("session refresh persists cookies and private response headers; failed refr
   assert.equal(failed.requestCookies.has("sb-project-auth-token"), false); assert.equal(failed.requestCookies.get("sb-project-auth-token-code-verifier"), "pkce-verifier");
   assert.ok(cleared.writes.some(args => args[0] === "sb-project-auth-token" && args[2].maxAge === 0));
   assert.equal(cleared.headers.get("Cache-Control"), "private, no-store");
+});
+
+test("temporary Auth failures and unexpected transport exceptions preserve reusable session cookies", async () => {
+  for (const options of [
+    { failure: { name: "AuthRetryableFetchError", status: 503 } },
+    { failure: { status: 429 } }, { failure: { status: 500 } },
+    { thrown: new TypeError("temporary fetch failure") },
+    { thrown: { name: "TimeoutError" } }, { failure: {} },
+  ]) {
+    const h = proxyHarness(options);
+    h.requestCookies.set("sb-project-auth-token.0", "chunk");
+    h.requestCookies.set("sb-project-auth-token-code-verifier", "pkce");
+    const response = await h.updateSession();
+    assert.equal(h.requestCookies.get("sb-project-auth-token"), "private-session");
+    assert.equal(h.requestCookies.get("sb-project-auth-token.0"), "chunk");
+    assert.equal(h.requestCookies.get("sb-project-auth-token-code-verifier"), "pkce");
+    assert.ok(!(response.writes ?? []).some(args => args[2]?.maxAge === 0));
+    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+  }
+});
+test("confirmed invalid sessions clear tokens and chunks but preserve the PKCE verifier", async () => {
+  for (const error of [
+    { code: "refresh_token_not_found" }, { code: "refresh_token_already_used" },
+    { code: "session_not_found" }, { code: "session_expired" }, { code: "user_not_found" },
+    { code: "user_banned" }, { name: "AuthSessionMissingError" },
+  ]) {
+    const h = proxyHarness({ failure: error });
+    h.requestCookies.set("sb-project-auth-token.0", "chunk");
+    h.requestCookies.set("sb-project-auth-token-code-verifier", "pkce");
+    await h.updateSession();
+    assert.equal(h.requestCookies.has("sb-project-auth-token"), false);
+    assert.equal(h.requestCookies.has("sb-project-auth-token.0"), false);
+    assert.equal(h.requestCookies.get("sb-project-auth-token-code-verifier"), "pkce");
+  }
 });

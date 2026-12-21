@@ -1,5 +1,7 @@
 "use server";
 
+import { readCoordinates } from "@/lib/coordinates";
+
 import { storedRestaurantPhoto } from "@/lib/restaurantPhotos";
 
 import { readUploadedThumbnail } from "@/lib/thumbnailReference";
@@ -65,8 +67,7 @@ function readRestaurantReviewPayload(formData: FormData): RestaurantReviewPayloa
     formData.get("companion") ?? (isOverseasScope ? "other" : ""),
   ) as RestaurantReviewPayload["companion"];
   const address = String(formData.get("address") ?? "");
-  const latitude = Number(formData.get("latitude") ?? 0);
-  const longitude = Number(formData.get("longitude") ?? 0);
+  const { latitude, longitude } = readCoordinates(formData.get("latitude"), formData.get("longitude"));
   const placeId = String(formData.get("placeId") ?? "");
   const mapUrl = String(formData.get("mapUrl") ?? "");
   const willRevisit = String(
@@ -230,8 +231,11 @@ async function uploadThumbnail(
   return publicUrl;
 }
 
-function revalidateRestaurantReviewPaths() {
+function revalidateRestaurantReviewPaths(id: string) {
   updateTag("restaurants");
+  updateTag("restaurant-reviews");
+  revalidatePath(`/restaurants/${id}`);
+  revalidatePath("/sitemap.xml");
   revalidatePath("/");
   revalidatePath("/restaurants");
   revalidatePath("/restaurants/items");
@@ -291,7 +295,7 @@ export async function createRestaurantReview(formData: FormData) {
     description: "새 리뷰가 작성되었습니다.",
   });
 
-  revalidateRestaurantReviewPaths();
+  revalidateRestaurantReviewPaths(id);
   return { redirectTo: `/restaurants/${id}` };
 }
 
@@ -335,8 +339,7 @@ export async function updateRestaurantReview(id: string, formData: FormData) {
     color: 0x52616b,
   });
 
-  revalidateRestaurantReviewPaths();
-  revalidatePath(`/restaurants/${id}`);
+  revalidateRestaurantReviewPaths(id);
   return { redirectTo: `/restaurants/${id}` };
 }
 
@@ -356,6 +359,6 @@ export async function deleteRestaurantReview(id: string) {
     color: 0xa73735,
   });
 
-  revalidateRestaurantReviewPaths();
+  revalidateRestaurantReviewPaths(id);
   redirect("/restaurants/items");
 }

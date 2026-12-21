@@ -1,5 +1,7 @@
 "use client";
 
+import type { OptionalCoordinates } from "@/lib/coordinates";
+
 import { uploadFormThumbnail } from "@/lib/thumbnailUpload";
 import { DraftForm } from "@/components/DraftForm";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -155,13 +157,13 @@ export function DomesticRestaurantsReviewForm({
   );
   const [isCompressing, setIsCompressing] = useState(false);
 
-  const [placeData, setPlaceData] = useState< SelectedPlaceData | null >(
+  const [placeData, setPlaceData] = useState<(Omit<SelectedPlaceData, "latitude" | "longitude"> & OptionalCoordinates) | null>(
     restaurantsReview
       ? {
         storeName: restaurantsReview.storeName,
           address: restaurantsReview.address ?? "",
-          latitude: restaurantsReview.latitude ?? 0,
-          longitude: restaurantsReview.longitude ?? 0,
+          latitude: restaurantsReview.latitude ?? null,
+          longitude: restaurantsReview.longitude ?? null,
           placeId: restaurantsReview.placeId ?? "",
           mapUrl: restaurantsReview.mapUrl ?? "",
           // photoUrl: restaurantsReview.thumbnail,
@@ -353,8 +355,8 @@ export function DomesticRestaurantsReviewForm({
       {placeData && (
         <>
           <input type="hidden" name="address" value={placeData.address} />
-          <input type="hidden" name="latitude" value={placeData.latitude} />
-          <input type="hidden" name="longitude" value={placeData.longitude} />
+          <input type="hidden" name="latitude" value={placeData.latitude ?? ""} />
+          <input type="hidden" name="longitude" value={placeData.longitude ?? ""} />
           <input type="hidden" name="placeId" value={placeData.placeId ?? ""} />
           <input type="hidden" name="mapUrl" value={placeData.mapUrl} />
           {/* <input type="hidden" name="thumbnail" value={placeData.photoUrl} /> */}
@@ -379,8 +381,8 @@ export function DomesticRestaurantsReviewForm({
                 : {
                     storeName: e.target.value,
                     address: "",
-                    latitude: 0,
-                    longitude: 0,
+                    latitude: null,
+                    longitude: null,
                     placeId: "",
                     mapUrl: "",
                   },

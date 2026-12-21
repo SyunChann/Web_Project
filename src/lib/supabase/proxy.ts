@@ -2,6 +2,13 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { supabaseKey, supabaseUrl } from "./config";
 
+function invalidSession(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const code = "code" in error ? String(error.code) : "";
+  return ["refresh_token_not_found", "refresh_token_already_used", "session_not_found", "session_expired", "user_not_found", "user_banned"].includes(code)
+    || "name" in error && error.name === "AuthSessionMissingError";
+}
+
 export async function updateSession(request: NextRequest) {
   if (!supabaseUrl || !supabaseKey) {
     return NextResponse.next({ request });
@@ -57,12 +64,14 @@ export async function updateSession(request: NextRequest) {
     const { error } = await supabase.auth.getSession();
 
     if (error) {
-      clearInvalidAuthCookies();
+      if (invalidSession(error)) clearInvalidAuthCookies();
+      else response.headers.set("Cache-Control", "private, no-store");
       return response;
     }
 
-  } catch {
-    clearInvalidAuthCookies();
+  } catch (error) {
+    if (invalidSession(error)) clearInvalidAuthCookies();
+    else response.headers.set("Cache-Control", "private, no-store");
     return response;
   }
 

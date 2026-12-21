@@ -25,6 +25,7 @@ export async function getMemberActivity() {
     {table:'restaurant_reviews',label:'맛집',path:'/restaurants',field:'title'},
     {table:'travel',label:'여행 기록',path:'/travel',field:'title'},
     {table:'drink_posts',label:'술',path:'/drinks',field:'name'},
+    {table:'recipe_posts',label:'레시피',path:'/recipes',field:'title'},
   ];
   return Promise.all(sources.map(async source => {
     try {

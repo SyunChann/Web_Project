@@ -81,8 +81,10 @@ begin
   update public.member_profiles set nickname=p_nickname where user_id=member_id;
   if not found then raise exception 'profile missing'; end if;
   update auth.users set raw_user_meta_data=coalesce(raw_user_meta_data,'{}')||jsonb_build_object('nickname',p_nickname,'display_name',p_nickname) where auth.users.id=member_id;
-  foreach t in array array['reviews','watchlist_items','restaurant_reviews','travel','merchandise_reviews','drink_posts'] loop
-    execute format('update public.%I set author_name=$1 where author_id=$2',t) using p_nickname,member_id;
+  foreach t in array array['reviews','watchlist_items','restaurant_reviews','travel','merchandise_reviews','drink_posts','recipe_posts'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('update public.%I set author_name=$1 where author_id=$2',t) using p_nickname,member_id;
+    end if;
   end loop;
 end $$;
 revoke all on function private.change_nickname(text) from public,anon;
@@ -141,8 +143,10 @@ create or replace function public.close_member_account_v1(p_user_id uuid) return
 declare t text;
 begin
   if p_user_id is null then raise exception 'user required'; end if;
-  foreach t in array array['reviews','watchlist_items','restaurant_reviews','travel','merchandise_reviews','drink_posts'] loop
-    execute format('update public.%I set author_name=$1,author_id=null where author_id=$2',t) using '탈퇴한 회원',p_user_id;
+  foreach t in array array['reviews','watchlist_items','restaurant_reviews','travel','merchandise_reviews','drink_posts','recipe_posts'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('update public.%I set author_name=$1,author_id=null where author_id=$2',t) using '탈퇴한 회원',p_user_id;
+    end if;
   end loop;
   delete from auth.users where id=p_user_id;
 end $$;

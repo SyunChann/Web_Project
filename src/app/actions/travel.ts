@@ -1,5 +1,7 @@
 "use server";
 
+import { readCoordinates } from "@/lib/coordinates";
+
 import { storedRestaurantPhoto as storedTravelPhoto } from "@/lib/restaurantPhotos";
 
 import { readUploadedThumbnail } from "@/lib/thumbnailReference";
@@ -40,8 +42,8 @@ type TravelPayload = {
 type ItineraryPlaceInput = {
   storeName: string;
   address: string;
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   placeId: string;
   mapUrl: string;
   photoUrl?: string;
@@ -77,8 +79,7 @@ function readTravelPayload(formData: FormData): TravelPayload {
   ) as TravelPayload["category"];
   const city = String(formData.get("city") ?? "").trim();
   const address = String(formData.get("address") ?? "");
-  const latitude = Number(formData.get("latitude") ?? 0);
-  const longitude = Number(formData.get("longitude") ?? 0);
+  const { latitude, longitude } = readCoordinates(formData.get("latitude"), formData.get("longitude"));
   const placeId = String(formData.get("placeId") ?? "");
   const mapUrl = String(formData.get("mapUrl") ?? "");
   const hasParking = String(
@@ -176,8 +177,7 @@ function readItineraryPlaces(formData: FormData) {
     return {
       storeName,
       address: String(item.address ?? "").trim(),
-      latitude: Number(item.latitude ?? 0),
-      longitude: Number(item.longitude ?? 0),
+      ...readCoordinates(item.latitude, item.longitude),
       placeId: String(item.placeId ?? "").trim(),
       mapUrl: String(item.mapUrl ?? "").trim(),
       photoUrl: storedTravelPhoto(typeof item.photoUrl === "string" ? item.photoUrl : null) ?? "",
@@ -321,7 +321,10 @@ async function uploadThumbnail(
   return publicUrl;
 }
 
-function revalidateTravelPaths() {
+function revalidateTravelPaths(id: string) {
+  updateTag("travel-reviews");
+  revalidatePath(`/travel/${id}`);
+  revalidatePath("/sitemap.xml");
   updateTag("travel");
   revalidatePath("/");
   revalidatePath("/travel");
@@ -387,7 +390,7 @@ export async function createTravel(formData: FormData) {
       title: "여행 동선 작성",
       description: `${itineraryPlaces.length}개 장소가 여행 기록에 추가되었습니다.`,
     });
-    revalidateTravelPaths();
+    revalidateTravelPaths(id);
     return { redirectTo: `/travel/${id}` };
   }
 
@@ -431,7 +434,7 @@ export async function createTravel(formData: FormData) {
     description: "새 리뷰가 작성되었습니다.",
   });
 
-  revalidateTravelPaths();
+  revalidateTravelPaths(id);
   return { redirectTo: `/travel/${id}` };
 }
 
@@ -505,8 +508,7 @@ export async function updateTravel(id: string, formData: FormData) {
     color: 0x52616b,
   });
 
-  revalidateTravelPaths();
-  revalidatePath(`/travel/${id}`);
+  revalidateTravelPaths(id);
   return { redirectTo: `/travel/${id}` };
 }
 
@@ -526,6 +528,6 @@ export async function deleteTravel(id: string) {
     color: 0xa73735,
   });
 
-  revalidateTravelPaths();
+  revalidateTravelPaths(id);
   redirect("/travel");
 }
