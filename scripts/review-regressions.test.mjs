@@ -65,7 +65,7 @@ function harness(user = { id: "owner" }) {
     "@/lib/supabase/server": { createSupabaseServerClient: async () => client },
     "@/lib/supabase/public": { createSupabasePublicClient: () => client },
     "@/data/contentPage": { fetchContentPage: async () => ({ rows: [] }) },
-    "../../data/overseas-restaurant-image-sources.json": [],
+    "../../data/overseas-restaurant-image-sources.json": { default: [] },
   };
   const globals = { File, FormData };
   return { rows, writes, invalidations,
@@ -82,7 +82,7 @@ function form(overrides = {}) {
 test("restaurant and travel creation store null for manual places, and preserve selected coordinates", async () => {
   for (const board of ["restaurants", "travel"]) for (const pair of [null, ["0", "139"]]) {
     const h = harness();
-    const data = form(pair ? { latitude: pair[0], longitude: pair[1] } : {});
+    const data = form({ ...(board === "travel" ? { scope: "domestic", category: "other" } : {}), ...(pair ? { latitude: pair[0], longitude: pair[1] } : {}) });
     await (board === "restaurants" ? h.restaurants.createRestaurantReview(data) : h.travel.createTravel(data));
     const row = h.writes[0][1];
     assert.equal(row.latitude, pair ? 0 : null); assert.equal(row.longitude, pair ? 139 : null);
@@ -126,5 +126,17 @@ test("ownership checks remain in place for restaurant and travel mutations", asy
     const h = harness({ id: "other" }); h.rows.set(row.id, row);
     await assert.rejects(() => action === "restaurants" ? h.restaurants.deleteRestaurantReview(row.id) : h.travel.deleteTravel(row.id), /권한/);
     assert.equal(h.writes.length, 0); assert.ok(h.rows.has(row.id));
+  }
+});
+
+test("owner updates retain absent coordinates and invalidate matching detail and sitemap", async () => {
+  for (const board of ["restaurants", "travel"]) {
+    const h = harness(); h.rows.set(row.id, row);
+    if (board === "restaurants") await h.restaurants.updateRestaurantReview(row.id, form());
+    else await h.travel.updateTravel(row.id, form({ scope: "domestic", category: "other" }));
+    assert.equal(h.rows.get(row.id).latitude, null);
+    assert.equal(h.rows.get(row.id).longitude, null);
+    assert.ok(h.invalidations.some(x => x[0] === "path" && x[1] === "/" + board + "/fixture"));
+    assert.ok(h.invalidations.some(x => x[0] === "path" && x[1] === "/sitemap.xml"));
   }
 });
