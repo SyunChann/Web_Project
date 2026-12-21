@@ -110,7 +110,7 @@ test("deleting a restaurant expires a previously cached detail, list and map", a
   assert.equal((await h.data.getRestaurantsReview(row.id)).id, row.id);
   assert.equal((await h.data.getRestaurantsReviews("overseas")).length, 1);
   assert.equal((await h.data.getRestaurantMapItems("overseas")).length, 1);
-  await assert.rejects(() => h.restaurants.deleteRestaurantReview(row.id), error => error.href === "/restaurants");
+  await assert.rejects(() => h.restaurants.deleteRestaurantReview(row.id), error => error.href === "/restaurants/items");
   assert.equal(await h.data.getRestaurantsReview(row.id), undefined);
   assert.equal((await h.data.getRestaurantsReviews("overseas")).length, 0);
   assert.equal((await h.data.getRestaurantMapItems("overseas")).length, 0);
