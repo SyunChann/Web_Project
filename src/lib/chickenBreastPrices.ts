@@ -47,12 +47,12 @@ export function parseChickenPriceQuery(url: URL) {
   const collectedAt = url.searchParams.get("collected_at");
   if (collectedAt !== null && (collectedAt.length > 64 || !/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(collectedAt) || !Number.isFinite(Date.parse(collectedAt)))) throw Error("Invalid timestamp");
   const dates = koreaPriceDates();
-  if (collectedAt && (Date.parse(collectedAt) < Date.parse(dates.since) || Date.parse(collectedAt) >= Date.parse(dates.until) || Date.parse(collectedAt) > Date.now())) throw Error("Timestamp outside today/yesterday");
+  if (collectedAt && (Date.parse(collectedAt) < Date.parse(dates.since) || Date.parse(collectedAt) >= Date.parse(dates.until) || Date.parse(collectedAt) > Date.now() + collectedAtSkewMs)) throw Error("Timestamp outside today/yesterday");
   return { limit: integer("limit", 20, 1, 100), offset: integer("offset", 0, 0, 10000), filters, collectedAt, dates };
 }
 
-function json(body: unknown, status = 200) {
-  const ttl = Math.max(0, Math.min(300, Math.floor((Date.parse(koreaPriceDates().until) - Date.now()) / 1000)));
+function json(body: unknown, status = 200, until = koreaPriceDates().until) {
+  const ttl = Math.max(0, Math.min(300, Math.floor((Date.parse(until) - Date.now()) / 1000)));
   return Response.json(body, { status, headers: { ...cors,
     "Cache-Control": status === 200 ? `public, max-age=${Math.min(60, ttl)}, s-maxage=${ttl}` : "no-store",
   } });
@@ -125,7 +125,7 @@ export async function chickenPricesGET(request: Request) {
           limit: options.limit, offset: options.offset, has_more: hasMore,
           next_offset: hasMore ? options.offset + options.limit : null,
           sort: "price_per_100g", filters: options.filters },
-      });
+      }, 200, options.dates.until);
     } catch {
       return json({ error: { code: "DATA_UNAVAILABLE", message: "가격 데이터를 조회할 수 없습니다." } }, 503);
     }

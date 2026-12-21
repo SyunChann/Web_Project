@@ -18,7 +18,7 @@ function harness(options = {}) {
   };
   const client = { auth, rpc: async (name, args) => { calls.push([name, args]); return { data: options.available !== false, error: options.rpcError }; } };
   const modules = {
-    "next/navigation": { redirect }, "next/cache": { revalidatePath() {}, updateTag() {} },
+    "next/navigation": { redirect }, "next/cache": { revalidatePath: (...args) => calls.push(["revalidate", ...args]), updateTag: tag => calls.push(["tag", tag]) },
     "next/headers": { cookies: async () => ({ get: name => values.has(name) ? { value: values.get(name) } : undefined, set: (name, value) => values.set(name, value), delete: name => values.delete(name) }) },
     "@/lib/supabase/server": { createSupabaseServerClient: async () => client },
     "@/lib/siteUrl": { getSiteUrl: () => "https://site.example" },
@@ -109,4 +109,17 @@ test("storage cleanup failure leaves the account intact", async () => {
   const h = harness({ env: { SUPABASE_SERVICE_ROLE_KEY: "private-marker" }, storageError: {} });
   await redirected(h.load("src/app/account/actions.ts").withdrawAccount(form({ current_password: "password", withdraw_confirm: "탈퇴" })), "/account?error=save");
   assert.ok(!h.calls.some(x => x[0] === "close_member_account_v1"));
+});
+
+test("nickname changes and withdrawal refresh every public author projection including recipes", async () => {
+  for (const action of ["nickname", "withdraw"]) {
+    const h = harness({ env: { SUPABASE_SERVICE_ROLE_KEY: "private-marker" } });
+    const api = h.load("src/app/account/actions.ts");
+    if (action === "nickname") await redirected(api.changeNickname(form()), "/account?status=saved");
+    else await redirected(api.withdrawAccount(form({ current_password: "password", withdraw_confirm: "탈퇴" })), "/login?status=withdrawn");
+    for (const tag of ["reviews", "watchlist", "merchandise-reviews", "restaurants", "restaurant-reviews", "travel", "travel-reviews", "drinks", "recipes", "author-photos"]) {
+      assert.ok(h.calls.some(call => call[0] === "tag" && call[1] === tag), action + ":" + tag);
+    }
+    assert.ok(h.calls.some(call => call[0] === "revalidate" && call[1] === "/" && call[2] === "layout"));
+  }
 });

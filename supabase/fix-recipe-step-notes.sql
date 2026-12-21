@@ -7,10 +7,13 @@ returns jsonb language sql stable security invoker set search_path='' as $$
       left(ingredients,180) as ingredient_preview,
       case when btrim(steps)='' then 0
         when btrim(steps) ~ '^[0-9]+[[:space:]]*[.)．]' then
-          (select count(*)::integer from regexp_split_to_table(steps, E'\\n') s where btrim(s) ~ '^[0-9]+[[:space:]]*[.)．]')
-        else (select count(*)::integer from regexp_split_to_table(steps, E'\\n') s where btrim(s)<>'') end as step_count
+          (select count(*)::integer from regexp_split_to_table(steps, chr(10)) s where btrim(s) ~ '^[0-9]+[[:space:]]*[.)．]')
+        else (select count(*)::integer from regexp_split_to_table(steps, chr(10)) s where btrim(s)<>'') end as step_count
     from public.recipe_posts
-    where (coalesce(btrim(p_query),'')='' or strpos(lower(title),lower(left(btrim(p_query),80)))>0)
+    where (coalesce(btrim(p_query),'')=''
+      or strpos(lower(title),lower(left(btrim(p_query),80)))>0
+      or strpos(lower(ingredients),lower(left(btrim(p_query),80)))>0
+      or strpos(lower(seasoning),lower(left(btrim(p_query),80)))>0)
       and (coalesce(p_category,'')='' or category=p_category)
   ), info as (
     select count(*)::integer as total_count from filtered

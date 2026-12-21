@@ -150,7 +150,8 @@ async function getRestaurantMapItemsFromSupabase(
 
   return (data as RestaurantMapRow[])
     .filter((row): row is RestaurantMapRow & { latitude: number; longitude: number } =>
-      typeof row.latitude === "number" && typeof row.longitude === "number")
+      typeof row.latitude === "number" && Number.isFinite(row.latitude) && row.latitude >= -90 && row.latitude <= 90
+      && typeof row.longitude === "number" && Number.isFinite(row.longitude) && row.longitude >= -180 && row.longitude <= 180)
     .map((row) => ({
       id: row.id,
       title: row.title,
@@ -259,7 +260,7 @@ export const getRestaurantsReview = unstable_cache(
   getRestaurantsReviewFromSupabase,
   ["restaurant-reviews-stored-photos-v2"],
   {
-    tags: ["restaurant-reviews"],
+    tags: ["restaurants", "restaurant-reviews"],
     revalidate: 60,
   },
 );

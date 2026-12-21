@@ -1,5 +1,7 @@
 "use client";
 
+import type { OptionalCoordinates } from "@/lib/coordinates";
+
 import { uploadFormThumbnail } from "@/lib/thumbnailUpload";
 import { DraftForm } from "@/components/DraftForm";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -21,7 +23,7 @@ type TravelFormProps = {
   legacyTravelIds?: string[];
 };
 
-type ItineraryPlace = SelectedPlaceData & {
+type ItineraryPlace = Omit<SelectedPlaceData, "latitude" | "longitude"> & OptionalCoordinates & {
   photoUrl?: string;
   visitedAt: string;
   visitedTime: string;
@@ -166,13 +168,13 @@ export function TravelForm({
   const [isCompressing, setIsCompressing] = useState(false);
   const isItineraryMode = isOverseas && (!travel || travel.itinerary.length > 0);
 
-  const [placeData, setPlaceData] = useState< SelectedPlaceData | null >(
+  const [placeData, setPlaceData] = useState<(Omit<SelectedPlaceData, "latitude" | "longitude"> & OptionalCoordinates) | null>(
     travel
       ? {
         storeName: travel.storeName,
           address: travel.address ?? "",
-          latitude: travel.latitude ?? 0,
-          longitude: travel.longitude ?? 0,
+          latitude: travel.latitude ?? null,
+          longitude: travel.longitude ?? null,
           placeId: travel.placeId ?? "",
           mapUrl: travel.mapUrl ?? "",
       }
@@ -182,8 +184,8 @@ export function TravelForm({
     travel?.itinerary.map((place) => ({
       storeName: place.storeName,
       address: place.address ?? "",
-      latitude: place.latitude ?? 0,
-      longitude: place.longitude ?? 0,
+      latitude: place.latitude ?? null,
+      longitude: place.longitude ?? null,
       placeId: place.placeId ?? `existing-${place.storeName}-${place.visitedAt}-${place.visitedTime ?? ""}`,
       mapUrl: place.mapUrl ?? "",
       photoUrl: place.photoUrl,
@@ -342,8 +344,8 @@ export function TravelForm({
       {placeData && (
         <>
           <input type="hidden" name="address" value={placeData.address} />
-          <input type="hidden" name="latitude" value={placeData.latitude} />
-          <input type="hidden" name="longitude" value={placeData.longitude} />
+          <input type="hidden" name="latitude" value={placeData.latitude ?? ""} />
+          <input type="hidden" name="longitude" value={placeData.longitude ?? ""} />
           <input type="hidden" name="placeId" value={placeData.placeId} />
           <input type="hidden" name="mapUrl" value={placeData.mapUrl} />
 
@@ -383,8 +385,8 @@ export function TravelForm({
                 : {
                     storeName: e.target.value,
                     address: "",
-                    latitude: 0,
-                    longitude: 0,
+                    latitude: null,
+                    longitude: null,
                     placeId: "",
                     mapUrl: "",
                   },

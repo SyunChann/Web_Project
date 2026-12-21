@@ -6,6 +6,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { supabaseUrl, supabaseKey } from "@/lib/supabase/config";
 import { validNickname } from "@/lib/membership";
 import { isAdminUser } from "@/lib/admin";
+function refreshMemberContent() {
+  for (const tag of ["reviews", "watchlist", "merchandise-reviews", "restaurants", "restaurant-reviews", "travel", "travel-reviews", "drinks", "recipes", "author-photos"]) updateTag(tag);
+  revalidatePath("/", "layout");
+  revalidatePath("/sitemap.xml");
+}
 export async function changeNickname(form: FormData) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
@@ -14,10 +19,9 @@ export async function changeNickname(form: FormData) {
   if (!validNickname(nickname, isAdminUser(user))) redirect("/account?error=nickname");
   const { error } = await supabase.rpc("change_nickname_v1", { p_nickname: nickname });
   if (error) redirect(`/account?error=${error.code === "23505" ? "taken" : "save"}`);
-  updateTag("drinks");
   // Refresh metadata for forms that also use the Auth display name.
   await supabase.auth.refreshSession();
-  revalidatePath("/", "layout");
+  refreshMemberContent();
   redirect("/account?status=saved");
 }
 export async function withdrawAccount(form: FormData) {
@@ -60,7 +64,6 @@ export async function withdrawAccount(form: FormData) {
     }
   } catch { failure = "save"; }
   if (failure) redirect(`/account?error=${failure}`);
-  updateTag("drinks");
-  revalidatePath("/", "layout");
+  refreshMemberContent();
   redirect("/login?status=withdrawn");
 }

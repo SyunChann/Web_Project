@@ -6,7 +6,8 @@ import ts from "typescript";
 
 function harness({ rows = [], latest = "2026-12-14T00:00:00Z", error = false, configured = true, now = "2026-12-14T12:00:00Z" } = {}) {
   const calls = [], exports = {};
-  class Clock extends Date { constructor(...args) { super(...(args.length ? args : [now])); } static now() { return Date.parse(now); } }
+  let clockTime = now;
+  class Clock extends Date { constructor(...args) { super(...(args.length ? args : [clockTime])); } static now() { return Date.parse(clockTime); } }
   const db = { from(table) {
     const call = { table, filters: [], orders: [] }; calls.push(call);
     const query = {
@@ -31,7 +32,7 @@ function harness({ rows = [], latest = "2026-12-14T00:00:00Z", error = false, co
     if (name === "@/lib/supabase/public") return { createSupabasePublicClient: () => configured ? db : null };
     throw Error(name);
   }, URL, Request, Response, AbortSignal, Date: Clock });
-  return { api: exports, calls };
+  return { api: exports, calls, setTime: value => { clockTime = value; } };
 }
 const request = query => new Request("https://example.test/api/v1/chicken-breast-prices" + (query ? "?" + query : ""));
 
@@ -116,4 +117,35 @@ test("product image URL is selected and returned, including missing images", asy
     assert.ok(Object.hasOwn(body.data[0], "image_url"));
     assert.equal(body.data[0].image_url, imageUrl);
   }
+});
+
+test("a returned clock-skewed snapshot remains usable for the next page", async () => {
+  const collected = "2026-12-14T12:05:00Z";
+  const h = harness({ now: "2026-12-14T12:00:00Z", latest: collected, rows: [{ product_name: "a" }, { product_name: "b" }] });
+  const first = await (await h.api.chickenPricesGET(request("limit=1"))).json();
+  assert.equal(first.meta.collected_at, collected);
+  assert.equal(first.meta.next_offset, 1);
+  const pinned = harness({ now: "2026-12-14T12:00:00Z", rows: [{ product_name: "b" }] });
+  const response = await pinned.api.chickenPricesGET(request("limit=1&offset=1&collected_at=" + encodeURIComponent(first.meta.collected_at)));
+  assert.equal(response.status, 200);
+  assert.equal(pinned.calls.length, 1);
+  assert.deepEqual(pinned.calls[0].filters, [["collected_at", collected]]);
+  assert.equal((await response.json()).data[0].product_name, "b");
+});
+test("clock skew is bounded and never crosses the Korean date window", async () => {
+  const h = harness({ now: "2026-12-14T12:00:00Z" });
+  for (const timestamp of ["2026-12-14T12:15:01Z", "2026-12-15T00:00:00Z", "2026-12-12T12:00:00Z"]) {
+    assert.equal((await h.api.chickenPricesGET(request("collected_at=" + encodeURIComponent(timestamp)))).status, 400);
+  }
+  assert.equal(h.calls.length, 0);
+  const boundary = harness({ now: "2026-12-14T14:59:59Z" });
+  assert.equal((await boundary.api.chickenPricesGET(request("collected_at=2026-12-14T15%3A00%3A00Z"))).status, 400);
+});
+test("a read that crosses Korean midnight never caches the previous day's response into the next day", async () => {
+  const h = harness({ now: "2026-12-14T14:59:59Z", latest: "2026-12-14T11:00:00Z" });
+  const pending = h.api.chickenPricesGET(request());
+  h.setTime("2026-12-14T15:00:01Z");
+  const response = await pending;
+  assert.equal(response.headers.get("cache-control"), "public, max-age=0, s-maxage=0");
+  assert.equal((await response.json()).meta.date, "2026-12-14");
 });

@@ -67,3 +67,11 @@ test("unauthenticated users and other non-admin authors cannot reach the edit fo
 test("a missing restaurant still returns not found",async()=>{
  await assert.rejects(()=>pageFor({id:"admin",role:"admin"},null)({params:Promise.resolve({id:fixture.id})}),/not-found/);
 });
+
+test("editing a manual place does not submit invented zero coordinates",async()=>{
+ for(const [latitude,longitude,expected] of [[undefined,undefined,""],[0,0,"0"]]){
+  const html=renderToStaticMarkup(await pageFor({id:"owner"},{...fixture,latitude,longitude})({params:Promise.resolve({id:fixture.id})}));
+  assert.match(html,new RegExp('name="latitude"[^>]*value="'+expected+'"'));
+  assert.match(html,new RegExp('name="longitude"[^>]*value="'+expected+'"'));
+ }
+});
