@@ -30,7 +30,7 @@ export const internalOpenApi = {
     "operationId": "getChickenBreastPrices",
     "summary": "닭가슴살 최신 수집 가격 · 외부 사이트용 공개 조회",
     "security": [],
-    "description": "**인증·기본 조회**\n\n로그인/API 키 없이 GET합니다. CORS *이며 쿠키·Supabase 키는 필요 없습니다.\n필터 없이 조회: https://syun-archive.vercel.app/api/v1/chicken-breast-prices?limit=100\n\n**날짜·수집**\n\n한국 시간 매일 08:00·20:00 수집 예정입니다. API가 수집을 실행하지 않습니다.\n당일 최신 collected_at을 사용하고 없으면 전날 최신 수집분을 줍니다. 오늘·전날 모두 없으면 200과 빈 data입니다.\nmeta.date는 호출일, data_date는 자료 날짜, is_fallback은 전날 자료 여부입니다.\n선택한 수집분에 필터를 적용하며 결과가 없다고 전날로 바꾸지 않습니다.\n\n**전체 조회**\n\n기본 20개, 최대 100개입니다. has_more=true이면 next_offset으로 반복하고 첫 응답의 collected_at을 고정합니다.\nall=true 옵션과 전체 건수(total)는 없습니다. offset은 10000까지입니다. 한국 날짜 변경으로 고정 수집분이 허용 범위를 벗어나면 첫 페이지부터 다시 조회하세요.\n시간대의 +는 URL 인코딩해야 합니다.\n\n**가격 해석**\n\n100g당 저장 단가 오름차순(null 마지막), 동률이면 상품 가격·내부 ID 순입니다.\nshipping_krw=null은 미확인이며 무료 배송이 아닙니다. 단가를 API가 재계산하지 않습니다.\n수집된 상품 범위의 비교 정보이며 전체 판매처의 실시간 최저가를 보장하지 않습니다. 실제 결제 가격은 판매처에서 확인하세요.\n\n정상·빈 응답은 최대 5분 캐시되어 수집 직후 반영이 지연될 수 있습니다. DB 오류와 키는 노출하지 않습니다.\n\n[전체 조회 코드와 필드 설명](https://github.com/SyunChann/Web_Project/blob/main/docs/chicken-breast-prices-api.md) · [Postman Collection](https://github.com/SyunChann/Web_Project/blob/main/docs/chicken-breast-prices.postman_collection.json)",
+    "description": "**인증·기본 조회**\n\n로그인/API 키 없이 GET합니다. CORS *이며 쿠키·Supabase 키는 필요 없습니다.\n필터 없이 조회: https://syun-archive.vercel.app/api/v1/chicken-breast-prices?limit=100\n\n**날짜·수집**\n\n한국 시간 매일 08:00·20:00 수집 예정입니다. API가 수집을 실행하지 않습니다.\n당일 최신 collected_at을 사용하고 없으면 전날 최신 수집분을 줍니다. 오늘·전날 모두 없으면 200과 빈 data입니다.\nmeta.date는 호출일, data_date는 자료 날짜, is_fallback은 전날 자료 여부입니다.\n선택한 수집분에 필터를 적용하며 결과가 없다고 전날로 바꾸지 않습니다.\n\n**전체 조회**\n\n기본 20개, 최대 100개입니다. has_more=true이면 next_offset으로 반복하고 첫 응답의 collected_at을 고정합니다.\nall=true 옵션과 전체 건수(total)는 없습니다. offset은 10000까지입니다. 한국 날짜 변경으로 고정 수집분이 허용 범위를 벗어나면 첫 페이지부터 다시 조회하세요.\n시간대의 +는 URL 인코딩해야 합니다.\n\n**가격 해석**\n\n100g당 저장 단가 오름차순(null 마지막), 동률이면 상품 가격·내부 ID 순입니다.\nshipping_krw=null은 미확인이며 무료 배송이 아닙니다. 단가를 API가 재계산하지 않습니다.\n수집된 상품 범위의 비교 정보이며 전체 판매처의 실시간 최저가를 보장하지 않습니다. 실제 결제 가격은 판매처에서 확인하세요.\n\n정상·빈 응답은 요청일의 한국 자정을 넘기지 않고 최대 5분 캐시되어 수집 직후 반영이 지연될 수 있습니다. DB 오류와 키는 노출하지 않습니다.\n\n[전체 조회 코드와 필드 설명](https://github.com/SyunChann/Web_Project/blob/main/docs/chicken-breast-prices-api.md) · [Postman Collection](https://github.com/SyunChann/Web_Project/blob/main/docs/chicken-breast-prices.postman_collection.json)",
     "parameters": [
       {
         "name": "limit",
@@ -88,7 +88,7 @@ export const internalOpenApi = {
       {
         "name": "collected_at",
         "in": "query",
-        "description": "오늘·전날이며 미래가 아닌 수집 시각. 다음 페이지는 첫 응답의 meta.collected_at 그대로 사용.",
+        "description": "한국 날짜 오늘·전날이며 현재보다 최대 15분 앞선 시각까지 허용. 다음 페이지는 첫 응답의 meta.collected_at 그대로 사용.",
         "schema": {
           "type": "string",
           "format": "date-time"
