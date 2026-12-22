@@ -6,7 +6,7 @@ import { ConvenienceBrand } from "@/components/discovery/ConvenienceBrand";
 import { convenienceChains, convenienceHref, convenienceQuery, convenienceUrl, convenienceWeekLabel, convenienceWeeklyCaption, type ConvenienceItem } from "@/lib/japanConvenience";
 import styles from "./HomeMagazine.module.css";
 
-export async function HomeConvenience() {
+async function HomeConvenienceContent() {
   const query = convenienceQuery({});
   const first = await getJapanConvenienceItems(query);
   // 전체 목록과 같은 주차로 묶습니다. 다른 체인의 오래된 상품을 이번 주로 섞지 않습니다.
@@ -32,4 +32,11 @@ export async function HomeConvenience() {
     })}</div>
     {!products.length ? <p className={styles.empty}>{first.state === "unavailable" ? "신상품 조회가 지연되고 있습니다. 목록에서 다시 확인해 주세요." : "아직 이 주차에 수집된 상품이 없습니다."}</p> : <p className={styles.productNote}>일본 엔화 기준 · 판매 지역·매장에 따라 다를 수 있습니다.</p>}
   </section>;
+}
+
+export async function HomeConvenience() {
+  try { return await HomeConvenienceContent(); }
+  catch {
+    return <section className={styles.section} data-home-convenience aria-labelledby="home-convenience-title"><div className={styles.sectionHeader}><h2 id="home-convenience-title">주간 신상품</h2><Link href="/japan-convenience" prefetch={false} className={styles.more}>신상품 둘러보기 <ArrowUpRight size={14} aria-hidden="true" /></Link></div><p className={styles.empty}>신상품 조회가 지연되고 있습니다. 목록에서 다시 확인해 주세요.</p></section>;
+  }
 }

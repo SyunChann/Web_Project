@@ -80,3 +80,41 @@ test("invalid, missing and photo-less records or failed writes never report a sa
  assert.ok(!h.calls.some(x=>x[0]==="tag"));
  }
 });
+
+test("weekly discovery keeps chain previews in the selected week and isolates failed chains",async()=>{
+ const calls=[];
+ const chainModel=loadDiscovery("src/lib/japanConvenience.ts");
+ const read=async options=>{
+   calls.push(options);
+   if(options.chain==="lawson")throw Error("offline");
+   return {state:"ready",week:"2026-12-14",items:[{id:options.chain||"all",chain:options.chain||"familymart",image_url:options.chain==="seven_eleven"?"https://www.sej.co.jp/a.jpg":"https://www.family.co.jp/a.jpg",product_name:"実際の商品",price_jpy:250}],count:1,weeks:[],collectedAt:null,page:1};
+ };
+ const modules={
+ "react/jsx-runtime":jsx,"lucide-react":icons,
+ "next/link":{default:({children,href})=>React.createElement("a",{href},children)},
+ "@/data/japanConvenience":{getJapanConvenienceItems:read},
+ "@/components/discovery/ConvenienceArtwork":{ConvenienceArtwork:({name})=>React.createElement("span",null,name)},
+ "@/components/discovery/ConvenienceBrand":{ConvenienceBrand:({chain})=>React.createElement("span",null,chain)},
+ "@/lib/japanConvenience":chainModel,"./HomeMagazine.module.css":css,
+ };
+ const component=loadComponent("src/components/home/HomeConvenience.tsx",modules);
+ const html=renderToStaticMarkup(await component.HomeConvenience());
+ assert.equal(calls.length,4);assert.ok(calls.slice(1).every(x=>x.week==="2026-12-14"));
+ assert.match(html,/familymart/);assert.match(html,/seven_eleven/);assert.match(html,/250 JPY/);
+ assert.match(html,/week=2026-12-14/);assert.ok(!html.includes("undefined"));
+ const failed=loadComponent("src/components/home/HomeConvenience.tsx",{...modules,"@/data/japanConvenience":{getJapanConvenienceItems:async()=>{throw Error("private DB error");}}});
+ const fallback=renderToStaticMarkup(await failed.HomeConvenience());
+ assert.match(fallback,/조회가 지연/);assert.ok(!fallback.includes("private DB error"));
+});
+test("pinned lookup caches only public selection and expires with every eligible board tag",async()=>{
+ const caches=[];let deleted=false;let settingError=false;
+ const api=loadDiscovery("src/data/homeFeatured.ts",{
+ "next/cache":{unstable_cache:(work,key,options)=>{caches.push(options);return work;}},
+ "@/lib/supabase/public":{createSupabasePublicClient:()=>({from:()=>({select:fields=>{assert.equal(fields,"source,record_id");return {eq:()=>({abortSignal:()=>({maybeSingle:async()=>({data:{source:"travel",record_id:"old"},error:settingError?{}:null})})})};}})})},
+ "@/data/homeFeed":{readHomeRecord:async()=>deleted?null:entry("old","travel")},
+ });
+ assert.equal((await api.getHomeFeatured()).id,"old");
+ deleted=true;assert.equal(await api.getHomeFeatured(),null);
+ settingError=true;assert.equal(await api.getHomeFeatured(),null);
+ for(const tag of ["reviews","watchlist","merchandise-reviews","restaurants","travel","drinks","home-featured"])assert.ok(caches.some(x=>x.tags.includes(tag)));
+});
