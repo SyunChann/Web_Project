@@ -8,7 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { readRecipePayload, recipeIdValid, type RecipeResult } from "@/lib/recipes";
 
 function refresh(id: string) {
-  updateTag("recipes"); revalidatePath("/recipes"); revalidatePath("/recipes/" + id); revalidatePath("/sitemap.xml");
+  updateTag("recipes"); revalidatePath("/"); revalidatePath("/recipes"); revalidatePath("/recipes/" + id); revalidatePath("/sitemap.xml");
 }
 export async function saveRecipe(id: string | null, data: FormData): Promise<RecipeResult> {
   try {
