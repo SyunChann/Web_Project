@@ -17,7 +17,7 @@ begin
   if not found_admin then raise exception 'verified admin fixture required'; end if;
 end $$;
 -- Fixture is confined to this transaction, leaving the real selection untouched.
-delete from public.home_featured_record;
+do $$ begin if exists(select 1 from public.home_featured_record) then raise exception 'run with empty selection; existing settings must be preserved'; end if; end $$;
 select set_config('request.jwt.claim.sub',current_setting('test.home_member'),true),
  set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('test.home_member'),'role','authenticated','user_metadata',jsonb_build_object('is_admin',true))::text,true);
 set local role authenticated;
@@ -28,7 +28,7 @@ reset role;
 select set_config('request.jwt.claim.sub',current_setting('test.home_admin'),true),set_config('request.jwt.claims',current_setting('test.home_admin_claims'),true);
 set local role authenticated;
 insert into public.home_featured_record(source,record_id) values('reviews','fixture');
-update public.home_featured_record set source='travel',record_id='fixture-trip' where singleton;
+update public.home_featured_record set source='travel',record_id='fixture-trip' where singleton and record_id in ('fixture','fixture-trip');
 do $$ begin
  if not exists(select 1 from public.home_featured_record where source='travel' and record_id='fixture-trip') then raise exception 'admin update failed'; end if;
  begin insert into public.home_featured_record(singleton,source,record_id) values(false,'travel','bad'); raise exception 'second setting allowed'; exception when check_violation then null; end;
@@ -47,7 +47,7 @@ select set_config('request.jwt.claim.sub','',true),set_config('request.jwt.claim
 set local role anon;
 do $$ begin
  if (select count(*) from public.home_featured_record)<>1 then raise exception 'public read failed'; end if;
- begin delete from public.home_featured_record; raise exception 'anonymous delete allowed'; exception when insufficient_privilege then null; end;
+ begin delete from public.home_featured_record where record_id='fixture-trip'; raise exception 'anonymous delete allowed'; exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 select set_config('request.jwt.claim.sub',current_setting('test.home_admin'),true),set_config('request.jwt.claims',current_setting('test.home_admin_claims'),true);

@@ -86,6 +86,8 @@ export async function readHomeRecord(source: HomeSource, id: string): Promise<Ho
   const { data, error } = await client.from(config.table).select(config.fields).eq("id", id).abortSignal(AbortSignal.timeout(8000)).maybeSingle();
   if (error) throw Error("Home record unavailable");
   if (!data) return null;
-  const entry = rowEntry(source, data as Row);
+  const row = data as unknown as Row;
+  if (typeof row.id !== "string" || typeof row.created_at !== "string") throw Error("Invalid home record");
+  const entry = rowEntry(source, row);
   return Number.isFinite(Date.parse(entry.createdAt)) ? entry : null;
 }
