@@ -23,12 +23,13 @@ function EntryArtwork({ entry, hero = false }: { entry: HomeEntry; hero?: boolea
 function EntryMeta({ entry }: { entry: HomeEntry }) {
   return <div className={styles.meta}>{entry.rating !== null ? <span><Star size={12} fill="currentColor" aria-hidden="true" /><span className="sr-only">평점 </span>{entry.rating.toFixed(1)}</span> : null}<time dateTime={entry.createdAt}>{new Intl.DateTimeFormat("ko-KR", { month: "numeric", day: "numeric", timeZone: "Asia/Seoul" }).format(new Date(entry.createdAt))}</time></div>;
 }
-export function HomeRecentEntries({ entries, featured: pinned = null, partial = false, discoveries }: { entries: HomeEntry[]; featured?: HomeEntry | null; partial?: boolean; discoveries?: ReactNode }) {
+export function HomeRecentEntries({ entries, featured: pinned = null, partial = false, discoveries, discoveryEntries = [], randomSeed = 0 }: { entries: HomeEntry[]; featured?: HomeEntry | null; partial?: boolean; discoveries?: ReactNode; discoveryEntries?: HomeEntry[]; randomSeed?: number }) {
   const [selected, setSelected] = useState<HomeGroup | "all">("all");
   const id = useId();
-  const featured = featuredHomeEntry(entries, pinned);
+  const pool = discoveryEntries.length ? discoveryEntries : entries;
+  const featured = featuredHomeEntry(pool, pinned, randomSeed) ?? featuredHomeEntry(entries, null, randomSeed);
   const visible = recentHomeEntries(entries, featured?.id, selected);
-  const explore = exploreHomeEntries(entries, [featured?.id ?? "", ...visible.map(entry => entry.id)]);
+  const explore = exploreHomeEntries(pool, [featured?.id ?? "", ...visible.map(entry => entry.id)], randomSeed);
   const recipes = entries.filter(entry => entry.group === "recipes").slice(0, 2);
   const current = filters.find(filter => filter.value === selected)!;
   return <div className={styles.magazine}>

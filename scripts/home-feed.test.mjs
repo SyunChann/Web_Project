@@ -81,3 +81,10 @@ test("a pinned record is resolved by current ID and a missing or deleted record 
  assert.equal(await h.model.readHomeRecord("restaurants","missing"),null);
  assert.equal(await h.model.readHomeRecord("recipes","anything"),null);
 });
+
+test("discovery metadata retains original routes and rejects unknown sources and invalid records",()=>{
+ const {homeDiscoveryEntry}=harness().model;
+ const value={id:"older",title:"오래된 글",created_at:"2000-01-01T00:00:00Z",thumbnail:"/library-images/cafe.webp"};
+ assert.equal(homeDiscoveryEntry("restaurants",value).href,"/restaurants/older");
+ for(const [source,row] of [["recipes",value],["unsupported",value],["reviews",null],["reviews",{...value,created_at:"bad"}]])assert.equal(homeDiscoveryEntry(source,row),null);
+});

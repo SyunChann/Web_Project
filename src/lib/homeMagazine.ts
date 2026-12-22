@@ -7,16 +7,20 @@ export const homeGroups: { value: HomeGroup; label: string; href: string; descri
   { value: "drinks", label: "술", href: "/drinks", description: "한 잔에 담긴 취향" },
   { value: "recipes", label: "요리", href: "/recipes", description: "다시 만들어 볼 한 접시" },
 ];
-export function featuredHomeEntry(entries: HomeEntry[], pinned: HomeEntry | null) {
-  return pinned?.image ? pinned : entries.find(entry => !!entry.image) ?? null;
+function sampleEntry(entries: HomeEntry[], seed: number) {
+  const fraction = Number.isFinite(seed) ? Math.abs(seed % 1) : 0;
+  return entries[Math.floor(fraction * entries.length)] ?? null;
+}
+export function featuredHomeEntry(entries: HomeEntry[], pinned: HomeEntry | null, seed = 0) {
+  return pinned?.image ? pinned : sampleEntry(entries.filter(entry => !!entry.image), seed);
 }
 export function recentHomeEntries(entries: HomeEntry[], featuredId?: string, group: HomeGroup | "all" = "all") {
   return entries.filter(entry => entry.id !== featuredId && (group === "all" || entry.group === group)).slice(0, 4);
 }
-export function exploreHomeEntries(entries: HomeEntry[], excluded: string[]) {
+export function exploreHomeEntries(entries: HomeEntry[], excluded: string[], seed = 0) {
   const omit = new Set(excluded);
   return homeGroups.filter(group => group.value !== "recipes").map(group => ({
-    ...group, entry: entries.find(entry => entry.group === group.value && !omit.has(entry.id)) ?? null,
+    ...group, entry: sampleEntry(entries.filter(entry => entry.group === group.value && !omit.has(entry.id)), seed),
   }));
 }
 // 관리자 입력도 저장소의 공개 글 주소로만 해석합니다. 임의 URL은 조회하지 않습니다.
