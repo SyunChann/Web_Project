@@ -327,16 +327,20 @@ try {
   socket.addEventListener("message",recordRestaurantRequest);
   await send("Page.navigate",{url:"http://127.0.0.1:4300/restaurants/items?scope=overseas"});
   await until(()=>evaluate('document.querySelector("h1")?.textContent.includes("해외 맛집") && document.readyState==="complete"'));
-  await until(()=>evaluate('Array.from(document.querySelectorAll("img")).filter(img=>img.src.includes("overseas-")).length >= '+restaurantSources.length));
-  await evaluate('Array.from(document.querySelectorAll("img")).forEach(img=>img.loading="eager")');
-  await until(()=>evaluate('Array.from(document.querySelectorAll("img")).filter(img=>img.src.includes("overseas-")).every(img=>img.complete&&img.naturalWidth>0)'));
+  // 새 기록이 늘면 고정 샘플은 다음 페이지로 이동하므로 현재 공개 카드를 검증합니다.
+  await until(()=>evaluate('document.querySelectorAll(\'main a[href^="/restaurants/"]:has(h2)\').length>0'));
+  const visibleRestaurantCount=await evaluate('document.querySelectorAll(\'main a[href^="/restaurants/"]:has(h2)\').length');
+  assert.ok(visibleRestaurantCount>0 && visibleRestaurantCount<=9,"Restaurant pagination is not bounded");
+  await evaluate('document.querySelectorAll(\'main a[href^="/restaurants/"]:has(h2) img\').forEach(img=>img.loading="eager")');
+  await until(()=>evaluate('Array.from(document.querySelectorAll(\'main a[href^="/restaurants/"]:has(h2)\')).every(card=>{const img=card.querySelector("img");return img && img.complete && img.naturalWidth>0;})'));
+  const restaurantDetailHref=await evaluate('document.querySelector(\'main a[href^="/restaurants/"]:has(h2)\').getAttribute("href")');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Overseas restaurant list overflows mobile");
   const html=await(await fetch("http://127.0.0.1:4300/restaurants/items?scope=overseas")).text();
   assert.equal(html.includes("places.googleapis.com/v1/places/"),false,"Stored Google photo URL leaked into rendered list");
   await send("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Overseas restaurant list overflows desktop");
-  await send("Page.navigate",{url:"http://127.0.0.1:4300/restaurants/"+restaurantSources[0].id});
-  await until(()=>evaluate('document.readyState==="complete" && document.querySelector(\'main img[src*="overseas-"]\')?.complete && document.querySelector(\'main img[src*="overseas-"]\')?.naturalWidth>0'));
+  await send("Page.navigate",{url:"http://127.0.0.1:4300"+restaurantDetailHref});
+  await until(()=>evaluate('document.readyState==="complete" && document.querySelector("main img")?.complete && document.querySelector("main img")?.naturalWidth>0'));
   await pause(1000);
   const googlePhotos=restaurantRequests.filter(url=>/^https?:\/\/[^/]*(?:googleapis\.com|googleusercontent\.com|ggpht\.com)\//.test(url));
   assert.deepEqual(googlePhotos,[],"Overseas restaurant views requested Google APIs");
