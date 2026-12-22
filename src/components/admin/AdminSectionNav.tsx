@@ -1,8 +1,9 @@
 import Link from "next/link";
 
-export function AdminSectionNav({ active }: { active: "content" | "api-status" | "services" | "api-docs" }) {
+export function AdminSectionNav({ active }: { active: "content" | "api-status" | "services" | "api-docs" | "home" }) {
   const sections = [
     { key: "content", href: "/admin", label: "콘텐츠 관리" },
+    { key: "home", href: "/admin/home", label: "메인 대표 기록" },
     { key: "api-status", href: "/admin/api-status", label: "서버·API 현황" },
     { key: "services", href: "/admin/services", label: "서비스·연동" },
     { key: "api-docs", href: "/admin/api-docs", label: "API 문서" },

@@ -69,6 +69,32 @@ try {
   });
   await send("Page.enable");await send("Runtime.enable");
 
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/"});
+  await until(()=>evaluate('Boolean(document.querySelector("[data-home-featured]") && document.querySelectorAll("[data-home-record]").length>0 && document.querySelector("[data-home-recipes]") && document.querySelector("[data-home-convenience]"))'),45000,"home magazine");
+  assert.ok(await evaluate('document.querySelectorAll("[data-home-record]").length<=4'));
+  assert.equal(await evaluate('document.querySelector("[data-home-featured]").getBoundingClientRect().top < document.querySelector("section[aria-label=\\"생활·여행 정보\\"]").getBoundingClientRect().top'),true,"Records should precede utilities");
+  assert.equal(await evaluate('Boolean(document.querySelector("aside[aria-label=\\"광고\\"] a[rel~=\\"sponsored\\"]"))'),true,"Affiliate disclosure/link missing");
+  for(const width of [375,820,1440]){
+    await send("Emulation.setDeviceMetricsOverride",{width,height:960,deviceScaleFactor:1,mobile:width===375});
+    for(const dark of [false,true]){
+      await evaluate('document.documentElement.classList.toggle("dark",'+dark+')');
+      await pause(120);
+      assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,"Home magazine overflows "+width+" dark="+dark);
+      assert.equal(await evaluate('Array.from(document.querySelectorAll("[data-home-artwork=\\"content\\"] img,[data-home-artwork=\\"drinks\\"] img")).every(img=>getComputedStyle(img).objectFit==="contain" && getComputedStyle(img).filter==="none")'),true,"Posters and bottles should remain uncropped");
+    }
+  }
+  await evaluate('Array.from(document.querySelectorAll("[role=tab]")).find(tab=>tab.textContent==="요리").click()');
+  await until(()=>evaluate('Array.from(document.querySelectorAll("[data-home-record]")).every(card=>card.querySelector("a").getAttribute("href").startsWith("/recipes/")) && document.querySelectorAll("[data-home-record]").length>0'));
+  await evaluate('Array.from(document.querySelectorAll("[role=tab]")).find(tab=>tab.textContent==="전체").focus()');
+  await send("Input.dispatchKeyEvent",{type:"keyDown",key:"End",code:"End"});
+  await until(()=>evaluate('document.activeElement?.textContent==="요리" && document.activeElement?.getAttribute("aria-selected")==="true"'));
+  const heroHref=await evaluate('document.querySelector("[data-home-featured] h2 a").getAttribute("href")');
+  await evaluate('document.querySelector("[data-home-featured] img")?.dispatchEvent(new Event("error"))');
+  await until(()=>evaluate('!document.querySelector("[data-home-featured] img")'));
+  assert.equal(await evaluate('document.querySelector("[data-home-featured] h2 a").getAttribute("href")'),heroHref,"Image fallback lost the real record");
+  await evaluate('document.documentElement.classList.remove("dark")');
+  console.log("Home magazine checks passed: real records, featured fallback, category/keyboard tabs, recipe notes, weekly products, image ratios, responsive layouts and dark mode.");
+
   await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes"});
   await until(()=>evaluate('document.querySelector("main h1")?.textContent==="요리 레시피" && document.querySelectorAll("#recipe-results > article").length>0 && document.readyState==="complete"'));
   assert.equal(await evaluate('Boolean(document.querySelector(\'#site-sidebar-links a[href="/recipes"]\'))'),true);
@@ -301,16 +327,20 @@ try {
   socket.addEventListener("message",recordRestaurantRequest);
   await send("Page.navigate",{url:"http://127.0.0.1:4300/restaurants/items?scope=overseas"});
   await until(()=>evaluate('document.querySelector("h1")?.textContent.includes("해외 맛집") && document.readyState==="complete"'));
-  await until(()=>evaluate('Array.from(document.querySelectorAll("img")).filter(img=>img.src.includes("overseas-")).length >= '+restaurantSources.length));
-  await evaluate('Array.from(document.querySelectorAll("img")).forEach(img=>img.loading="eager")');
-  await until(()=>evaluate('Array.from(document.querySelectorAll("img")).filter(img=>img.src.includes("overseas-")).every(img=>img.complete&&img.naturalWidth>0)'));
+  // 새 기록이 늘면 고정 샘플은 다음 페이지로 이동하므로 현재 공개 카드를 검증합니다.
+  await until(()=>evaluate('document.querySelectorAll(\'main a[href^="/restaurants/"]:has(h2)\').length>0'));
+  const visibleRestaurantCount=await evaluate('document.querySelectorAll(\'main a[href^="/restaurants/"]:has(h2)\').length');
+  assert.ok(visibleRestaurantCount>0 && visibleRestaurantCount<=9,"Restaurant pagination is not bounded");
+  await evaluate('document.querySelectorAll(\'main a[href^="/restaurants/"]:has(h2) img\').forEach(img=>img.loading="eager")');
+  await until(()=>evaluate('Array.from(document.querySelectorAll(\'main a[href^="/restaurants/"]:has(h2)\')).every(card=>{const img=card.querySelector("img");return img && img.complete && img.naturalWidth>0;})'));
+  const restaurantDetailHref=await evaluate('document.querySelector(\'main a[href^="/restaurants/"]:has(h2)\').getAttribute("href")');
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Overseas restaurant list overflows mobile");
   const html=await(await fetch("http://127.0.0.1:4300/restaurants/items?scope=overseas")).text();
   assert.equal(html.includes("places.googleapis.com/v1/places/"),false,"Stored Google photo URL leaked into rendered list");
   await send("Emulation.setDeviceMetricsOverride",{width:1280,height:900,deviceScaleFactor:1,mobile:false});
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Overseas restaurant list overflows desktop");
-  await send("Page.navigate",{url:"http://127.0.0.1:4300/restaurants/"+restaurantSources[0].id});
-  await until(()=>evaluate('document.readyState==="complete" && document.querySelector(\'main img[src*="overseas-"]\')?.complete && document.querySelector(\'main img[src*="overseas-"]\')?.naturalWidth>0'));
+  await send("Page.navigate",{url:"http://127.0.0.1:4300"+restaurantDetailHref});
+  await until(()=>evaluate('document.readyState==="complete" && document.querySelector("main img")?.complete && document.querySelector("main img")?.naturalWidth>0'));
   await pause(1000);
   const googlePhotos=restaurantRequests.filter(url=>/^https?:\/\/[^/]*(?:googleapis\.com|googleusercontent\.com|ggpht\.com)\//.test(url));
   assert.deepEqual(googlePhotos,[],"Overseas restaurant views requested Google APIs");

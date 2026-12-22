@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { HomeCityWalk, HomeGameDeals, HomeJapanWeather, HomeDiscoveryLoading } from "@/components/home/HomeDiscovery";
 import discoveryStyles from "@/components/discovery/Discovery.module.css";
 import { HomeGoldbox } from "@/components/home/HomeGoldbox";
+import { HomeConvenience } from "@/components/home/HomeConvenience";
+import { getHomeFeatured } from "@/data/homeFeatured";
+import magazine from "@/components/home/HomeMagazine.module.css";
 import { HomeRecentEntries } from "@/components/home/HomeRecentEntries";
 import { HomeAirportInfo, HomeExchangeRates, HomeRatesSkeleton, HomeAirportSkeleton } from "@/components/home/HomeQuickInfo";
 import { StatusToast } from "@/components/StatusToast";
@@ -26,13 +29,21 @@ export default async function Home({ searchParams }: HomeProps) {
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteStructuredData()).replace(/</g, "\\u003c") }} />
     {message ? <StatusToast key={message} message={message} /> : null}
         <header className={styles.intro}><h1>좋아한 것들의 기록.</h1><p>보고, 맛보고, 다녀온 순간을 차곡차곡.</p></header>
-        <aside className={styles.utilities} aria-label="공항·환율 정보와 쇼핑 광고"><Suspense fallback={<HomeAirportSkeleton />}><HomeAirportInfo /></Suspense><Suspense fallback={<HomeRatesSkeleton />}><HomeExchangeRates /></Suspense><HomeGoldbox /></aside>
-        <aside className={discoveryStyles.homeGrid} aria-label="게임 할인, 일본 날씨와 3D 도시 산책"><Suspense fallback={<HomeDiscoveryLoading />}><HomeGameDeals /></Suspense><Suspense fallback={<HomeDiscoveryLoading weather />}><HomeJapanWeather /></Suspense><HomeCityWalk /></aside>
+
         <div className={styles.content} id="home-records"><Suspense fallback={<HomeFeedSkeleton />}><RecentFeed /></Suspense></div>
-        <footer className={styles.footer}><span>취향은 기록으로 남습니다.</span><span>콘텐츠 · 맛집 · 여행 · 술</span></footer>
+        <section className={styles.homeSupport} aria-label="생활·여행 정보">
+          <h2 className={styles.supportTitle}>여행 준비와 생활 정보</h2>
+          <aside className={styles.utilityDock} aria-label="공항·환율 정보"><Suspense fallback={<HomeAirportSkeleton />}><HomeAirportInfo /></Suspense><Suspense fallback={<HomeRatesSkeleton />}><HomeExchangeRates /></Suspense></aside>
+          <aside className={discoveryStyles.homeGrid} aria-label="게임 할인, 일본 날씨와 3D 도시 산책"><Suspense fallback={<HomeDiscoveryLoading />}><HomeGameDeals /></Suspense><Suspense fallback={<HomeDiscoveryLoading weather />}><HomeJapanWeather /></Suspense><HomeCityWalk /></aside>
+        </section>
+        <aside className={styles.homeAd} aria-label="광고"><HomeGoldbox /></aside>
+        <footer className={styles.footer}><span>취향은 기록으로 남습니다.</span><span>콘텐츠 · 맛집 · 여행 · 술 · 요리</span></footer>
   </main>;
 }
-async function RecentFeed() { const feed = await getHomeFeed(); return <HomeRecentEntries entries={feed.entries} partial={feed.partial} />; }
+async function RecentFeed() {
+  const [feed, featured] = await Promise.all([getHomeFeed(), getHomeFeatured()]);
+  return <HomeRecentEntries entries={feed.entries} featured={featured} partial={feed.partial} discoveries={<Suspense fallback={<section className={magazine.section} aria-label="주간 신상품 확인 중" aria-busy="true"><div className={magazine.skeleton} /></section>}><HomeConvenience /></Suspense>} />;
+}
 function HomeFeedSkeleton() {
-  return <div className={styles.recordsGrid}>{["최근 남긴 기록", "다른 취향 둘러보기"].map((title) => <section key={title} className={styles.recent} aria-busy="true" aria-label={`${title} 확인 중`}><div className={styles.sectionHeader}><h2>{title}</h2></div><div className={styles.skeletonTabs} />{Array.from({ length: 3 }, (_, index) => <div key={index} className={styles.skeletonRow}><span /><div><i /><i /></div></div>)}</section>)}</div>;
+  return <div className={magazine.magazine} aria-busy="true" aria-label="취향 기록 확인 중"><div className={magazine.skeleton} /><div className={magazine.skeletonCards}>{[0,1,2,3].map(index => <i key={index} />)}</div></div>;
 }
