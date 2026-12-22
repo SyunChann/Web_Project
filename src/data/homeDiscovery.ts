@@ -18,3 +18,9 @@ const readPool = unstable_cache(async (): Promise<HomeEntry[]> => {
 export async function getHomeDiscovery(): Promise<HomeEntry[]> {
   try { return await readPool(); } catch { return []; }
 }
+
+export async function getHomeDiscoverySelection() {
+  const entries = await getHomeDiscovery();
+  // 요청별 선택값은 공유 후보 캐시에 넣지 않고 서버 데이터 단계에서 생성합니다.
+  return { entries, seed: Math.random() };
+}

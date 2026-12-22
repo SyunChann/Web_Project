@@ -33,6 +33,8 @@ test("random candidate metadata is bounded, cached by source tags and fails with
  "@/data/homeFeed":{homeDiscoveryEntry:(source,row)=>source==="reviews"?entry(row.id):null},
  });
  assert.equal((await data.getHomeDiscovery())[0].id,"old");
+ const selection=await data.getHomeDiscoverySelection();
+ assert.equal(selection.entries[0].id,"old");assert.ok(selection.seed>=0 && selection.seed<1);
  assert.equal(calls[0],"home_discovery_pool_v1");
  assert.equal(caches[0].revalidate,60);
  assert.deepEqual(Array.from(caches[0].tags).sort(),["drinks","merchandise-reviews","restaurants","reviews","travel","watchlist"]);
