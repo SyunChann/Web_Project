@@ -70,7 +70,7 @@ try {
   await send("Page.enable");await send("Runtime.enable");
 
   await send("Page.navigate",{url:"http://127.0.0.1:4300/"});
-  await until(()=>evaluate('document.querySelector("[data-home-featured]") && document.querySelectorAll("[data-home-record]").length>0 && document.querySelector("[data-home-recipes]") && document.querySelector("[data-home-convenience]")'),45000,"home magazine");
+  await until(()=>evaluate('Boolean(document.querySelector("[data-home-featured]") && document.querySelectorAll("[data-home-record]").length>0 && document.querySelector("[data-home-recipes]") && document.querySelector("[data-home-convenience]"))'),45000,"home magazine");
   assert.ok(await evaluate('document.querySelectorAll("[data-home-record]").length<=4'));
   assert.equal(await evaluate('document.querySelector("[data-home-featured]").getBoundingClientRect().top < document.querySelector("section[aria-label=\\"생활·여행 정보\\"]").getBoundingClientRect().top'),true,"Records should precede utilities");
   assert.equal(await evaluate('Boolean(document.querySelector("aside[aria-label=\\"광고\\"] a[rel~=\\"sponsored\\"]"))'),true,"Affiliate disclosure/link missing");
