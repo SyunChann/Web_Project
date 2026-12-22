@@ -17,7 +17,7 @@ const settings = {
   watchlist: { table: "watchlist_items", fields: "id,title,created_at,thumbnail,type", tag: "watchlist", path: "/watchlist", label: "기대작", group: "content" },
   merchandise: { table: "merchandise_reviews", fields: "id,title,created_at,thumbnail,rating", tag: "merchandise-reviews", path: "/merchandise", label: "상품 리뷰", group: "content" },
   restaurants: { table: "restaurant_reviews", fields: "id,title,created_at,thumbnail,rating,scope", tag: "restaurants", path: "/restaurants", label: "맛집", group: "restaurants" },
-  travel: { table: "travel", fields: "id,title,trip_title,created_at,thumbnail", tag: "travel", path: "/travel", label: "해외여행", group: "travel" },
+  travel: { table: "travel", fields: "id,title,trip_title,created_at,thumbnail", tag: "travel", path: "/travel", label: "여행", group: "travel" },
   drinks: { table: "drink_posts", fields: "id,name,created_at,images,rating,category,kind", tag: "drinks", path: "/drinks", label: "술 취향", group: "drinks" },
   recipes: { table: "recipe_posts", fields: "", tag: "recipes", path: "/recipes", label: "요리 레시피", group: "recipes" },
 } as const;
