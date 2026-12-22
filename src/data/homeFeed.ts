@@ -91,3 +91,10 @@ export async function readHomeRecord(source: HomeSource, id: string): Promise<Ho
   const entry = rowEntry(source, row);
   return Number.isFinite(Date.parse(entry.createdAt)) ? entry : null;
 }
+
+export function homeDiscoveryEntry(source: unknown, value: unknown): HomeEntry | null {
+  if (typeof source !== "string" || !sources.includes(source as HomeSource) || source === "recipes" || !value || typeof value !== "object") return null;
+  const row = value as Row;
+  if (typeof row.id !== "string" || typeof row.created_at !== "string" || !Number.isFinite(Date.parse(row.created_at))) return null;
+  return rowEntry(source as HomeSource, row);
+}

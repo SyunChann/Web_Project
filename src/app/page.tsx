@@ -4,6 +4,7 @@ import { HomeCityWalk, HomeGameDeals, HomeJapanWeather, HomeDiscoveryLoading } f
 import discoveryStyles from "@/components/discovery/Discovery.module.css";
 import { HomeGoldbox } from "@/components/home/HomeGoldbox";
 import { HomeConvenience } from "@/components/home/HomeConvenience";
+import { getHomeDiscovery } from "@/data/homeDiscovery";
 import { getHomeFeatured } from "@/data/homeFeatured";
 import magazine from "@/components/home/HomeMagazine.module.css";
 import { HomeRecentEntries } from "@/components/home/HomeRecentEntries";
@@ -41,8 +42,9 @@ export default async function Home({ searchParams }: HomeProps) {
   </main>;
 }
 async function RecentFeed() {
-  const [feed, featured] = await Promise.all([getHomeFeed(), getHomeFeatured()]);
-  return <HomeRecentEntries entries={feed.entries} featured={featured} partial={feed.partial} discoveries={<Suspense fallback={<section className={magazine.section} aria-label="주간 신상품 확인 중" aria-busy="true"><div className={magazine.skeleton} /></section>}><HomeConvenience /></Suspense>} />;
+  const [feed, featured, discovery] = await Promise.all([getHomeFeed(), getHomeFeatured(), getHomeDiscovery()]);
+  const randomSeed = Math.random();
+  return <HomeRecentEntries entries={feed.entries} featured={featured} discoveryEntries={discovery} randomSeed={randomSeed} partial={feed.partial} discoveries={<Suspense fallback={<section className={magazine.section} aria-label="주간 신상품 확인 중" aria-busy="true"><div className={magazine.skeleton} /></section>}><HomeConvenience /></Suspense>} />;
 }
 function HomeFeedSkeleton() {
   return <div className={magazine.magazine} aria-busy="true" aria-label="취향 기록 확인 중"><div className={magazine.skeleton} /><div className={magazine.skeletonCards}>{[0,1,2,3].map(index => <i key={index} />)}</div></div>;
