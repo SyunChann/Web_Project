@@ -19,6 +19,7 @@ function load(path, dependencies) {
       if(name==="react/jsx-runtime")return jsx;
       if(name==="react")return React;
       if(name==="next/link")return {default:Link};
+      if(name==="next/image")return {default:()=>null};
       if(name==="lucide-react")return icons;
       if(name in dependencies)return dependencies[name];
       if(name.startsWith("@/components/")&&!name.endsWith(".css"))return new Proxy({},{get:()=>stub});
