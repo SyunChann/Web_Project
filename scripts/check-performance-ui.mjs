@@ -67,6 +67,14 @@ try {
       if(/Shader Error|VALIDATE_STATUS|WebGLProgram/.test(message))shaderErrors.push(message.slice(0,1100));
     }
   });
+  const optimizationRequests=[];
+  socket.addEventListener("message",event=>{
+    const data=JSON.parse(event.data);
+    if(data.method==="Network.requestWillBeSent" && new URL(data.params.request.url).pathname==="/_next/image") {
+      optimizationRequests.push(data.params.request.url);
+    }
+  });
+  await send("Network.enable");
   await send("Page.enable");await send("Runtime.enable");
 
   await send("Page.navigate",{url:"http://127.0.0.1:4300/travel/items"});
@@ -325,18 +333,15 @@ try {
     assert.equal(response.status,200,"Missing packaged library image: "+path);
     assert.ok(response.headers.get("content-type")?.startsWith("image/"));
   }
-  for(const path of [assetPaths[0],assetPaths.at(-1)]){
-    const response=await fetch("http://127.0.0.1:4300/_next/image?"+new URLSearchParams({url:path,w:"640",q:"75"}));
-    assert.equal(response.status,200,"Image optimization failed: "+path);
-  }
   await send("Page.navigate",{url:"http://127.0.0.1:4300/drinks"});
   await until(()=>evaluate('document.querySelectorAll(\'img[src*="library-images"]\').length >= 8'),45000);
   await evaluate('Array.from(document.querySelectorAll(\'img[src*="library-images"]\')).forEach(img=>img.loading="eager")');
   await until(()=>evaluate('Array.from(document.querySelectorAll(\'img[src*="library-images"]\')).every(img=>img.complete&&img.naturalWidth>0)'),30000);
+  assert.equal(await evaluate('Array.from(document.querySelectorAll(\'img[src*="library-images"]\')).every(img=>new URL(img.currentSrc).pathname.startsWith("/library-images/") && !img.srcset)'),true,"Drink images must use original URLs without generated variants");
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Drink photos overflow desktop");
   await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Drink photos overflow mobile");
-  console.log("Library image checks passed: "+assetPaths.length+" packaged assets, optimizer and all 8 drink card images.");
+  console.log("Library image checks passed: "+assetPaths.length+" packaged assets served directly and all 8 drink card images.");
 
   const restaurantSources=JSON.parse(readFileSync("data/overseas-restaurant-image-sources.json","utf8"));
   for(const image of restaurantSources){
@@ -549,5 +554,7 @@ try {
   console.log("Hakata default, Momochi switch, responsive grid and static-only preview passed.");
   console.log("Hakata mobile scene, Tenjin view, district switch and framing passed.");
   console.log("Fukuoka WebGL scene, landmark, sky and season controls passed.");
+  assert.deepEqual(optimizationRequests,[],"Pages requested image transformations despite disabled optimization");
+  console.log("Image delivery checks passed: no image optimization requests across tested pages.");
 } catch(error) {console.error(serverLog.slice(-3000));throw error;}
 finally {socket?.close();server.kill("SIGTERM");chrome.kill("SIGTERM");await pause(500);rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});}

@@ -41,6 +41,8 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Vercel 변환 한도와 관계없이 원본 이미지 주소로 제공합니다.
+    unoptimized: true,
     remotePatterns: [
       { protocol: "https", hostname: "shared.akamai.steamstatic.com", port: "", pathname: "/store_item_assets/steam/apps/**" },
       { protocol: "https", hostname: "www.keychron.com", port: "", pathname: "/cdn/shop/**" },
