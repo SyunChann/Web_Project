@@ -1,3 +1,4 @@
+import { ContentManagementActions } from "@/components/common/ContentManagementActions";
 import { getStaticContentIds } from "@/data/contentNeighbors";
 import { isReferenceContent } from "@/lib/referenceContent";
 import { ReferenceContentPage } from "@/components/ReferenceContentPage";
@@ -44,12 +45,12 @@ export default async function TravelDetailPage({ params }: TravelDetailPageProps
   const item = await getTravel(id);
 
   if (!item) notFound();
-  if (isReferenceContent(item)) return <ReferenceContentPage title={item.title} summary={item.summary} body={item.review} thumbnail={item.thumbnail} backHref="/travel/items" backLabel="여행 목록" updatedAt={item.updatedAt} address={item.address} mapUrl={item.mapUrl} />;
 
   const { user } = await getSupabaseServerSession();
+  if (isReferenceContent(item)) return <ReferenceContentPage management={<ContentManagementActions allowed={canManageContent(user, item.authorId)} kind="travel" id={item.id} title={item.title} />} title={item.title} summary={item.summary} body={item.review} thumbnail={item.thumbnail} backHref="/travel/items" backLabel="여행 목록" updatedAt={item.updatedAt} address={item.address} mapUrl={item.mapUrl} />;
   const canManageTravel = canManageContent(user, item.authorId);
   const deleteAction = deleteTravel.bind(null, item.id);
-  const legacyTravelItems = item.itinerary.length || !item.tripTitle ? [] : await getTravelGroup(item.tripTitle,item.authorId ?? null,item.createdAt.slice(0,10));
+  const legacyTravelItems = item.scope !== "overseas" || item.itinerary.length || !item.tripTitle ? [] : await getTravelGroup(item.tripTitle,item.authorId ?? null,item.createdAt.slice(0,10));
   const stops = item.itinerary.length
     ? item.itinerary
     : legacyTravelItems.length
@@ -76,7 +77,6 @@ export default async function TravelDetailPage({ params }: TravelDetailPageProps
 }
 
   const destinationCode = getAirportCode(item.city);
-  console.log("도시 테스트: " + item.city );
   let skyscannerUrl = "https://www.skyscanner.co.kr/";
   
   if (destinationCode) {

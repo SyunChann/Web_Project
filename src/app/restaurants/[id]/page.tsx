@@ -1,3 +1,4 @@
+import { ContentManagementActions } from "@/components/common/ContentManagementActions";
 import { getContentNeighbors, getStaticContentIds, type RestaurantNeighbor } from "@/data/contentNeighbors";
 import { ImageCredit } from "@/components/ImageCredit";
 import { isReferenceContent } from "@/lib/referenceContent";
@@ -75,9 +76,9 @@ export default async function RestaurantsDetailPage({
   if (!item) {
     notFound();
   }
-  if (isReferenceContent(item)) return <ReferenceContentPage title={item.title} summary={item.summary} body={item.review} thumbnail={item.thumbnail} backHref="/restaurants/items" backLabel="맛집 목록" updatedAt={item.updatedAt} address={item.address} mapUrl={item.mapUrl} />;
 
   const { user } = await getSupabaseServerSession();
+  if (isReferenceContent(item)) return <ReferenceContentPage management={<ContentManagementActions allowed={canManageContent(user, item.authorId)} kind="restaurants" id={item.id} title={item.title} isOverseas={item.scope === "overseas"} />} title={item.title} summary={item.summary} body={item.review} thumbnail={item.thumbnail} backHref="/restaurants/items" backLabel="맛집 목록" updatedAt={item.updatedAt} address={item.address} mapUrl={item.mapUrl} />;
 
   const isOverseas = item.scope === "overseas";
   const theme = categoryTheme(item.category);

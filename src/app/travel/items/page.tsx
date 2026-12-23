@@ -1,3 +1,6 @@
+import { ContentManagementActions } from "@/components/common/ContentManagementActions";
+import { canManageContent } from "@/lib/contentPermissions";
+import { getSupabaseServerSession } from "@/lib/supabase/session";
 import type { Metadata } from "next";
 import { formatTravelPeriod } from "@/lib/travelDates";
 import { contentRating, isReferenceContent } from "@/lib/referenceContent";
@@ -60,6 +63,7 @@ export default async function TravelsPage({
   searchParams,
 }: TravelsPageProps) {
   const params = await searchParams;
+  const { user } = await getSupabaseServerSession();
   const activeQuery = parseSearchValue(params?.q);
   const activeSort = parseSort(params?.sort);
   const activeScope = parseScope(params?.scope);
@@ -221,13 +225,13 @@ export default async function TravelsPage({
               const title = isOverseas ? review.tripTitle ?? review.storeName : review.title;
 
               return (
-                <Link
+                <article
                   key={review.id}
                   data-travel-start={travelStart ?? ""}
                   data-travel-end={travelEnd ?? ""}
-                  href={`/travel/${review.id}`}
                   className="overflow-hidden rounded-lg border border-[#ddd6cc] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
                 >
+                  <Link className="block" href={`/travel/${review.id}`}>
                   <ThumbnailImage sizes="(max-width: 767px) calc(100vw - 34px), (max-width: 1150px) calc((100vw - 269px) / 3), (max-width: 1440px) calc((100vw - 314px) / 3), 375px"
                     src={review.thumbnail}
                     alt={review.thumbnailAlt}
@@ -271,6 +275,8 @@ export default async function TravelsPage({
                     </p>
                   </div>
                 </Link>
+                  {canManageContent(user, review.authorId) ? <div className="border-t border-[var(--line)] p-3"><ContentManagementActions allowed kind="travel" id={review.id} title={review.title} /></div> : null}
+                </article>
               );
             })}
           </div>

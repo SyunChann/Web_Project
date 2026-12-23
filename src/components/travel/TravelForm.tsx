@@ -20,7 +20,6 @@ type TravelFormProps = {
   travel?: Travel;
   scope?: Travel["scope"];
   showSlugField?: boolean;
-  legacyTravelIds?: string[];
 };
 
 type ItineraryPlace = Omit<SelectedPlaceData, "latitude" | "longitude"> & OptionalCoordinates & {
@@ -152,7 +151,6 @@ export function TravelForm({
   travel,
   scope,
   showSlugField = false,
-  legacyTravelIds = [],
 }: TravelFormProps) {
   const reviewScope = scope ?? travel?.scope ?? "overseas";
   const isOverseas = reviewScope === "overseas";
@@ -337,7 +335,6 @@ export function TravelForm({
             <div className="flex items-center gap-2 rounded-md border border-dashed border-[#cce5a4] px-3 py-4 text-sm font-semibold text-[#64748b]"><CalendarDays size={17} className="text-[#65a30d]" />위에서 첫 여행 장소를 검색해 추가해 주세요.</div>
           )}
           <input type="hidden" name="itinerary" value={JSON.stringify(itineraryPlaces)} />
-          {legacyTravelIds.length ? <input type="hidden" name="legacyTravelIds" value={JSON.stringify(legacyTravelIds)} /> : null}
         </section>
       ) : null}
 

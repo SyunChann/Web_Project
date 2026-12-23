@@ -19,8 +19,8 @@ test("incomplete, malformed and out-of-range coordinates are rejected", () => {
     assert.throws(() => coordinates.readCoordinates(...pair), /좌표/);
   }
 });
-function harness(user = { id: "owner" }) {
-  const rows = new Map(), writes = [], invalidations = [], entries = new Map();
+function harness(user = { id: "owner" }, options = {}) {
+  const rows = new Map(), writes = [], invalidations = [], entries = new Map(), rpcCalls = [];
   const cache = {
     unstable_cache: (work, keys, options) => async (...args) => {
       const key = JSON.stringify([keys, args]);
@@ -31,6 +31,15 @@ function harness(user = { id: "owner" }) {
     revalidatePath: path => invalidations.push(["path", path]),
   };
   const client = {
+    rpc: async (name, args) => {
+      assert.equal(name, "manage_travel_v1");
+      rpcCalls.push(args);
+      if (options.rpcError) return { error: { message: "묶음 저장 실패" } };
+      writes.push(["travel", args.p_delete ? "delete" : "update", args.p_id]);
+      if (args.p_delete) rows.delete(args.p_id);
+      else rows.set(args.p_id, { ...rows.get(args.p_id), ...args.p_payload });
+      return { data: options.affectedIds ?? [args.p_id], error: null };
+    },
     auth: { getUser: async () => ({ data: { user } }) },
     from: table => {
       let id, operation, payload;
@@ -55,7 +64,7 @@ function harness(user = { id: "owner" }) {
   const modules = {
     "@/lib/coordinates": coordinates,
     "@/lib/restaurantPhotos": { storedRestaurantPhoto: value => value || null },
-    "@/lib/thumbnailReference": { readUploadedThumbnail: async () => null },
+    "@/lib/thumbnailReference": { readUploadedThumbnail: async () => options.thumbnail ?? null },
     crypto: { randomUUID: () => "fixture" },
     "next/cache": cache,
     "next/navigation": { redirect: href => { throw Object.assign(Error("redirect"), { href }); } },
@@ -68,7 +77,7 @@ function harness(user = { id: "owner" }) {
     "../../data/overseas-restaurant-image-sources.json": { default: [] },
   };
   const globals = { File, FormData };
-  return { rows, writes, invalidations,
+  return { rows, writes, invalidations, rpcCalls,
     restaurants: loadDiscovery("src/app/actions/restaurants.ts", modules, globals),
     travel: loadDiscovery("src/app/actions/travel.ts", modules, globals),
     data: loadDiscovery("src/data/restaurants.ts", modules),
@@ -139,4 +148,29 @@ test("owner updates retain absent coordinates and invalidate matching detail and
     assert.ok(h.invalidations.some(x => x[0] === "path" && x[1] === "/" + board + "/fixture"));
     assert.ok(h.invalidations.some(x => x[0] === "path" && x[1] === "/sitemap.xml"));
   }
+});
+
+test("여행 대표 이미지 업로드는 동선 생성에도 적용",async()=>{
+ const h=harness(undefined,{thumbnail:"https://example.com/cover.webp"});
+ await h.travel.createTravel(form({tripTitle:"여행",itinerary:JSON.stringify([{storeName:"장소",visitedAt:"2026-12-01",photoUrl:"https://example.com/place.webp"}])}));
+ assert.equal(h.writes[0][1].thumbnail,"https://example.com/cover.webp");
+});
+test("관리자는 타인 여행도 원자 RPC로 수정하며 제출된 임의 묶음 ID는 무시",async()=>{
+ const h=harness({id:"admin",role:"admin"},{affectedIds:["fixture","legacy"]});h.rows.set(row.id,row);
+ await h.travel.updateTravel(row.id,form({tripTitle:"여행",legacyTravelIds:JSON.stringify(["unrelated"]),itinerary:JSON.stringify([{storeName:"장소",visitedAt:"2026-12-01"}])}));
+ assert.equal(h.rpcCalls.length,1);assert.equal(h.rpcCalls[0].p_id,row.id);
+ assert.equal(JSON.stringify(h.rpcCalls).includes("unrelated"),false);
+ for(const id of ["fixture","legacy"])for(const suffix of ["","/map","/edit"])assert.ok(h.invalidations.some(x=>x[1]==="/travel/"+id+suffix));
+});
+test("여행 저장 실패 시 캐시를 갱신하거나 성공으로 처리하지 않음",async()=>{
+ const h=harness(undefined,{rpcError:true});h.rows.set(row.id,row);
+ await assert.rejects(()=>h.travel.updateTravel(row.id,form({scope:"domestic",category:"other"})),/묶음 저장 실패/);
+ assert.equal(h.invalidations.length,0);assert.equal(h.writes.length,0);
+});
+test("여행 삭제는 전체 묶음 경로를 무효화한 뒤 실제 목록으로 이동",async()=>{
+ const h=harness(undefined,{affectedIds:["fixture","legacy"]});h.rows.set(row.id,row);
+ await assert.rejects(()=>h.travel.deleteTravel(row.id),e=>e.href==="/travel/items");
+ assert.equal(h.rpcCalls[0].p_delete,true);
+ assert.ok(h.invalidations.some(x=>x[1]==="/travel/legacy"));
+ assert.ok(h.invalidations.some(x=>x[0]==="tag"&&x[1]==="travel"));
 });

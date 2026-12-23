@@ -1,3 +1,6 @@
+import { ContentManagementActions } from "@/components/common/ContentManagementActions";
+import { canManageContent } from "@/lib/contentPermissions";
+import { getSupabaseServerSession } from "@/lib/supabase/session";
 import { AuthorBadge } from "@/components/AuthorBadge";
 import { MobileFilterDetails } from "@/components/MobileFilterDetails";
 import { ArrowLeft, Bookmark, Search, X } from "lucide-react";
@@ -51,6 +54,7 @@ export default async function WatchlistItemsPage({
   searchParams,
 }: WatchlistItemsPageProps) {
   const params = await searchParams;
+  const { user } = await getSupabaseServerSession();
   const activeQuery = parseSearchValue(params?.q);
   const activeStatus = parseStatus(params?.status);
   const isFiltered = Boolean(activeQuery) || activeStatus !== "all";
@@ -150,7 +154,7 @@ export default async function WatchlistItemsPage({
           <>
             <div className="grid gap-4 md:grid-cols-3">
               {paginatedItems.map((item) => (
-                <WatchItemCard key={item.id} item={item} />
+                <WatchItemCard key={item.id} item={item} allowed={canManageContent(user, item.authorId)} />
               ))}
             </div>
             
@@ -186,12 +190,12 @@ export default async function WatchlistItemsPage({
   );
 }
 
-function WatchItemCard({ item }: { item: WatchItem }) {
+function WatchItemCard({ item, allowed }: { item: WatchItem; allowed: boolean }) {
   return (
-    <Link
-      href={`/watchlist/${item.id}`}
+    <article
       className="block overflow-hidden rounded-lg border border-[#ddd6cc] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
     >
+      <Link className="block" href={`/watchlist/${item.id}`}>
       <ThumbnailImage sizes="(max-width: 767px) calc(100vw - 34px), (max-width: 1150px) calc((100vw - 269px) / 3), (max-width: 1440px) calc((100vw - 314px) / 3), 375px"
         src={item.thumbnail}
         alt={item.thumbnailAlt}
@@ -225,7 +229,9 @@ function WatchItemCard({ item }: { item: WatchItem }) {
           ) : null}
         </p>
       </div>
-    </Link>
+      </Link>
+      {allowed ? <div className="border-t border-[var(--line)] p-3"><ContentManagementActions allowed kind="watchlist" id={item.id} title={item.title} /></div> : null}
+    </article>
   );
 }
 
