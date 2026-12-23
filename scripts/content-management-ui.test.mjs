@@ -85,15 +85,15 @@ for(const kind of ["reviews","merchandise","restaurants","travel"]) {
  });
 }
 for(const [kind,path] of [["reviews","reviews"],["merchandise","merchandise"],["restaurants","restaurants/items"],["travel","travel/items"],["watchlist","watchlist/items"]]){
- test(kind+": 목록 관리 기능은 상세 링크 밖에 표시",async()=>{
+ test(kind+": 목록은 로그인 여부와 관계없이 상세 진입만 제공",async()=>{
   for(const user of users){
    const Page=load("src/app/"+path+"/page.tsx",modules(user)).default;
    const tree=await Page({searchParams:Promise.resolve({})});
    const html=renderToStaticMarkup(tree);
-   const allowed=canManageContent(user,fixture.authorId);
-   assert.equal(html.includes('href="/'+kind+'/reference/edit"'),allowed);
-   assert.equal(html.includes(">삭제</button>"),allowed);
-   // React 트리를 펼쳐 form과 관리 링크가 카드의 상세 링크 안에 들어가지 않는지 확인합니다.
+   assert.ok(html.includes('href="/'+kind+'/reference"'));
+   assert.equal(html.includes('href="/'+kind+'/reference/edit"'),false);
+   assert.equal(html.includes(">삭제</button>"),false);
+   // 카드의 상세 링크 안에 다른 링크·폼을 중첩하지 않습니다.
    function check(node,insideLink=false){
      if(node==null||typeof node!=="object")return;
      if(Array.isArray(node)){for(const child of node)check(child,insideLink);return;}
@@ -119,7 +119,7 @@ test("여행 수정 화면은 저장된 국내/해외 유형을 유지하고 타
  }
 });
 
-test("술 목록은 관리자 여부와 관계없이 본인이 작성한 글에만 관리 버튼 표시",async()=>{
+test("술 목록은 작성자·관리자에게도 수정·삭제를 표시하지 않고 소유권을 추가 조회하지 않음",async()=>{
  const filters={q:"",category:"",kind:"",rating:"",tag:"",page:1};
  for(const user of [null,{id:"owner"},{id:"admin",admin:true}]){
   const deps=modules(user);let reads=0;
@@ -147,8 +147,38 @@ test("술 목록은 관리자 여부와 관계없이 본인이 작성한 글에�
   }
   const child=find(tree);assert.ok(child);
   const html=renderToStaticMarkup(await child.type(child.props));
-  assert.equal(html.includes('href="/drinks/mine/edit"'),Boolean(user));
+  assert.equal(html.includes('href="/drinks/mine/edit"'),false);
   assert.equal(html.includes('href="/drinks/foreign/edit"'),false);
-  assert.equal(reads,user?1:0);
+  assert.ok(html.includes('href="/drinks/mine"'));assert.ok(html.includes('href="/drinks/foreign"'));
+  assert.equal(html.includes('data-delete-id='),false);
+  assert.equal(reads,0);
+ }
+});
+
+test("기대작 상세는 작성자·관리자에게 수정·삭제를 계속 제공",async()=>{
+ for(const user of users){
+  const deps=modules(user);
+  deps["@/data/watchlist"]={...deps["@/data/watchlist"],getWatchItem:async()=>fixture};
+  deps["@/components/watchlist/DeleteWatchlistButton"]={DeleteWatchlistButton:()=>React.createElement("button",{type:"button"},"삭제")};
+  const Page=load("src/app/watchlist/[id]/page.tsx",deps).default;
+  const html=renderToStaticMarkup(await Page({params:Promise.resolve({id:fixture.id})}));
+  assert.equal(html.includes('href="/watchlist/reference/edit"'),canManageContent(user,fixture.authorId));
+  assert.equal(html.includes(">삭제</button>"),canManageContent(user,fixture.authorId));
+ }
+});
+test("술 상세는 기존 작성자 전용 수정·삭제 기능을 유지",async()=>{
+ const post={id:"drink",author_id:"owner",name:"기록",category:"whisky",kind:"curious",rating:null,methods:[],tags:[],images:[],body:"메모",created_at:"2026-12-01"};
+ for(const user of users){
+  const deps=modules(user);
+  deps["@/lib/libraryImages"]={libraryImage:()=>null};
+  deps["@/components/drinks/Drinks.module.css"]={default:{}};
+  deps["@/lib/drinks"]={drinkCategories:{whisky:"위스키"},drinkKinds:{curious:"궁금한 술"}};
+  deps["@/data/drinks"]={getDrinkPost:async()=>({post,error:null}),drinkPhotoUrl:x=>x};
+  deps["@/components/drinks/DeleteDrinkButton"]={DeleteDrinkButton:()=>React.createElement("button",{type:"button"},"삭제")};
+  const Page=load("src/app/drinks/[id]/page.tsx",deps).default;
+  const html=renderToStaticMarkup(await Page({params:Promise.resolve({id:post.id})}));
+  const allowed=user?.id===post.author_id;
+  assert.equal(html.includes('href="/drinks/drink/edit"'),allowed);
+  assert.equal(html.includes(">삭제</button>"),allowed);
  }
 });

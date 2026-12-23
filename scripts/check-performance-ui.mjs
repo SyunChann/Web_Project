@@ -173,7 +173,7 @@ try {
   await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes?q="+encodeURIComponent("감자탕")});
   await until(()=>evaluate('document.querySelectorAll("#recipe-results > article").length===1 && document.querySelector("#recipe-results h2")?.textContent==="대패 삼겹살 감자탕"'));
   assert.equal(await evaluate('Boolean(document.querySelector(\'main a[href="/recipes/70cd14ce-6c58-4f77-9955-426a15bc2053"]\'))'),false,"Deleted recipe remains linked");
-  assert.ok(await evaluate('Array.from(document.querySelectorAll("main a")).some(link=>link.textContent.includes("로그인하고 내 레시피 수정·삭제"))'));
+  assert.equal(await evaluate('document.querySelectorAll(\'#recipe-results a[href$="/edit"], #recipe-results button\').length'),0,"Recipe list should only open details");
   await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes/70cd14ce-6c58-4f77-9955-426a15bc2053"});
   await until(()=>evaluate('document.body.innerText.includes("404") && document.readyState==="complete"'));
   console.log("Recipe browser checks passed: seeded notes, filters, pagination, ingredient checks, steps, anonymous access, mobile and dark theme.");

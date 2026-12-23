@@ -1,6 +1,3 @@
-import { ContentManagementActions } from "@/components/common/ContentManagementActions";
-import { canManageContent } from "@/lib/contentPermissions";
-import { getSupabaseServerSession } from "@/lib/supabase/session";
 import type { Metadata } from "next";
 import { restaurantListMetadata, restaurantScope as parseScope } from "@/lib/restaurantMetadata";
 import { contentRating, isReferenceContent } from "@/lib/referenceContent";
@@ -64,7 +61,6 @@ export default async function RestaurantsReviewsPage({
   searchParams,
 }: RestaurantsReviewsPageProps) {
   const params = await searchParams;
-  const { user } = await getSupabaseServerSession();
   const activeQuery = parseSearchValue(params?.q);
   const activeSort = parseSort(params?.sort);
   const activeScope = parseScope(params?.scope);
@@ -286,7 +282,6 @@ export default async function RestaurantsReviewsPage({
                     </p>
                   </div>
                 </Link>
-                  {canManageContent(user, review.authorId) ? <div className="border-t border-[var(--line)] p-3"><ContentManagementActions allowed kind="restaurants" id={review.id} title={review.title} isOverseas={isOverseas} /></div> : null}
                 </article>
               );
             })}

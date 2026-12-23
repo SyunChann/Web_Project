@@ -1,6 +1,3 @@
-import { ContentManagementActions } from "@/components/common/ContentManagementActions";
-import { canManageContent } from "@/lib/contentPermissions";
-import { getSupabaseServerSession } from "@/lib/supabase/session";
 import { AuthorBadge } from "@/components/AuthorBadge";
 import { MobileFilterDetails } from "@/components/MobileFilterDetails";
 import { ArrowLeft, Bookmark, Search, X } from "lucide-react";
@@ -54,7 +51,6 @@ export default async function WatchlistItemsPage({
   searchParams,
 }: WatchlistItemsPageProps) {
   const params = await searchParams;
-  const { user } = await getSupabaseServerSession();
   const activeQuery = parseSearchValue(params?.q);
   const activeStatus = parseStatus(params?.status);
   const isFiltered = Boolean(activeQuery) || activeStatus !== "all";
@@ -154,7 +150,7 @@ export default async function WatchlistItemsPage({
           <>
             <div className="grid gap-4 md:grid-cols-3">
               {paginatedItems.map((item) => (
-                <WatchItemCard key={item.id} item={item} allowed={canManageContent(user, item.authorId)} />
+                <WatchItemCard key={item.id} item={item} />
               ))}
             </div>
             
@@ -190,7 +186,7 @@ export default async function WatchlistItemsPage({
   );
 }
 
-function WatchItemCard({ item, allowed }: { item: WatchItem; allowed: boolean }) {
+function WatchItemCard({ item }: { item: WatchItem }) {
   return (
     <article
       className="block overflow-hidden rounded-lg border border-[#ddd6cc] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
@@ -230,7 +226,6 @@ function WatchItemCard({ item, allowed }: { item: WatchItem; allowed: boolean })
         </p>
       </div>
       </Link>
-      {allowed ? <div className="border-t border-[var(--line)] p-3"><ContentManagementActions allowed kind="watchlist" id={item.id} title={item.title} /></div> : null}
     </article>
   );
 }
