@@ -275,7 +275,7 @@ export default async function TravelsPage({
                     </p>
                   </div>
                 </Link>
-                  {canManageContent(user, review.authorId) ? <div className="border-t border-[var(--line)] p-3"><ContentManagementActions allowed kind="travel" id={review.id} title={review.title} /></div> : null}
+                  {canManageContent(user, review.authorId) ? <div className="border-t border-[var(--line)] p-3"><ContentManagementActions allowed kind="travel" id={review.id} title={title} /></div> : null}
                 </article>
               );
             })}

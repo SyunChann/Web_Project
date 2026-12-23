@@ -46,7 +46,7 @@ const fixture={
 };
 const canManageContent=(user,author)=>Boolean(user&&(user.id===author||user.admin));
 function modules(user, item=fixture) {
- const page={items:[item],count:1,page:1,error:null};
+ const page={items:[item],count:1,totalCount:1,page:1,error:null};
  const theme=()=>({badge:"",border:""});
  return {...actionModules,
  "@/components/common/ContentManagementActions":{ContentManagementActions},
@@ -58,11 +58,12 @@ function modules(user, item=fixture) {
  "@/lib/postMetadata":{postMetadata:()=>({}),searchTitle:x=>x},
  "@/lib/airports":{getAirportCode:()=>null},
  "@/lib/supabase/utils":{getYouTubeEmbedUrl:()=>null},
+ "@/lib/restaurantMetadata":{restaurantListMetadata:()=>({}),restaurantScope:()=>"domestic"},
  "@/lib/travelDates":{formatTravelPeriod:()=>"2026.07.01"},
  "@/data/contentNeighbors":{getContentNeighbors:async()=>({previous:null,next:null}),getStaticContentIds:async()=>[]},
  "@/data/reviews":{getReview:async()=>item,getReviewsPage:async()=>page,typeTheme:theme,typeLabel:()=>"영화"},
  "@/data/merchandise":{getMerchandiseReview:async()=>item,getMerchandiseReviewsPage:async()=>page,categoryTheme:theme,categoryLabel:()=>"상품"},
- "@/data/restaurants":{getRestaurantsReview:async()=>item,getRestaurantsReviewsPage:async()=>page,categoryTheme:theme,categoryLabel:()=>"맛집"},
+ "@/data/restaurants":{getRestaurantsReview:async()=>item,getRestaurantsPage:async()=>page,categoryTheme:theme,categoryLabel:()=>"맛집"},
  "@/data/travel":{getTravel:async()=>item,getTravelGroup:async()=>[],sortTravelStops:items=>items,categoryTheme:theme,categoryLabel:()=>"여행",
    getTravelPostsPage:async()=>({...page,items:[{travel:item,placeCount:1,travelStart:"2026-07-01",travelEnd:"2026-07-01"}]})},
  "@/data/watchlist":{getWatchItemsPage:async()=>page,watchStatusLabel:()=>"대기",watchStatusTheme:()=>""},
@@ -114,5 +115,39 @@ test("여행 수정 화면은 저장된 국내/해외 유형을 유지하고 타
  for(const user of [null,{id:"other"}]){
   const deps=modules(user);deps["@/lib/returnTo"]={loginHref:()=>"/login"};
   await assert.rejects(()=>load("src/app/travel/[id]/edit/page.tsx",deps).default({params:Promise.resolve({id:fixture.id})}),/redirect/);
+ }
+});
+
+test("술 목록은 관리자 여부와 관계없이 본인이 작성한 글에만 관리 버튼 표시",async()=>{
+ const filters={q:"",category:"",kind:"",rating:"",tag:"",page:1};
+ for(const user of [null,{id:"owner"},{id:"admin",admin:true}]){
+  const deps=modules(user);let reads=0;
+  deps["@/lib/libraryImages"]={libraryImage:()=>null};
+  deps["@/components/drinks/Drinks.module.css"]={default:{}};
+  deps["@/components/drinks/DeleteDrinkButton"]={DeleteDrinkButton:({id})=>React.createElement("button",{"data-delete-id":id},"삭제")};
+  deps["@/lib/drinks"]={readDrinkFilters:()=>filters,drinkCategories:{whisky:"위스키"},drinkKinds:{review:"리뷰"},tasteTags:[]};
+  deps["@/data/drinks"]={drinkPhotoUrl:x=>x,getDrinkPosts:async()=>({posts:["mine","foreign"].map(id=>({
+   id,name:id,category:"whisky",kind:"review",image:null,rating:null,excerpt:"메모",tags:[],author_name:"작성자",created_at:"2026-12-01",
+  })),count:2,error:null,filters})};
+  deps["@/lib/supabase/session"]={getSupabaseServerSession:async()=>({user,supabase:{
+   from:table=>{assert.equal(table,"drink_posts");reads++;const query={
+    select:columns=>{assert.equal(columns,"id");return query;},
+    eq:(column,id)=>{assert.equal(column,"author_id");assert.equal(id,user.id);return query;},
+    in:async()=>({data:[{id:"mine"}],error:null}),
+   };return query;},
+  }})};
+  const Page=load("src/app/drinks/page.tsx",deps).default;
+  const tree=await Page({searchParams:Promise.resolve({})});
+  function find(node){
+   if(!node||typeof node!=="object")return null;
+   if(Array.isArray(node))return node.map(find).find(Boolean);
+   if(node.type?.name==="DrinkResults")return node;
+   return find(node.props?.children);
+  }
+  const child=find(tree);assert.ok(child);
+  const html=renderToStaticMarkup(await child.type(child.props));
+  assert.equal(html.includes('href="/drinks/mine/edit"'),Boolean(user));
+  assert.equal(html.includes('href="/drinks/foreign/edit"'),false);
+  assert.equal(reads,user?1:0);
  }
 });

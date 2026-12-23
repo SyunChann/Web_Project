@@ -11,10 +11,10 @@ begin
     from unnest(array[a,b]) u;
   select to_jsonb(t) into template from public.travel t limit 1;
   if template is null then raise exception '여행 검증 템플릿 없음'; end if;
-  foreach suffix in array array['one','two','foreign','foreign2','day','scope','modern','null'] loop
+  foreach suffix in array array['one','two','foreign','foreign2','delete1','delete2','day','scope','modern','null'] loop
     owner:=case when suffix in ('foreign','foreign2') then b when suffix='null' then null else a end;
     insert into public.travel select (jsonb_populate_record(null::public.travel,template||jsonb_build_object(
-      'id',prefix||'-'||suffix,'author_id',owner,'trip_title',prefix,'scope',case when suffix='scope' then 'domestic' else 'overseas' end,
+      'id',prefix||'-'||suffix,'author_id',owner,'trip_title',case when suffix in ('delete1','delete2') then prefix||'-delete' else prefix end,'scope',case when suffix='scope' then 'domestic' else 'overseas' end,
       'created_at',case when suffix='day' then '2026-12-02T00:00:00Z' else '2026-12-01T00:00:00Z' end,
       'itinerary',case when suffix='modern' then '[{"storeName":"장소","visitedAt":"2026-12-01"}]'::jsonb else '[]'::jsonb end
     ))).*;
@@ -52,6 +52,11 @@ begin
   if exists(select 1 from public.travel where id=current_setting('audit.prefix')||'-two') then raise exception '묶음 잔여 행'; end if;
   ids:=public.manage_travel_v1(current_setting('audit.prefix')||'-one',null,true);
   if cardinality(ids)<>1 then raise exception '현대 기록 묶음 삭제 오류'; end if;
+  ids:=public.manage_travel_v1(current_setting('audit.prefix')||'-delete1',null,true);
+  if cardinality(ids)<>2 then raise exception '예전 여행 묶음 전체 삭제 실패'; end if;
+  if exists(select 1 from public.travel where id=any(ids)) then raise exception '삭제 후 묶음 잔존'; end if;
+  select count(*) into n from public.travel where id in(current_setting('audit.prefix')||'-day',current_setting('audit.prefix')||'-scope',current_setting('audit.prefix')||'-foreign');
+  if n<>3 then raise exception '다른 여행 영향'; end if;
   ids:=public.manage_travel_v1(current_setting('audit.prefix')||'-modern',null,true);
   if cardinality(ids)<>1 then raise exception '단일 삭제 오류'; end if;
 end $test$;

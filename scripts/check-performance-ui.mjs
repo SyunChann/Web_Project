@@ -71,7 +71,8 @@ try {
 
   await send("Page.navigate",{url:"http://127.0.0.1:4300/travel/items"});
   await until(()=>evaluate('document.querySelectorAll("[data-travel-period]").length>0 && document.readyState==="complete"'),30000,"travel date list");
-  const tripDates=await evaluate('Array.from(document.querySelectorAll("a[data-travel-start]"),card=>card.getAttribute("data-travel-start"))');
+  assert.equal(await evaluate('document.querySelectorAll(\'main [aria-label$=" 관리"]\').length'),0,"Guest sees travel management controls");
+  const tripDates=await evaluate('Array.from(document.querySelectorAll("[data-travel-start]"),card=>card.getAttribute("data-travel-start"))');
   assert.ok(tripDates.length>0 && tripDates.length<=9);
   const knownDates=tripDates.filter(Boolean);
   assert.deepEqual(knownDates,[...knownDates].sort().reverse(),"Travel periods should sort by start date before pagination");
