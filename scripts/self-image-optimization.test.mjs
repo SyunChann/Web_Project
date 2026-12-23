@@ -51,7 +51,7 @@ function endpoint(bytes, options={}) {
   uploads.push({bucket,key,body,config});return {error:options.uploadError??null};
  }})}};
  const fetch=async(url,init={})=>{
-  requests.push({url:String(url),method:init.method??"GET"});
+  requests.push({url:String(url),method:init.method??"GET",signal:init.signal});
   if(init.method==="HEAD")return new Response(null,{status:options.cacheHit?200:404,headers:options.cacheHit?{"Content-Type":"image/webp",...(options.stale?{"Last-Modified":"2020-01-01T00:00:00Z"}:{})}:{}});
   originals++;
   if(options.response)return options.response(url);
@@ -192,4 +192,16 @@ test("만료한 외부 이미지 사본은 같은 사본 경로만 새로 저장
  const response=await h.model.optimizedImageResponse(photo,640);
  assert.equal(response.status,307);assert.equal(h.originals(),1);assert.equal(h.uploads[0].config.upsert,true);
  assert.ok(!h.uploads[0].key.includes("review-thumbnails"));
+});
+
+test("연속 리다이렉트에도 다운로드 전체 제한 시간을 공유",async()=>{
+ const bytes=await fixture();let count=0;
+ const h=endpoint(bytes,{response:()=>{
+  count++;
+  return count<3 ? new Response(null,{status:302,headers:{Location:photo.replace("photo.jpg","step"+count+".jpg")}})
+    : new Response(bytes,{headers:{"Content-Type":"image/png"}});
+ }});
+ assert.equal((await h.model.optimizedImageResponse(photo,640)).status,200);
+ const requests=h.requests.filter(x=>x.method==="GET");
+ assert.equal(requests.length,3);assert.equal(requests[0].signal,requests[1].signal);assert.equal(requests[1].signal,requests[2].signal);
 });

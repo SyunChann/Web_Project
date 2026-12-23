@@ -16,7 +16,10 @@ function cached(url: string) {
   return new Response(null, { status: 307, headers: { ...cacheHeaders, Location: url } });
 }
 async function boundedImage(response: Response) {
-  if (!response.ok || !/^image\/(?:jpeg|png|webp|avif|gif)(?:;|$)/i.test(response.headers.get("content-type") ?? "")) throw Error("image unavailable");
+  if (!response.ok || !/^image\/(?:jpeg|png|webp|avif|gif)(?:;|$)/i.test(response.headers.get("content-type") ?? "")) {
+    await response.body?.cancel();
+    throw Error("image unavailable");
+  }
   const declared = Number(response.headers.get("content-length"));
   if (declared > maxInputBytes) { await response.body?.cancel(); throw Error("image too large"); }
   const reader = response.body?.getReader();
@@ -37,8 +40,9 @@ async function boundedImage(response: Response) {
 }
 async function sourceImage(source: string) {
   let url = source;
+  const signal = AbortSignal.timeout(12000);
   for (let redirects = 0; redirects < 3; redirects++) {
-    const response = await fetch(url, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(10000),
+    const response = await fetch(url, { redirect: "manual", cache: "no-store", signal,
       headers: { Accept: "image/webp,image/avif,image/*", "User-Agent": "SyunArchiveImages/1.0" } });
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
