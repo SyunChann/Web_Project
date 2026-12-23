@@ -46,7 +46,7 @@ export function DeleteContentButton({
     <ConfirmSubmitButton
       triggerLabel="삭제"
       title={`${contentLabel}을 삭제할까요?`}
-      description={`"${title}" ${displayLabel}을 삭제합니다. 삭제한 항목은 되돌릴 수 없습니다.`}
+      description={`"${title}" ${displayLabel}을 삭제합니다. ${variant === "travel" ? "같은 여행의 모든 장소가 함께 삭제됩니다. " : ""}삭제한 항목은 되돌릴 수 없습니다.`}
       confirmLabel="삭제"
       icon={<Trash2 size={16} />}
       triggerClassName={triggerClassName}

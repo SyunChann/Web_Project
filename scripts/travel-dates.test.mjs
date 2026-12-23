@@ -35,6 +35,9 @@ test("only travel switches RPC and default sort; explicit creation order and oth
 test("travel cards show trip periods prominently while retaining creation order links and small creation metadata",async()=>{
  const queries=[];
  const modules={
+ "@/components/common/ContentManagementActions":{ContentManagementActions:()=>null},
+ "@/lib/contentPermissions":{canManageContent:()=>false},
+ "@/lib/supabase/session":{getSupabaseServerSession:async()=>({user:null})},
  "react/jsx-runtime":jsx,"lucide-react":icons,
  "next/link":{default:({href,children,prefetch:_prefetch,...props})=>React.createElement("a",{href,...props},children)},
  "@/lib/travelDates":dates,

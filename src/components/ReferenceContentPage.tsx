@@ -1,13 +1,15 @@
+import type { ReactNode } from "react";
 import { ImageCredit } from "@/components/ImageCredit";
 import Link from "next/link";
 import { ThumbnailImage } from "@/components/ThumbnailImage";
 import type { MerchandiseAffiliateLink } from "@/lib/affiliateLinks";
-export function ReferenceContentPage({ title, summary, body, thumbnail, backHref, backLabel, updatedAt, address, mapUrl, affiliateLink }: {
- title: string; summary: string; body: string; thumbnail: string; backHref: string; backLabel: string; updatedAt: string; address?: string; mapUrl?: string; affiliateLink?: MerchandiseAffiliateLink;
+export function ReferenceContentPage({ title, summary, body, thumbnail, backHref, backLabel, updatedAt, address, mapUrl, affiliateLink, management }: {
+ management?: ReactNode; title: string; summary: string; body: string; thumbnail: string; backHref: string; backLabel: string; updatedAt: string; address?: string; mapUrl?: string; affiliateLink?: MerchandiseAffiliateLink;
 }) {
  const date=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"long",day:"numeric"}).format(new Date(updatedAt));
  return <main className="min-h-screen"><article className="mx-auto max-w-3xl">
  <Link href={backHref} className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent)]">← {backLabel}</Link>
+ {management ? <div className="mt-3">{management}</div> : null}
  <header className="mt-5"><p className="text-xs font-bold text-[var(--muted)]">콘텐츠 라이브러리 · 공식 정보</p><h1 className="mt-3 text-3xl font-bold leading-relaxed">{title}</h1>
  {affiliateLink ? <p className="mt-3 w-fit rounded-md border border-[#ddd6cc] bg-[#f8f4ee] px-3 py-2 text-sm font-semibold leading-6 text-[#40362f]">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p> : null}
  <p className="mt-3 text-sm text-[var(--muted)]">자료 정리 {date} · 취향보관소</p><p className="mt-5 whitespace-pre-wrap leading-8">{summary}</p></header>

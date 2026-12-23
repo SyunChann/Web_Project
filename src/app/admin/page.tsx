@@ -164,7 +164,7 @@ function DataHealthRow({ item, label, icon }: { item: AdminContentRow; label: st
         <p className={`mt-1 text-xs font-semibold ${meta.tone}`}>{meta.label}</p>
       </div>
       <Link href={`${meta.base}/${item.id}${item.canEdit ? "/edit" : ""}`} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-[#e2c17f] bg-white px-2.5 py-2 text-xs font-bold text-[#9a5a13] transition hover:border-[#d49a35] hover:bg-[#fff4da]">
-        수정
+        {item.canEdit ? "수정" : "보기"}
         <ArrowUpRight size={14} />
       </Link>
     </article>

@@ -194,24 +194,6 @@ function readItineraryPlaces(formData: FormData) {
   });
 }
 
-function readLegacyTravelIds(formData: FormData) {
-  const value = String(formData.get("legacyTravelIds") ?? "").trim();
-
-  if (!value) {
-    return [];
-  }
-
-  try {
-    const ids = JSON.parse(value);
-
-    return Array.isArray(ids)
-      ? ids.filter((id): id is string => typeof id === "string" && id.trim().length > 0)
-      : [];
-  } catch {
-    return [];
-  }
-}
-
 function readThumbnailFile(formData: FormData) {
   const file = formData.get("thumbnail_file");
 
@@ -350,6 +332,8 @@ export async function createTravel(formData: FormData) {
   const { supabase, user } = await requireSupabaseUser(formData);
   const payload = readTravelPayload(formData);
   const itineraryPlaces = payload.scope === "overseas" ? readItineraryPlaces(formData) : [];
+  if (payload.scope === "overseas" && !itineraryPlaces.length) throw new Error("여행 장소를 하나 이상 추가해 주세요.");
+  const uploadedThumbnail = await uploadThumbnail(supabase, formData, user.id);
 
   if (itineraryPlaces.length) {
     const firstPlace = itineraryPlaces[0];
@@ -366,7 +350,7 @@ export async function createTravel(formData: FormData) {
       map_url: firstPlace.mapUrl || null,
       visited_at: firstPlace.visitedAt,
       visited_time: firstPlace.visitedTime || null,
-      thumbnail: firstPlace.photoUrl || payload.thumbnail,
+      thumbnail: uploadedThumbnail ?? payload.thumbnail ?? firstPlace.photoUrl,
       thumbnail_alt: `${payload.trip_title} 여행 사진`,
       itinerary: itineraryPlaces,
       author_id: user.id,
@@ -400,7 +384,6 @@ export async function createTravel(formData: FormData) {
 
   const requestedId = String(formData.get("id") ?? "").trim();
   const id = normalizeSlug(requestedId || payload.title);
-  const uploadedThumbnail = await uploadThumbnail(supabase, formData, user.id);
 
   const insertPayload = {
     ...payload,
@@ -459,47 +442,19 @@ export async function updateTravel(id: string, formData: FormData) {
     thumbnail: uploadedThumbnail ?? payload.thumbnail ?? itineraryPlaces[0].photoUrl,
     thumbnail_alt: `${payload.trip_title ?? itineraryPlaces[0].storeName} 여행 사진`,
     itinerary: itineraryPlaces,
-    updated_at: new Date().toISOString(),
   } : {
     ...payload,
     thumbnail: uploadedThumbnail ?? payload.thumbnail,
-    updated_at: new Date().toISOString(),
   };
 
-  const { error } = await supabase
-    .from("travel")
-    .update(updatePayload)
-    .eq("id", id);
-
-  if (error && payload.scope === "domestic" && isMissingScopeColumnError(error)) {
-    const { error: legacyError } = await supabase
-      .from("travel")
-      .update({
-        ...withoutScope(payload),
-        thumbnail: uploadedThumbnail ?? payload.thumbnail,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", id);
-
-    if (legacyError) {
-      throw new Error(legacyError.message);
-    }
-  } else if (error) {
-    throw new Error(error.message);
-  }
-
-  const legacyTravelIds = readLegacyTravelIds(formData).filter((legacyId) => legacyId !== id);
-
-  if (itineraryPlaces.length && legacyTravelIds.length) {
-    const { error: deleteError } = await supabase
-      .from("travel")
-      .delete()
-      .in("id", legacyTravelIds)
-      .eq("author_id", user.id);
-
-    if (deleteError) {
-      throw new Error(deleteError.message);
-    }
+  const { data: affectedIds, error } = await supabase.rpc("manage_travel_v1", {
+    p_id: id, p_payload: updatePayload, p_delete: false,
+  });
+  if (error) throw new Error(error.message);
+  for (const affectedId of affectedIds ?? []) {
+    revalidatePath(`/travel/${affectedId}`);
+    revalidatePath(`/travel/${affectedId}/map`);
+    revalidatePath(`/travel/${affectedId}/edit`);
   }
 
   await notifyDiscord({
@@ -516,7 +471,7 @@ export async function deleteTravel(id: string) {
   const { supabase, user } = await requireSupabaseUser();
   await assertCanManageReview(supabase, user, id);
 
-  const { error } = await supabase.from("travel").delete().eq("id", id);
+  const { data: affectedIds, error } = await supabase.rpc("manage_travel_v1", { p_id: id, p_delete: true });
 
   if (error) {
     throw new Error(error.message);
@@ -528,6 +483,11 @@ export async function deleteTravel(id: string) {
     color: 0xa73735,
   });
 
+  for (const affectedId of affectedIds ?? []) {
+    revalidatePath(`/travel/${affectedId}`);
+    revalidatePath(`/travel/${affectedId}/map`);
+    revalidatePath(`/travel/${affectedId}/edit`);
+  }
   revalidateTravelPaths(id);
-  redirect("/travel");
+  redirect("/travel/items");
 }

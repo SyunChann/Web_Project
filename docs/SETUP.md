@@ -39,6 +39,7 @@ Google Maps 키는 운영·로컬 도메인으로 HTTP 리퍼러를 제한합니
 | --- | --- |
 | 공개 일정 | [add-watchlist-release-schedule.sql](../supabase/add-watchlist-release-schedule.sql) |
 | 여행 방문시간·동선 | [add-travel-visited-time.sql](../supabase/add-travel-visited-time.sql) |
+| 여행 묶음 수정·삭제 | [add-travel-management.sql](../supabase/add-travel-management.sql) — 여행·공개 회원가입 SQL 다음, 앱 배포 전에 실행 |
 | 술 게시판·사진 저장소 | [add-drinks.sql](../supabase/add-drinks.sql) |
 | 가격 관심 목록 | [add-price-watchlists.sql](../supabase/add-price-watchlists.sql) |
 | 외부 API 운영 현황 | [add-api-monitoring.sql](../supabase/add-api-monitoring.sql) |

@@ -1,3 +1,4 @@
+import { ContentManagementActions } from "@/components/common/ContentManagementActions";
 import { getContentNeighbors, getStaticContentIds, type ReviewNeighbor } from "@/data/contentNeighbors";
 import { isReferenceContent } from "@/lib/referenceContent";
 import { ReferenceContentPage } from "@/components/ReferenceContentPage";
@@ -44,9 +45,9 @@ export default async function ReviewDetailPage({
   if (!review) {
     notFound();
   }
-  if (isReferenceContent(review)) return <ReferenceContentPage title={review.title} summary={review.summary} body={review.review} thumbnail={review.thumbnail} backHref="/reviews" backLabel="콘텐츠 리뷰" updatedAt={review.updatedAt} />;
 
   const { user } = await getSupabaseServerSession();
+  if (isReferenceContent(review)) return <ReferenceContentPage management={<ContentManagementActions allowed={canManageContent(user, review.authorId)} kind="reviews" id={review.id} title={review.title} />} title={review.title} summary={review.summary} body={review.review} thumbnail={review.thumbnail} backHref="/reviews" backLabel="콘텐츠 리뷰" updatedAt={review.updatedAt} />;
   const theme = typeTheme(review.type);
   const deleteAction = deleteReview.bind(null, review.id);
   const canManageReview = canManageContent(user, review.authorId);

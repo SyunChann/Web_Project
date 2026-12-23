@@ -22,7 +22,7 @@ export default async function TravelEditPage({ params }: TravelEditPageProps) {
 
   if (!canManageContent(user, item.authorId)) redirect(`/travel/${item.id}`);
 
-  const legacyTravelItems = item.itinerary.length || !item.tripTitle ? [] : await getTravelGroup(item.tripTitle,item.authorId ?? null,item.createdAt.slice(0,10));
+  const legacyTravelItems = item.scope !== "overseas" || item.itinerary.length || !item.tripTitle ? [] : await getTravelGroup(item.tripTitle,item.authorId ?? null,item.createdAt.slice(0,10));
   const editableTravel = legacyTravelItems.length
     ? { ...item, itinerary: sortTravelStops(legacyTravelItems) }
     : item;
@@ -39,8 +39,7 @@ export default async function TravelEditPage({ params }: TravelEditPageProps) {
             action={updateTravel.bind(null, item.id)}
             submitLabel="수정 완료"
             travel={editableTravel}
-            scope="overseas"
-            legacyTravelIds={legacyTravelItems.map((travel) => travel.id)}
+            scope={item.scope}
           />
         </section>
       </section>
