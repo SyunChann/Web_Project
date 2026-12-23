@@ -35,30 +35,27 @@ async function listHtml(user, { admin = false } = {}) {
   const element = await exports.default({ searchParams: Promise.resolve({}) });
   return { html: renderToStaticMarkup(element), ownershipReads };
 }
-test("logged-in authors can edit and delete their list cards, while other cards remain read-only", async () => {
+test("작성자도 레시피 목록에서는 상세 링크만 보고 수정·삭제는 표시하지 않음", async () => {
   const { html, ownershipReads } = await listHtml({ id: owner });
-  assert.equal(ownershipReads, 1);
-  assert.ok(html.includes('href="/recipes/' + mine + '/edit"'));
-  assert.ok(html.includes('data-delete-id="' + mine + '"'));
-  assert.ok(!html.includes('href="/recipes/' + other + '/edit"'));
-  assert.ok(!html.includes('data-delete-id="' + other + '"'));
-  assert.ok(!/<a[^>]*>[^<]*<button/.test(html));
+  assert.equal(ownershipReads, 0);
+  for (const id of [mine, other]) {
+    assert.ok(html.includes('href="/recipes/' + id + '"'));
+    assert.ok(!html.includes('href="/recipes/' + id + '/edit"'));
+  }
+  assert.ok(!html.includes('data-delete-id='));
 });
-test("a logged-in admin sees edit and delete for every recipe even with a different author ID", async () => {
+test("관리자도 레시피 목록에서 수정·삭제를 표시하거나 소유권을 추가 조회하지 않음", async () => {
   const { html, ownershipReads } = await listHtml({ id: "30000000-0000-4000-8000-000000000001" }, { admin: true });
   assert.equal(ownershipReads, 0);
-  for (const postId of [mine, other]) {
-    assert.ok(html.includes('href="/recipes/' + postId + '/edit"'));
-    assert.ok(html.includes('data-delete-id="' + postId + '"'));
-  }
+  for (const id of [mine, other]) assert.ok(html.includes('href="/recipes/' + id + '"'));
+  assert.ok(!html.includes('/edit"'));assert.ok(!html.includes('data-delete-id='));
 });
-
-test("anonymous readers get an explicit login route instead of hidden management with no explanation", async () => {
+test("비로그인 레시피 목록은 상세 진입·작성 진입을 유지하고 관리 안내를 표시하지 않음", async () => {
   const { html, ownershipReads } = await listHtml(null);
   assert.equal(ownershipReads, 0);
-  assert.ok(html.includes("로그인하고 내 레시피 수정·삭제"));
-  assert.ok(html.includes('/login?returnTo=%2Frecipes'));
-  assert.ok(!html.includes('data-delete-id='));
+  assert.ok(html.includes('href="/recipes/new"'));
+  assert.ok(html.includes('href="/recipes/' + mine + '"'));
+  assert.ok(!html.includes("수정·삭제"));assert.ok(!html.includes('data-delete-id='));
 });
 
 test("list refreshes on restored navigation and visible focus, and stops when hidden or unmounted", () => {

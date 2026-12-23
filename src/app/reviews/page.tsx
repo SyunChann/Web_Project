@@ -1,6 +1,3 @@
-import { ContentManagementActions } from "@/components/common/ContentManagementActions";
-import { canManageContent } from "@/lib/contentPermissions";
-import { getSupabaseServerSession } from "@/lib/supabase/session";
 import type { Metadata } from "next";
 import { contentRating, isReferenceContent } from "@/lib/referenceContent";
 import { AuthorBadge } from "@/components/AuthorBadge";
@@ -77,7 +74,6 @@ const typeOptions: { value: ReviewTypeFilter; label: string }[] = [
 
 export default async function ReviewsPage({ searchParams }: ReviewsPageProps) {
   const params = await searchParams;
-  const { user } = await getSupabaseServerSession();
   const activeQuery = parseSearchValue(params?.q);
   const activeSort = parseSort(params?.sort);
   const activeType = parseType(params?.type);
@@ -266,7 +262,6 @@ export default async function ReviewsPage({ searchParams }: ReviewsPageProps) {
                     </p>
                   </div>
                 </Link>
-                  {canManageContent(user, review.authorId) ? <div className="border-t border-[var(--line)] p-3"><ContentManagementActions allowed kind="reviews" id={review.id} title={review.title} /></div> : null}
                 </article>
               );
             })}
