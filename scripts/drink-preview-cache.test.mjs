@@ -8,6 +8,7 @@ import * as jsx from "react/jsx-runtime";
 function setup() {
   const cache = new Map(), calls = [], invalidations = []; let rpcError = null, writeError = null, version = 0, options;
   const modules = {
+    "@/lib/imageVariantCache": { removeDrinkImageVariants: async () => {} },
     react: { cache: fn => fn },
     "next/cache": {
       unstable_cache: (fn, _keys, config) => { options = config; return async args => { const key = JSON.stringify(args); if (cache.has(key)) return cache.get(key); const result = await fn(args); cache.set(key, result); return result; }; },

@@ -20,8 +20,26 @@ export const internalOpenApi = {
 외부 API의 장애·응답시간 기록은 관리자 메뉴의 **외부 API 현황**에서 확인하세요.`,
   },
   servers: [{ url: "/", description: "현재 접속한 사이트" }],
-  tags: [{ name: "닭가슴살 가격", description: "외부 사이트용 수집 가격 공개 조회" },{name:"작성자 사진",description:"공개 글 작성자 사진 조회"},{ name: "애니 신작", description: "AniList 연동 일정 조회" }, { name: "회원가입", description: "닉네임 사용 가능 여부 확인" }, { name: "카카오 챗봇", description: "카카오톡 챗봇 스킬 서버 응답" }],
+  tags: [{ name: "이미지 사본", description: "자체 이미지 최적화 · 문서에서 직접 실행하지 않음" },{ name: "닭가슴살 가격", description: "외부 사이트용 수집 가격 공개 조회" },{name:"작성자 사진",description:"공개 글 작성자 사진 조회"},{ name: "애니 신작", description: "AniList 연동 일정 조회" }, { name: "회원가입", description: "닉네임 사용 가능 여부 확인" }, { name: "카카오 챗봇", description: "카카오톡 챗봇 스킬 서버 응답" }],
   paths: {
+    "/api/images": {
+      get: {
+        tags: ["이미지 사본"],
+        operationId: "getOptimizedImage",
+        summary: "공개 이미지의 자체 WebP 사본 조회",
+        security: [],
+        description: "사이트 이미지 로더용입니다. 허용한 공식 이미지 경로와 공개 글 사진만 처리하며 비공개 프로필·서명 URL·임의 호스트는 거부합니다. 원본을 보존하고 크기별 WebP 사본을 별도 저장소에 재사용합니다. GIF 등 애니메이션·변환 이득이 없는 사진·원본 조회나 변환 장애는 원본으로 이동합니다. Vercel Image Optimization을 사용하지 않습니다. 요청별 DB 모니터링 기록을 쌓지 않으며 문서에서 직접 실행하지 않습니다.",
+        parameters: [
+          { name: "src", in: "query", required: true, schema: { type: "string", format: "uri", maxLength: 2048 }, description: "허용한 공개 원본 HTTPS 이미지 주소" },
+          { name: "w", in: "query", required: true, schema: { type: "integer", enum: [96, 256, 384, 640, 960, 1280, 1920] }, description: "최대 너비. 높이는 최대 1920px이며 비율 유지, 확대하지 않음." },
+        ],
+        responses: {
+          "200": { description: "압축 WebP. 사본 저장소 장애·미설정 시에도 변환 결과를 반환합니다.", content: { "image/webp": { schema: { type: "string", format: "binary" } } } },
+          "307": { description: "이미 저장한 사본 또는 보존할 원본으로 이동", headers: { Location: { schema: { type: "string", format: "uri" } } } },
+          "400": { description: "허용하지 않은 주소·크기·중복 또는 추가 파라미터" },
+        },
+      },
+    },
     "/api/v1/chicken-breast-prices": {
   "get": {
     "tags": [

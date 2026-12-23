@@ -196,6 +196,6 @@ DB 검증: [콘텐츠 소유권·썸네일 경로](../supabase/test-content-owne
 
 ## 이미지 제공
 
-`next.config.ts`의 `images.unoptimized: true`로 Next.js 이미지 변환을 끄고 원본 주소로 제공합니다. Vercel Image Optimization 변환 한도를 소진해도 새 이미지 표시에 변환 서비스를 사용하지 않습니다. 설정 변경은 재배포 후 적용됩니다.
+Next.js의 기본 Vercel 이미지 최적화 대신 자체 로더(`src/lib/imageLoader.ts`)를 사용합니다. 업로드 최종 단계에서 WebP·리사이즈를 보장하고, 기존 정적 사진은 빌드 때 크기별 사본을 생성합니다. 공개 글 사진·수집 이미지는 첫 조회에서 사본을 만들어 재사용합니다.
 
-업로드 시 수행하는 WebP 압축과 이미지 로딩·실패 대체 UI는 유지합니다. 원본이 큰 이미지는 전송량과 로딩 시간이 늘 수 있으므로 업로드·수집 단계에서 적절한 크기로 준비합니다. 이 설정은 이미 사용한 변환량을 되돌리거나 다른 프로젝트의 사용량을 줄이지 않습니다.
+기존 Storage 설치 뒤 [이미지 사본 SQL](../supabase/add-image-variants.sql)을 적용합니다. 사본은 공개 조회·서버 전용 쓰기이며 비공개 프로필 정책은 유지합니다. 저장에 기존 서버 전용 `SUPABASE_SERVICE_ROLE_KEY`를 사용합니다. [적용 범위·예외·검증 안내](./image-optimization.md)를 참고하세요.

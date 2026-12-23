@@ -17,6 +17,7 @@ test("large GIF uploads go directly to authenticated Storage; action data contai
   const uploads = [];
   const storage = { upload: async (...args) => { uploads.push(args); return {}; }, getPublicUrl: path => ({ data: { publicUrl: `${config.supabaseUrl}/storage/v1/object/public/review-thumbnails/${path}` } }) };
   const model = load("src/lib/thumbnailUpload.ts", {
+    "@/lib/uploadPhoto": { prepareUploadPhoto: async file => file },
     "@/lib/supabase/config": config,
     "@supabase/ssr": { createBrowserClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: "owner" } } }) }, storage: { from: () => storage } }) },
   });

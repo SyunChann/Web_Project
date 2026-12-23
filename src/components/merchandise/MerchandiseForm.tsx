@@ -5,6 +5,7 @@ import { DraftForm } from "@/components/DraftForm";
 import { SubmitButton } from "@/components/SubmitButton";
 
 import NextImage from "next/image";
+import imageLoader from "@/lib/imageLoader";
 import Link from "next/link";
 import { useState, type ReactNode, type KeyboardEvent } from "react";
 import { searchNaverProducts, type NaverProductItem } from "@/lib/naverMerchandise";
@@ -215,7 +216,7 @@ export function MerchandiseReviewForm({
           <div className="flex items-center justify-between rounded-md border border-[#9349be] bg-white p-3 shadow-sm">
             <div className="flex items-center gap-3 min-w-0">
               {selectedProduct.image && (
-                <img src={selectedProduct.image} alt="" className="h-12 w-12 shrink-0 rounded object-cover border" />
+                <img src={imageLoader({src:selectedProduct.image,width:96})} alt="" className="h-12 w-12 shrink-0 rounded object-cover border" />
               )}
               <div className="min-w-0">
                 <span className="inline-block rounded bg-[#eee5dc] px-1.5 py-0.5 text-[10px] font-bold text-[#7a6f63] mb-1">
@@ -263,7 +264,7 @@ export function MerchandiseReviewForm({
               return (
                 <li key={item.productId} className="flex items-center justify-between p-2 hover:bg-[#fbfaf7]">
                   <div className="flex items-center gap-2 min-w-0">
-                    <img src={item.image} alt="" className="h-10 w-10 shrink-0 rounded object-cover" />
+                    <img src={imageLoader({src:item.image,width:96})} alt="" className="h-10 w-10 shrink-0 rounded object-cover" />
                     <div className="min-w-0">
                       <p className="truncate text-xs font-bold text-[#17202a]">{cleanTitle}</p>
                       <span className="text-[11px] text-[#7a6f63]">{item.mallName} | </span>

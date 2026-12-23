@@ -1,4 +1,5 @@
 "use server";
+import { removeDrinkImageVariants } from "@/lib/imageVariantCache";
 import { randomUUID } from "node:crypto";
 import { revalidatePath, updateTag } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -27,6 +28,7 @@ export async function saveDrinkPost(id: string | null, data: FormData): Promise<
   updateTag("drinks");
   const removed = oldImages.filter((path) => !payload.images.includes(path));
   if (removed.length) { try { await client.storage.from(drinkBucket).remove(removed); } catch { /* The post is saved; photo cleanup must not report a failed save. */ } }
+  await removeDrinkImageVariants(removed);
   revalidatePath("/drinks"); revalidatePath(`/drinks/${postId}`); revalidatePath("/");
   return { id: postId };
 }
@@ -39,6 +41,7 @@ export async function deleteDrinkPost(id: string): Promise<DrinkSaveResult> {
   if (error || !post) return { error: "글을 삭제하지 못했습니다. 본인 글인지 확인해 주세요." };
   updateTag("drinks");
   if (post.images.length) { try { await client.storage.from(drinkBucket).remove(post.images); } catch { /* Deletion has already succeeded. */ } }
+  await removeDrinkImageVariants(post.images);
   revalidatePath("/drinks"); revalidatePath(`/drinks/${id}`); revalidatePath("/");
   return { id };
 }

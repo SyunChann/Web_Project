@@ -11,7 +11,9 @@
     "start": "next start -p 4281",
     "lint": "eslint",
     "data:lck": "node scripts/build-lck-draft-data.mjs",
-    "data:lck-names": "node scripts/build-lck-champion-names.mjs"
+    "data:lck-names": "node scripts/build-lck-champion-names.mjs",
+    "prebuild": "node scripts/build-image-variants.mjs",
+    "predev": "node scripts/build-image-variants.mjs"
   },
   "dependencies": {
     "@googlemaps/js-api-loader": "^2.1.1",
@@ -24,7 +26,8 @@
     "next-themes": "0.4.6",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "swagger-ui-react": "5.35.0"
+    "swagger-ui-react": "5.35.0",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "13.1.0",
