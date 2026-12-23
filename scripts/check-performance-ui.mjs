@@ -69,6 +69,27 @@ try {
   });
   await send("Page.enable");await send("Runtime.enable");
 
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/travel/items"});
+  await until(()=>evaluate('document.querySelectorAll("[data-travel-period]").length>0 && document.readyState==="complete"'),30000,"travel date list");
+  const tripDates=await evaluate('Array.from(document.querySelectorAll("a[data-travel-start]"),card=>card.getAttribute("data-travel-start"))');
+  assert.ok(tripDates.length>0 && tripDates.length<=9);
+  const knownDates=tripDates.filter(Boolean);
+  assert.deepEqual(knownDates,[...knownDates].sort().reverse(),"Travel periods should sort by start date before pagination");
+  assert.equal(tripDates.indexOf(""),-1===tripDates.indexOf("")?-1:knownDates.length,"Missing travel dates should follow dated trips");
+  assert.equal(await evaluate('Array.from(document.querySelectorAll("[data-travel-period]")).every(item=>/여행일/.test(item.textContent))'),true);
+  for(const width of [375,1280]){
+    await send("Emulation.setDeviceMetricsOverride",{width,height:900,deviceScaleFactor:1,mobile:width===375});
+    for(const dark of [false,true]){
+      await evaluate('document.documentElement.classList.toggle("dark",'+dark+')');await pause(100);
+      assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,"Travel period cards overflow");
+    }
+  }
+  assert.equal(await evaluate('Boolean(document.querySelector(\'a[href*="sort=created-desc"]\'))'),true,"Creation sort option missing");
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/travel/items?sort=created-desc"});
+  await until(()=>evaluate('document.querySelector(\'input[name="sort"]\')?.value==="created-desc" && document.querySelectorAll("[data-travel-period]").length>0'));
+  await evaluate('document.documentElement.classList.remove("dark")');
+  console.log("Travel date checks passed: start-date order, visible periods, explicit creation sort, pagination bounds, mobile and dark theme.");
+
   await send("Page.navigate",{url:"http://127.0.0.1:4300/"});
   await until(()=>evaluate('Boolean(document.querySelector("[data-home-featured]") && document.querySelectorAll("[data-home-record]").length>0 && document.querySelector("[data-home-recipes]") && document.querySelector("[data-home-convenience]"))'),45000,"home magazine");
   assert.ok(await evaluate('document.querySelectorAll("[data-home-record]").length<=4'));

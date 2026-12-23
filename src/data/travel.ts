@@ -46,6 +46,8 @@ export type TravelStop = {
 export type TravelPost = {
   travel: Travel;
   placeCount: number;
+  travelStart?: string | null;
+  travelEnd?: string | null;
 };
 
 export function travelToStop(travel: Travel): TravelStop {
@@ -308,9 +310,9 @@ export const getTravel = unstable_cache(
 );
 
 export const getTravelPostsPage = unstable_cache(async (options: ContentPageOptions) => {
-  const result = await fetchContentPage<TravelRow & { place_count: number }>("travel", options);
-  return { ...result, items: result.rows.map((row) => ({ travel: mapTravelRow(row), placeCount: row.place_count })), rows: undefined };
-}, ["travel-page-v2"], { revalidate: 60, tags: ["travel"] });
+  const result = await fetchContentPage<TravelRow & { place_count: number; travel_start: string | null; travel_end: string | null }>("travel", options);
+  return { ...result, items: result.rows.map((row) => ({ travel: mapTravelRow(row), placeCount: row.place_count, travelStart: row.travel_start, travelEnd: row.travel_end })), rows: undefined };
+}, ["travel-page-v3-dates"], { revalidate: 60, tags: ["travel"] });
 
 function sortByCreatedAtDesc(a: Travel, b: Travel) {
   return (

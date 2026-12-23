@@ -12,7 +12,7 @@ test("content pages send bounded page, literal search and filters to one read-on
   let request;
   const { fetchContentPage, normalizePage } = load("../src/data/contentPage.ts", () => ({ createSupabasePublicClient: () => ({ rpc: async (name, args) => { request = { name, args }; return { data: { items: [{ id: "a" }], total_count: 40, page: 2 }, error: null }; } }) }));
   const result = await fetchContentPage("travel", { query: "  100%_  ", scope: "overseas", sort: "rating-desc", page: 2.8 });
-  assert.equal(request.name, "archive_list_page_v1"); assert.equal(request.args.p_page, 2); assert.equal(request.args.p_query, "100%_"); assert.equal(request.args.p_sort, "rating-desc"); assert.equal(result.count, 40); assert.equal(result.page, 2);
+  assert.equal(request.name, "travel_list_page_v2"); assert.equal(request.args.p_page, 2); assert.equal(request.args.p_query, "100%_"); assert.equal(request.args.p_sort, "rating-desc"); assert.equal(result.count, 40); assert.equal(result.page, 2);
   for (const value of [undefined, NaN, Infinity, -5, 0]) assert.equal(normalizePage(value), 1);
   assert.equal(normalizePage(999999), 10000);
 });
