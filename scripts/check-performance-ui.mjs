@@ -343,7 +343,7 @@ try {
   assert.equal(smallResponse.status,200);assert.match(smallResponse.headers.get("content-type"),/image\/webp/);
   const smallBytes=Buffer.from(await smallResponse.arrayBuffer());
   const smallMeta=await (await import("sharp")).default(smallBytes).metadata();
-  assert.ok(Math.max(smallMeta.width,smallMeta.height)<=384);
+  assert.ok(smallMeta.width<=384 && smallMeta.height<=1920);
   const originalBytes=await(await fetch("http://127.0.0.1:4300"+sampleSource)).arrayBuffer();
   assert.ok(smallBytes.length<originalBytes.byteLength,"Static WebP did not reduce the sample bytes");
   await send("Page.navigate",{url:"http://127.0.0.1:4300/drinks"});

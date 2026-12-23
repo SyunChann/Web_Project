@@ -21,15 +21,15 @@ for (const root of roots) {
     if (!meta.width || !meta.height || (meta.pages ?? 1) > 1) continue;
     // 작은 로고·아이콘은 원본을 유지합니다.
     if (original.length < 16 * 1024 && Math.max(meta.width, meta.height) <= 384) continue;
-    const hash = createHash("sha256").update("v1").update(original).digest("hex").slice(0, 24);
+    const hash = createHash("sha256").update("v2").update(original).digest("hex").slice(0, 24);
     const source = "/" + root + "/" + entry.name;
     const mapped = {};
     originalBytes += original.length;
     for (const width of widths) {
       const result = await sharp(original, { limitInputPixels: 40_000_000 }).rotate()
-        .resize({ width, height: width, fit: "inside", withoutEnlargement: true })
+        .resize({ width, height: 1920, fit: "inside", withoutEnlargement: true })
         .webp({ quality: 82, effort: 4 }).toBuffer();
-      const shouldResize = Math.max(meta.width, meta.height) > width;
+      const shouldResize = meta.width > width || meta.height > 1920;
       if (!shouldResize && result.length >= original.length) {
         mapped[width] = source;
       } else {

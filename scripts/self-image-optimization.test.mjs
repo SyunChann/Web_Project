@@ -58,7 +58,9 @@ function endpoint(bytes, options={}) {
   if(options.delay)await options.delay;
   return new Response(bytes,{headers:{"Content-Type":"image/png"}});
  };
+ const cache=compile("src/lib/imageVariantCache.ts",{"node:crypto":{createHash},"@supabase/supabase-js":{createClient:()=>cacheClient},"@/lib/imageSource":source},{fetch,process:{env:{NEXT_PUBLIC_SUPABASE_URL:origin,...(options.service?{SUPABASE_SERVICE_ROLE_KEY:"server-only-fixture"}:{})}}});
  const model=compile("src/lib/imageOptimizer.ts",{
+  "@/lib/imageVariantCache":cache,
   "node:crypto":{createHash},sharp:options.sharp??sharp,
   "@supabase/supabase-js":{createClient:()=>cacheClient},"@/lib/imageSource":source,
  },{fetch,process:{env:{NEXT_PUBLIC_SUPABASE_URL:origin,...(options.service?{SUPABASE_SERVICE_ROLE_KEY:"server-only-fixture"}:{})}}});
@@ -73,7 +75,7 @@ test("자체 서버 최적화는 WebP·비율·투명도를 보존하고 실제 
 });
 test("최적화 사본이 이미 있으면 원본 다운로드와 재압축을 생략",async()=>{
  const h=endpoint(null,{cacheHit:true});const response=await h.model.optimizedImageResponse(photo,640);
- assert.equal(response.status,307);assert.match(response.headers.get("location"),/\/image-variants\/v1\/[a-f0-9]{64}-640.webp$/);
+ assert.equal(response.status,307);assert.match(response.headers.get("location"),/\/image-variants\/v2\/[a-f0-9]{64}-640.webp$/);
  assert.equal(h.originals(),0);assert.equal(h.requests.length,1);
 });
 test("서버만 별도 버킷에 사본을 저장하며 중복 업로드는 기존 사본을 재사용",async()=>{
@@ -170,4 +172,17 @@ test("최종 Storage 업로드는 공통 압축 결과의 확장자와 MIME을 �
  const data=new FormData();data.set("thumbnail_file",new File(["large"],"original.jpg",{type:"image/jpeg"}));
  await api.uploadFormThumbnail(data);
  assert.match(calls[1][1],/\.webp$/);assert.equal(calls[1][2],optimized);assert.equal(calls[1][3].contentType,"image/webp");assert.equal(data.has("thumbnail_file"),false);
+});
+
+test("술 원본 사진을 삭제하면 같은 원본의 모든 크기 사본만 정리",async()=>{
+ const removed=[];
+ const cache=compile("src/lib/imageVariantCache.ts",{
+  "node:crypto":{createHash},"@/lib/imageSource":source,
+  "@supabase/supabase-js":{createClient:()=>({storage:{from:()=>({remove:async keys=>{removed.push(...keys);return {};}})}})},
+ },{process:{env:{NEXT_PUBLIC_SUPABASE_URL:origin,SUPABASE_SERVICE_ROLE_KEY:"server-fixture"}}});
+ await cache.removeDrinkImageVariants(["owner/a.jpg"]);
+ assert.equal(removed.length,source.imageWidths.length);
+ const expected=origin+"/storage/v1/object/public/drink-photos/owner/a.jpg";
+ for(const width of source.imageWidths)assert.ok(removed.includes(cache.imageCacheKey(expected,width)));
+ assert.ok(!JSON.stringify(removed).includes("owner/a.jpg"));
 });

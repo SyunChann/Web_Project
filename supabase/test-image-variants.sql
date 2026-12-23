@@ -32,9 +32,11 @@ begin
  update storage.objects set name='changed.webp' where bucket_id='image-variants' and name=current_setting('audit.image_name');
  get diagnostics n=row_count;
  if n<>0 then raise exception '회원 사본 변경 허용'; end if;
- delete from storage.objects where bucket_id='image-variants' and name=current_setting('audit.image_name');
- get diagnostics n=row_count;
- if n<>0 then raise exception '회원 사본 삭제 허용'; end if;
+ begin
+  delete from storage.objects where bucket_id='image-variants' and name=current_setting('audit.image_name');
+  get diagnostics n=row_count;
+  if n<>0 then raise exception '회원 사본 삭제 허용'; end if;
+ exception when insufficient_privilege then null; end;
 end $test$;
 reset role;
 set local role service_role;

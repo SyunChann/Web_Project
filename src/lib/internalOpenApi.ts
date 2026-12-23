@@ -31,7 +31,7 @@ export const internalOpenApi = {
         description: "사이트 이미지 로더용입니다. 허용한 공식 이미지 경로와 공개 글 사진만 처리하며 비공개 프로필·서명 URL·임의 호스트는 거부합니다. 원본을 보존하고 크기별 WebP 사본을 별도 저장소에 재사용합니다. GIF 등 애니메이션·변환 이득이 없는 사진·원본 조회나 변환 장애는 원본으로 이동합니다. Vercel Image Optimization을 사용하지 않습니다. 요청별 DB 모니터링 기록을 쌓지 않으며 문서에서 직접 실행하지 않습니다.",
         parameters: [
           { name: "src", in: "query", required: true, schema: { type: "string", format: "uri", maxLength: 2048 }, description: "허용한 공개 원본 HTTPS 이미지 주소" },
-          { name: "w", in: "query", required: true, schema: { type: "integer", enum: [96, 256, 384, 640, 960, 1280, 1920] }, description: "긴 변의 최대 크기. 비율 유지, 확대하지 않음." },
+          { name: "w", in: "query", required: true, schema: { type: "integer", enum: [96, 256, 384, 640, 960, 1280, 1920] }, description: "최대 너비. 높이는 최대 1920px이며 비율 유지, 확대하지 않음." },
         ],
         responses: {
           "200": { description: "압축 WebP. 사본 저장소 장애·미설정 시에도 변환 결과를 반환합니다.", content: { "image/webp": { schema: { type: "string", format: "binary" } } } },

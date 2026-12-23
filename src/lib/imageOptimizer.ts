@@ -1,10 +1,8 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import sharp from "sharp";
-import { createClient } from "@supabase/supabase-js";
-import { imageVariantVersion, imageWidths, publicImageSource } from "@/lib/imageSource";
+import { imageWidths, publicImageSource } from "@/lib/imageSource";
+import { imageCacheBucket, imageCacheClient, imageCacheKey } from "@/lib/imageVariantCache";
 
-export const imageCacheBucket = "image-variants";
 const maxInputBytes = 10 * 1024 * 1024;
 const maxOutputBytes = 5 * 1024 * 1024;
 const pending = new Map<string, Promise<Response>>();
@@ -16,13 +14,6 @@ function original(source: string) {
 }
 function cached(url: string) {
   return new Response(null, { status: 307, headers: { ...cacheHeaders, Location: url } });
-}
-function storage() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return url && key ? createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(5000), cache: "no-store" }) },
-  }) : null;
 }
 async function boundedImage(response: Response) {
   if (!response.ok || !/^image\/(?:jpeg|png|webp|avif|gif)(?:;|$)/i.test(response.headers.get("content-type") ?? "")) throw Error("image unavailable");
@@ -75,11 +66,11 @@ async function makeVariant(source: string, width: number, key: string): Promise<
   if (!meta.width || !meta.height || !["jpeg", "png", "webp", "avif", "gif"].includes(meta.format ?? "")) throw Error("unsupported image");
   if ((meta.pages ?? 1) > 1) return original(source);
   const result = await sharp(bytes, { limitInputPixels: 40_000_000 }).rotate()
-    .resize({ width, height: width, fit: "inside", withoutEnlargement: true })
+    .resize({ width, height: 1920, fit: "inside", withoutEnlargement: true })
     .webp({ quality: 82, effort: 4 }).toBuffer();
   if (result.length > maxOutputBytes) return original(source);
-  if (Math.max(meta.width, meta.height) <= width && result.length >= bytes.length) return original(source);
-  const client = storage();
+  if (meta.width <= width && meta.height <= 1920 && result.length >= bytes.length) return original(source);
+  const client = imageCacheClient();
   if (client && cacheUrl) {
     try {
       const { error } = await client.storage.from(imageCacheBucket).upload(key, result, { contentType: "image/webp", cacheControl: String(week), upsert: false });
@@ -91,7 +82,7 @@ async function makeVariant(source: string, width: number, key: string): Promise<
 export async function optimizedImageResponse(raw: string, width: number): Promise<Response> {
   const source = publicImageSource(raw, process.env.NEXT_PUBLIC_SUPABASE_URL);
   if (!source || !imageWidths.some(value => value === width)) return new Response(null, { status: 400, headers: { "Cache-Control": "no-store" } });
-  const key = imageVariantVersion + "/" + createHash("sha256").update(source).digest("hex") + "-" + width + ".webp";
+  const key = imageCacheKey(source, width);
   let work = pending.get(key);
   if (!work) {
     if (pending.size >= 4) return original(source);

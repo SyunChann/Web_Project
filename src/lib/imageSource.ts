@@ -1,6 +1,6 @@
 // 공개 사진만 자체 이미지 파이프라인으로 보냅니다. 프로필의 비공개·서명 URL은 제외합니다.
 export const imageWidths = [96, 256, 384, 640, 960, 1280, 1920] as const;
-export const imageVariantVersion = "v1";
+export const imageVariantVersion = "v2";
 const externalPaths: Record<string, readonly string[]> = {
   "www.keychron.com": ["/cdn/shop/"],
   "www.kleankanteen.com": ["/cdn/shop/"],
