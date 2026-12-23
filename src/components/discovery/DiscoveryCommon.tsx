@@ -9,7 +9,7 @@ export function WeatherIcon({ code, size = 26 }: { code: string | null; size?: n
 }
 export function GameArtwork({ src, title }: { src: string | null; title: string }) {
   const safe = gameImage(src);
-  return <div className={styles.gameImage}>{safe ? <Image src={safe} alt={title} fill sizes="(max-width: 420px) 90px, (max-width: 767px) 50vw, 33vw" unoptimized /> : <Gamepad2 size={32} aria-hidden="true" />}</div>;
+  return <div className={styles.gameImage}>{safe ? <Image src={safe} alt={title} fill sizes="(max-width: 420px) 90px, (max-width: 767px) 50vw, 33vw" /> : <Gamepad2 size={32} aria-hidden="true" />}</div>;
 }
 export function checkedTime(value: string) {
   return new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(value));

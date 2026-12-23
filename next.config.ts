@@ -41,8 +41,11 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    // Vercel 변환 한도와 관계없이 원본 이미지 주소로 제공합니다.
-    unoptimized: true,
+    // Vercel Image Optimization 대신 자체 WebP 사본과 캐시를 사용합니다.
+    loader: "custom",
+    loaderFile: "./src/lib/imageLoader.ts",
+    deviceSizes: [640, 960, 1280, 1920],
+    imageSizes: [96, 256, 384],
     remotePatterns: [
       { protocol: "https", hostname: "shared.akamai.steamstatic.com", port: "", pathname: "/store_item_assets/steam/apps/**" },
       { protocol: "https", hostname: "www.keychron.com", port: "", pathname: "/cdn/shop/**" },
