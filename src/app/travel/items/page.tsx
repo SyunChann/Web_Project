@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { formatTravelPeriod } from "@/lib/travelDates";
 import { contentRating, isReferenceContent } from "@/lib/referenceContent";
 import { AuthorBadge } from "@/components/AuthorBadge";
 import { MobileFilterDetails } from "@/components/MobileFilterDetails";
@@ -31,10 +32,12 @@ type TravelsPageProps = {
   }>;
 };
 
+type TravelListSort = ReviewSort | "travel-desc";
 type ReviewCategory = Travel["category"];
 type ReviewCategoryFilter = ReviewCategory | "all";
 
-const sortOptions: { value: ReviewSort; label: string }[] = [
+const sortOptions: { value: TravelListSort; label: string }[] = [
+  { value: "travel-desc", label: "여행일 최신순" },
   {
     value: "created-desc",
     label: "작성일 최신순",
@@ -81,7 +84,7 @@ export default async function TravelsPage({
 
         <header className="py-4 sm:py-10">
           <p className={`text-sm font-semibold ${accentText}`}>
-            {isOverseas ? "Overseas Restaurant" : "Restaurant"}
+            {isOverseas ? "Overseas Travel" : "Travel"}
           </p>
           <h1 className="mt-2 text-2xl font-bold sm:mt-3 sm:text-4xl">
             {isOverseas ? "여행리뷰 목록" : "전체 여행리뷰"}
@@ -104,7 +107,7 @@ export default async function TravelsPage({
             {activeCategory !== "all" ? (
               <input type="hidden" name="category" value={activeCategory} />
             ) : null}
-            {activeSort !== "created-desc" ? (
+            {activeSort !== "travel-desc" ? (
               <input type="hidden" name="sort" value={activeSort} />
             ) : null}
             <label className="relative block">
@@ -142,7 +145,7 @@ export default async function TravelsPage({
             ) : null}
           </form>
 
-          <MobileFilterDetails active={isFiltered || activeSort !== "created-desc"}>
+          <MobileFilterDetails active={isFiltered || activeSort !== "travel-desc"}>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               {!isOverseas ? (
                 <div className="flex flex-wrap gap-2">
@@ -211,7 +214,7 @@ export default async function TravelsPage({
 
         {result.error ? <p role="status" className="rounded-lg bg-white p-6">{result.error}</p> : paginatedTravelPosts.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-3">
-            {paginatedTravelPosts.map(({ travel: review, placeCount }, index) => {
+            {paginatedTravelPosts.map(({ travel: review, placeCount, travelStart, travelEnd }, index) => {
               const theme = categoryTheme(review.category);
               const isAboveFoldImage = index < 3;
               const isFirstImage = index === 0;
@@ -220,6 +223,8 @@ export default async function TravelsPage({
               return (
                 <Link
                   key={review.id}
+                  data-travel-start={travelStart ?? ""}
+                  data-travel-end={travelEnd ?? ""}
                   href={`/travel/${review.id}`}
                   className="overflow-hidden rounded-lg border border-[#ddd6cc] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
                 >
@@ -227,7 +232,7 @@ export default async function TravelsPage({
                     src={review.thumbnail}
                     alt={review.thumbnailAlt}
                     title={title}
-                    label={isOverseas ? "해외 맛집" : categoryLabel(review.category)}
+                    label={isOverseas ? "해외여행" : categoryLabel(review.category)}
                     loading={isAboveFoldImage ? "eager" : "lazy"}
                     fetchPriority={isFirstImage ? "high" : "auto"}
                   />
@@ -244,6 +249,7 @@ export default async function TravelsPage({
                       </span>
                     </div>
                     <h2 className="mt-5 text-xl font-bold">{title}</h2>
+                    <p className="mt-2 text-sm font-semibold text-[var(--foreground)]" data-travel-period>여행일 · {formatTravelPeriod(travelStart, travelEnd)}</p>
                     {review.address ? (
                       <p className="mt-2 line-clamp-1 text-sm text-[#6b7280]">
                         {review.address}
@@ -282,14 +288,14 @@ export default async function TravelsPage({
   );
 }
 
-function parseSort(value: string | string[] | undefined): ReviewSort {
+function parseSort(value: string | string[] | undefined): TravelListSort {
   const sortValue = Array.isArray(value) ? value[0] : value;
 
-  if (sortValue === "rating-desc") {
+  if (sortValue === "rating-desc" || sortValue === "created-desc") {
     return sortValue;
   }
 
-  return "created-desc";
+  return "travel-desc";
 }
 
 function parseScope(value: string | string[] | undefined): Travel["scope"] {
@@ -313,7 +319,7 @@ function buildReviewsHref({
 }: {
   query: string;
   category: ReviewCategoryFilter;
-  sort: ReviewSort;
+  sort: TravelListSort;
   scope: Travel["scope"];
   page?: number;
 }) {
@@ -329,7 +335,7 @@ function buildReviewsHref({
     params.set("category", category);
   }
 
-  if (sort !== "created-desc") {
+  if (sort !== "travel-desc") {
     params.set("sort", sort);
   }
 
