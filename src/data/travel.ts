@@ -403,9 +403,9 @@ export const getTravelGroup = unstable_cache(async (tripTitle:string,authorId:st
  const client=createSupabasePublicClient();if(!client)return [];
  if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return [];
  const end=new Date(new Date(day+"T00:00:00Z").getTime()+86400000).toISOString();
- let request=client.from("travel").select("id,store_name,address,latitude,longitude,place_id,map_url,thumbnail,visited_at,visited_time").eq("trip_title",tripTitle).eq("scope","overseas").gte("created_at",day+"T00:00:00Z").lt("created_at",end);
+ let request=client.from("travel").select("id,store_name,address,latitude,longitude,place_id,map_url,thumbnail,visited_at,visited_time,itinerary").eq("trip_title",tripTitle).or("scope.eq.overseas,scope.is.null").gte("created_at",day+"T00:00:00Z").lt("created_at",end);
  request=authorId ? request.eq("author_id",authorId) : request.is("author_id",null);
  const {data,error}=await request.order("visited_at").order("visited_time").limit(1000);
  if(error||!data)return [];
- return data.map(row=>({id:row.id,storeName:row.store_name,address:row.address??undefined,latitude:row.latitude??undefined,longitude:row.longitude??undefined,placeId:row.place_id??undefined,mapUrl:row.map_url??undefined,photoUrl:storedTravelPhoto(row.thumbnail)??undefined,visitedAt:row.visited_at,visitedTime:row.visited_time??undefined}));
-},["travel-group-stops-v1"],{revalidate:60,tags:["travel"]});
+ return data.filter(row=>!parseItinerary(row.itinerary).length).map(row=>({id:row.id,storeName:row.store_name,address:row.address??undefined,latitude:row.latitude??undefined,longitude:row.longitude??undefined,placeId:row.place_id??undefined,mapUrl:row.map_url??undefined,photoUrl:storedTravelPhoto(row.thumbnail)??undefined,visitedAt:row.visited_at,visitedTime:row.visited_time??undefined}));
+},["travel-group-stops-v2"],{revalidate:60,tags:["travel"]});

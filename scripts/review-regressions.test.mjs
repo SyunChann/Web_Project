@@ -174,3 +174,27 @@ test("여행 삭제는 전체 묶음 경로를 무효화한 뒤 실제 목록으
  assert.ok(h.invalidations.some(x=>x[1]==="/travel/legacy"));
  assert.ok(h.invalidations.some(x=>x[0]==="tag"&&x[1]==="travel"));
 });
+
+test("예전 여행 묶음 조회는 같은 제목의 새 동선 글을 포함하지 않음",async()=>{
+ const seen=[];
+ const query={
+  select:value=>{seen.push(["select",value]);return query;},
+  eq:(...args)=>{seen.push(["eq",...args]);return query;},
+  or:value=>{seen.push(["or",value]);return query;},
+  gte:()=>query,lt:()=>query,is:()=>query,order:()=>query,
+  limit:async()=>({error:null,data:[
+   {id:"legacy",store_name:"예전 장소",visited_at:"2026-12-01",itinerary:[]},
+   {id:"new",store_name:"새 여행",visited_at:"2026-12-01",itinerary:[{storeName:"새 장소",visitedAt:"2026-12-01"}]},
+  ]}),
+ };
+ const data=loadDiscovery("src/data/travel.ts",{
+  "@/lib/restaurantPhotos":{storedRestaurantPhoto:value=>value||null},
+  "next/cache":{unstable_cache:fn=>fn},
+  "@/lib/supabase/public":{createSupabasePublicClient:()=>({from:()=>query})},
+  "@/data/contentPage":{fetchContentPage:async()=>({rows:[]})},
+ });
+ const stops=await data.getTravelGroup("여행","owner","2026-12-01");
+ assert.deepEqual(Array.from(stops,x=>x.id),["legacy"]);
+ assert.ok(seen.some(x=>x[0]==="eq"&&x[1]==="author_id"&&x[2]==="owner"));
+ assert.ok(seen.some(x=>x[0]==="or"&&x[1]==="scope.eq.overseas,scope.is.null"));
+});
