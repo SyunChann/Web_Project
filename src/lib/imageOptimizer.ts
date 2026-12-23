@@ -55,10 +55,15 @@ async function sourceImage(source: string) {
 async function makeVariant(source: string, width: number, key: string): Promise<Response> {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const cacheUrl = base ? base + "/storage/v1/object/public/" + imageCacheBucket + "/" + key : null;
+  let stale = false;
   if (cacheUrl) {
     try {
       const hit = await fetch(cacheUrl, { method: "HEAD", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(3000) });
-      if (hit.ok && hit.headers.get("content-type")?.startsWith("image/webp")) return cached(cacheUrl);
+      if (hit.ok && hit.headers.get("content-type")?.startsWith("image/webp")) {
+        const modified = Date.parse(hit.headers.get("last-modified") ?? "");
+        stale = Number.isFinite(modified) && Date.now() - modified > week * 1000;
+        if (!stale) return cached(cacheUrl);
+      }
     } catch { /* 사본 저장소 장애가 원본 표시를 막지 않습니다. */ }
   }
   const bytes = await sourceImage(source);
@@ -73,7 +78,7 @@ async function makeVariant(source: string, width: number, key: string): Promise<
   const client = imageCacheClient();
   if (client && cacheUrl) {
     try {
-      const { error } = await client.storage.from(imageCacheBucket).upload(key, result, { contentType: "image/webp", cacheControl: String(week), upsert: false });
+      const { error } = await client.storage.from(imageCacheBucket).upload(key, result, { contentType: "image/webp", cacheControl: String(week), upsert: stale });
       if (!error || ("statusCode" in error && String(error.statusCode) === "409")) return cached(cacheUrl);
     } catch { /* 저장 실패 시에도 이미 만든 WebP를 제공합니다. */ }
   }

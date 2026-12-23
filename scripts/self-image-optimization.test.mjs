@@ -52,7 +52,7 @@ function endpoint(bytes, options={}) {
  }})}};
  const fetch=async(url,init={})=>{
   requests.push({url:String(url),method:init.method??"GET"});
-  if(init.method==="HEAD")return new Response(null,{status:options.cacheHit?200:404,headers:options.cacheHit?{"Content-Type":"image/webp"}:{}});
+  if(init.method==="HEAD")return new Response(null,{status:options.cacheHit?200:404,headers:options.cacheHit?{"Content-Type":"image/webp",...(options.stale?{"Last-Modified":"2020-01-01T00:00:00Z"}:{})}:{}});
   originals++;
   if(options.response)return options.response(url);
   if(options.delay)await options.delay;
@@ -134,7 +134,7 @@ function browser(options={}) {
  const canvases=[], revoked=[];
  const Image=class{
   naturalWidth=options.width??4000;naturalHeight=options.height??2000;
-  set src(_value){options.badImage?this.onerror():this.onload();}
+  set src(_value){if(options.badImage)this.onerror();else this.onload();}
  };
  const document={createElement:()=>{const canvas={width:0,height:0,getContext:()=>options.noCanvas?null:{drawImage(){}},toBlob:callback=>callback(new Blob([new Uint8Array(options.bytes??100)],{type:options.mime??"image/webp"}))};canvases.push(canvas);return canvas;}};
  const api=compile("src/lib/uploadPhoto.ts",{}, {Image,document,URL:{createObjectURL:()=>"blob:fixture",revokeObjectURL:url=>revoked.push(url)}});
@@ -185,4 +185,11 @@ test("술 원본 사진을 삭제하면 같은 원본의 모든 크기 사본만
  const expected=origin+"/storage/v1/object/public/drink-photos/owner/a.jpg";
  for(const width of source.imageWidths)assert.ok(removed.includes(cache.imageCacheKey(expected,width)));
  assert.ok(!JSON.stringify(removed).includes("owner/a.jpg"));
+});
+
+test("만료한 외부 이미지 사본은 같은 사본 경로만 새로 저장",async()=>{
+ const h=endpoint(await fixture(),{cacheHit:true,stale:true,service:true});
+ const response=await h.model.optimizedImageResponse(photo,640);
+ assert.equal(response.status,307);assert.equal(h.originals(),1);assert.equal(h.uploads[0].config.upsert,true);
+ assert.ok(!h.uploads[0].key.includes("review-thumbnails"));
 });
