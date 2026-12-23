@@ -249,7 +249,7 @@ export default async function TravelsPage({
                       </span>
                     </div>
                     <h2 className="mt-5 text-xl font-bold">{title}</h2>
-                    <p className="mt-2 text-sm font-semibold text-[var(--foreground)]" data-travel-period>여행일 · {formatTravelPeriod(travelStart, travelEnd)}</p>
+                    <p className="mt-2 text-sm font-semibold text-[var(--foreground)]" data-travel-period>{travelStart || travelEnd ? "여행일 · " : ""}{formatTravelPeriod(travelStart, travelEnd)}</p>
                     {review.address ? (
                       <p className="mt-2 line-clamp-1 text-sm text-[#6b7280]">
                         {review.address}
