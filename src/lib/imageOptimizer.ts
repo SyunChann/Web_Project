@@ -83,7 +83,7 @@ async function makeVariant(source: string, width: number, key: string): Promise<
   if (client && cacheUrl) {
     try {
       const { error } = await client.storage.from(imageCacheBucket).upload(key, result, { contentType: "image/webp", cacheControl: String(week), upsert: false });
-      if (!error || String(error.statusCode) === "409") return cached(cacheUrl);
+      if (!error || ("statusCode" in error && String(error.statusCode) === "409")) return cached(cacheUrl);
     } catch { /* 저장 실패 시에도 이미 만든 WebP를 제공합니다. */ }
   }
   return new Response(new Uint8Array(result), { headers: { ...cacheHeaders, "Content-Type": "image/webp", "Content-Length": String(result.length) } });

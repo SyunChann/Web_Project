@@ -333,15 +333,28 @@ try {
     assert.equal(response.status,200,"Missing packaged library image: "+path);
     assert.ok(response.headers.get("content-type")?.startsWith("image/"));
   }
+  const variants=JSON.parse(readFileSync("src/data/imageVariants.json","utf8"));
+  const sourceEntries=Object.entries(variants);
+  assert.ok(sourceEntries.length>0,"Static image variants were not generated before build");
+  const [sampleSource,sampleVariants]=sourceEntries[0];
+  const smallPath=sampleVariants["384"];
+  assert.ok(smallPath.startsWith("/image-variants/"),"Expected a generated small WebP");
+  const smallResponse=await fetch("http://127.0.0.1:4300"+smallPath);
+  assert.equal(smallResponse.status,200);assert.match(smallResponse.headers.get("content-type"),/image\/webp/);
+  const smallBytes=Buffer.from(await smallResponse.arrayBuffer());
+  const smallMeta=await (await import("sharp")).default(smallBytes).metadata();
+  assert.ok(Math.max(smallMeta.width,smallMeta.height)<=384);
+  const originalBytes=await(await fetch("http://127.0.0.1:4300"+sampleSource)).arrayBuffer();
+  assert.ok(smallBytes.length<originalBytes.byteLength,"Static WebP did not reduce the sample bytes");
   await send("Page.navigate",{url:"http://127.0.0.1:4300/drinks"});
-  await until(()=>evaluate('document.querySelectorAll(\'img[src*="library-images"]\').length >= 8'),45000);
-  await evaluate('Array.from(document.querySelectorAll(\'img[src*="library-images"]\')).forEach(img=>img.loading="eager")');
-  await until(()=>evaluate('Array.from(document.querySelectorAll(\'img[src*="library-images"]\')).every(img=>img.complete&&img.naturalWidth>0)'),30000);
-  assert.equal(await evaluate('Array.from(document.querySelectorAll(\'img[src*="library-images"]\')).every(img=>new URL(img.currentSrc).pathname.startsWith("/library-images/") && !img.srcset)'),true,"Drink images must use original URLs without generated variants");
+  await until(()=>evaluate('document.querySelectorAll(\'img[src*="image-variants"],img[src*="library-images"]\').length >= 8'),45000);
+  await evaluate('Array.from(document.querySelectorAll(\'img[src*="image-variants"],img[src*="library-images"]\')).forEach(img=>img.loading="eager")');
+  await until(()=>evaluate('Array.from(document.querySelectorAll(\'img[src*="image-variants"],img[src*="library-images"]\')).every(img=>img.complete&&img.naturalWidth>0)'),30000);
+  assert.equal(await evaluate('Array.from(document.querySelectorAll(\'img[src*="image-variants"],img[src*="library-images"]\')).every(img=>!img.currentSrc.includes("/_next/image"))'),true,"Drink images must use self-hosted variants");
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Drink photos overflow desktop");
   await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Drink photos overflow mobile");
-  console.log("Library image checks passed: "+assetPaths.length+" packaged assets served directly and all 8 drink card images.");
+  console.log("Library image checks passed: "+assetPaths.length+" packaged assets, self-hosted WebP variants and all 8 drink card images.");
 
   const restaurantSources=JSON.parse(readFileSync("data/overseas-restaurant-image-sources.json","utf8"));
   for(const image of restaurantSources){
@@ -555,6 +568,6 @@ try {
   console.log("Hakata mobile scene, Tenjin view, district switch and framing passed.");
   console.log("Fukuoka WebGL scene, landmark, sky and season controls passed.");
   assert.deepEqual(optimizationRequests,[],"Pages requested image transformations despite disabled optimization");
-  console.log("Image delivery checks passed: no image optimization requests across tested pages.");
+  console.log("Image delivery checks passed: self-hosted variants and no Vercel image optimization requests across tested pages.");
 } catch(error) {console.error(serverLog.slice(-3000));throw error;}
 finally {socket?.close();server.kill("SIGTERM");chrome.kill("SIGTERM");await pause(500);rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});}
