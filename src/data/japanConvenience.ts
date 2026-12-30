@@ -31,14 +31,20 @@ const read = unstable_cache(async (options: ConvenienceQuery) => {
     return query.order("collected_at", { ascending: false }).order("id", { ascending: false })
       .range((page - 1) * conveniencePageSize, page * conveniencePageSize - 1).abortSignal(signal);
   }
-  const first = await items(options.page);
+  let firstPage = options.page;
+  let first = await items(firstPage);
+  // 주차 상품 수가 줄면 PostgREST는 총 개수 대신 416 범위 오류를 줄 수 있습니다.
+  if (first.status === 416 && first.error?.code === "PGRST103") {
+    firstPage = 1;
+    first = await items(firstPage);
+  }
   if (first.error) throw Error("Convenience query failed");
   const count = first.count ?? 0;
   const page = Math.min(options.page, Math.max(1, Math.ceil(count / conveniencePageSize)));
-  const result = page === options.page ? first : await items(page);
+  const result = page === firstPage ? first : await items(page);
   if (result.error) throw Error("Convenience page failed");
   return { items: (result.data ?? []) as ConvenienceItem[], count, page };
-}, ["japan-convenience-items-fallback-week-v3"], { revalidate: 300 });
+}, ["japan-convenience-items-fallback-week-v4"], { revalidate: 300 });
 
 async function readConvenienceItems(options: ConvenienceQuery): Promise<ConvenienceResult> {
   try {

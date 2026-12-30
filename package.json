@@ -45,7 +45,8 @@
   },
   "overrides": {
     "@swagger-api/apidom-reference": {
-      "minimatch": "11.0.10"
-    }
+      "minimatch": "11.0.25"
+    },
+    "axios": "1.22.0"
   }
 }

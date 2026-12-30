@@ -214,6 +214,29 @@ try {
   await until(()=>evaluate('document.body.innerText.includes("팀별 드래프트 성과")'),30000);
   assert.equal(hasRawGames(await rawChunks()),true,"Detailed analysis did not load the match data chunk");
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Detailed analysis overflows mobile");
+
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-drugstore"});
+  await until(()=>evaluate('document.querySelector("main h1")?.textContent==="일본 드럭스토어 가격" && document.querySelector("main")?.dataset.drugstoreState==="ready" && document.readyState==="complete"'),45000,"drugstore public price catalogue");
+  const drugstoreRows=await evaluate('document.querySelectorAll("[data-drugstore-product]").length');
+  assert.ok(drugstoreRows>0,"Drugstore active products must remain visible even without offers");
+  assert.equal(await evaluate('document.querySelectorAll("main img").length'),0,"Drugstore should not copy product images");
+  assert.ok(await evaluate('document.querySelectorAll(\'main [lang="ja"]\').length>0'),"Drugstore Japanese names missing");
+  assert.equal(await evaluate('Array.from(document.querySelectorAll("main a[target=_blank]")).every(a=>a.rel.includes("noopener") && a.rel.includes("noreferrer") && a.href.startsWith("https://"))'),true);
+  assert.equal(await evaluate('Boolean(document.querySelector(\'#site-sidebar-links a[href="/japan-drugstore"][aria-current="page"]\'))'),true,"Drugstore active menu missing");
+  assert.equal(await evaluate('document.querySelector(\'meta[property="og:url"]\')?.content.endsWith("/japan-drugstore")'),true);
+  for(const width of [320,375,820,1280]){
+    await send("Emulation.setDeviceMetricsOverride",{width,height:900,deviceScaleFactor:1,mobile:width<768});
+    for(const dark of [false,true]){
+      await evaluate('document.documentElement.classList.toggle("dark",'+dark+')');
+      await pause(100);
+      assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,"Drugstore overflows "+width+" dark="+dark);
+      assert.equal(await evaluate('Array.from(document.querySelectorAll("[data-drugstore-product] td")).every(cell=>cell.getBoundingClientRect().width>0)'),true,"Drugstore price columns hidden");
+    }
+  }
+  await evaluate('document.documentElement.classList.remove("dark")');
+  assert.ok(sitemapXml.includes("/japan-drugstore</loc>"),"Drugstore missing from sitemap");
+  console.log("Drugstore browser checks passed: public product catalogue, official links, active menu, OG metadata, image-free mobile/desktop and dark theme.");
+
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience"});
   await until(()=>evaluate('document.querySelector("main h1")?.textContent === "일본 편의점 신상품" && document.readyState === "complete"'),45000);
   const convenienceCount=await evaluate('document.querySelectorAll("#convenience-results > li").length');
@@ -235,7 +258,12 @@ try {
   assert.equal(await evaluate('document.querySelectorAll("#convenience-results > li").length <= 12'),true);
   await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Weekly image cards overflow mobile");
-  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?chain=familymart&page=2"});
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?chain=familymart&page=10000"});
+  await until(()=>evaluate('document.readyState==="complete" && document.querySelectorAll("#convenience-results > li").length>0'),45000,"convenience out-of-range page clamp");
+  assert.equal(await evaluate('document.querySelector(\'main nav[aria-label="페이지 이동"] a[aria-current="page"]\')?.textContent.trim()==="10000"'),false);
+  const conveniencePageWeek=await evaluate('Array.from(document.querySelector(\'select[name="week"]\').options).find(option=>Number((option.textContent.match(/·\\s*([\\d,]+)개/)||[])[1]?.replaceAll(",",""))>12)?.value');
+  assert.ok(conveniencePageWeek,"Pagination check needs a collected week with more than twelve products");
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?chain=familymart&page=2&week="+encodeURIComponent(conveniencePageWeek)});
   await until(()=>evaluate('location.search.includes("page=2") && document.readyState==="complete" && document.querySelector(\'main nav[aria-label="페이지 이동"] a[aria-current="page"]\')?.textContent.trim()==="2"'));
   await evaluate('document.querySelectorAll("main [data-convenience-brand] img").forEach(image=>image.loading="eager")');
   await until(()=>evaluate('Array.from(document.querySelectorAll(\'main [data-convenience-brand] img\')).length>0 && Array.from(document.querySelectorAll(\'main [data-convenience-brand] img\')).every(img=>img.complete && img.naturalWidth>0)'),30000);
@@ -300,7 +328,7 @@ try {
   })()`);
   assert.deepEqual(groups.labels,["홈 메뉴","기록 메뉴","여행 정보 메뉴","게임·콘텐츠 정보 메뉴"]);
   assert.equal(groups.city,"3D 도시 산책");
-  assert.deepEqual(groups.travel,["/departures","/exchange-rates","/japan-weather","/japan-convenience","/hakata.html"]);
+  assert.deepEqual(groups.travel,["/departures","/exchange-rates","/japan-weather","/japan-convenience","/japan-drugstore","/hakata.html"]);
   assert.deepEqual(groups.entertainment,["/game-deals","/release-calendar","/lck-calendar","/lck-analysis"]);
   console.log("Navigation checks passed: grouped menus, no city NEW badge and recent/price-only convenience sorting.");
   console.log("Convenience browser checks passed: collection-week fallback, weekly captions, images, filters and theme/mobile layout.");
