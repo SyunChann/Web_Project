@@ -245,11 +245,18 @@ try {
     }
   }
   await evaluate('document.documentElement.classList.remove("dark")');
-  const failedDrugstorePhoto=await evaluate('(()=>{const img=document.querySelector("img[data-drugstore-image]");const row=img.closest("[data-drugstore-product]");const value={id:row.dataset.drugstoreProduct,text:row.textContent};img.dispatchEvent(new Event("error"));return value;})()');
-  await until(()=>evaluate('!document.querySelector(\'[data-drugstore-product="'+failedDrugstorePhoto.id+'"] img[data-drugstore-image]\')'),10000,"failed drugstore image removed");
-  assert.equal(await evaluate('document.querySelector(\'[data-drugstore-product="'+failedDrugstorePhoto.id+'"]\').textContent'),failedDrugstorePhoto.text,"Image failure must preserve product and prices");
+  const failedDrugstorePhoto=await evaluate('(()=>{const img=document.querySelector("img[data-drugstore-image]");const row=img.closest("[data-drugstore-product]");const value={id:row.dataset.drugstoreProduct,src:img.src,copy:row.querySelector("[data-drugstore-product-copy]").textContent,prices:Array.from(row.querySelectorAll("td"),cell=>cell.textContent).join("|")};img.dispatchEvent(new Event("error"));return value;})()');
+  await until(()=>evaluate('Boolean(document.querySelector(\'[data-drugstore-product="'+failedDrugstorePhoto.id+'"] [data-drugstore-image-state="failed"]\'))'),10000,"failed drugstore photo shows recovery actions");
+  const failedDrugstoreState=await evaluate('(()=>{const row=document.querySelector(\'[data-drugstore-product="'+failedDrugstorePhoto.id+'"]\');const link=row.querySelector("[data-drugstore-image-state] a");return {copy:row.querySelector("[data-drugstore-product-copy]").textContent,prices:Array.from(row.querySelectorAll("td"),cell=>cell.textContent).join("|"),src:link.href,rel:link.rel};})()');
+  assert.equal(failedDrugstoreState.copy,failedDrugstorePhoto.copy,"Image failure lost product information");
+  assert.equal(failedDrugstoreState.prices,failedDrugstorePhoto.prices,"Image failure changed price cells");
+  assert.equal(failedDrugstoreState.src,failedDrugstorePhoto.src,"Recovery link must use the original image URL");
+  assert.ok(failedDrugstoreState.rel.includes("noopener") && failedDrugstoreState.rel.includes("noreferrer"));
+  await evaluate('document.querySelector(\'[data-drugstore-product="'+failedDrugstorePhoto.id+'"] [data-drugstore-image-retry]\').click()');
+  await until(()=>evaluate('(()=>{const img=document.querySelector(\'[data-drugstore-product="'+failedDrugstorePhoto.id+'"] img[data-drugstore-image]\');return img?.complete && img.naturalWidth>0;})()'),15000,"drugstore photo retry");
+  assert.equal(await evaluate('document.querySelector(\'[data-drugstore-product="'+failedDrugstorePhoto.id+'"] img[data-drugstore-image]\').src'),failedDrugstorePhoto.src);
   assert.ok(sitemapXml.includes("/japan-drugstore</loc>"),"Drugstore missing from sitemap");
-  console.log("Drugstore browser checks passed: public product catalogue, official links, active menu, OG metadata, direct official images, missing/failed photos, mobile/desktop and dark theme.");
+  console.log("Drugstore browser checks passed: public product catalogue, official links, active menu, OG metadata, direct official images, missing photos, visible failure and retry recovery, mobile/desktop and dark theme.");
 
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience"});
   await until(()=>evaluate('document.querySelector("main h1")?.textContent === "일본 편의점 신상품" && document.readyState === "complete"'),45000);

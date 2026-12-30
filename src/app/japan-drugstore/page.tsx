@@ -57,7 +57,7 @@ export default async function JapanDrugstorePage() {
                   <th scope="row" className={styles.product}>
                     <div className={styles.productContent}>
                       <DrugstoreProductImage src={product.imageUrl} name={`${product.name} ${product.spec}`} />
-                      <div className={styles.productCopy}>
+                      <div className={styles.productCopy} data-drugstore-product-copy>
                     <span className={styles.productName}>{product.name}</span>
                     <span className={styles.spec}>{product.spec}</span>
                     {product.japaneseName ? <span className={styles.japanese} lang="ja">{product.japaneseName}</span> : null}
