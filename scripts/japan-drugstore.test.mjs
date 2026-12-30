@@ -183,7 +183,8 @@ test("가격 화면은 상품·규격·원문 링크·낮은 상품가와 필수
   assert.equal((html.match(/class="badge"/g) ?? []).length, 1);
   assert.ok(html.includes("현재 확인된 온라인 가격 없음"));
   assert.ok(html.includes("매장 가격과 다를 수 있습니다.") && html.includes("배송비 제외") && html.includes("효능을 보장하거나"));
-  assert.ok(html.includes('rel="noopener noreferrer"') && html.includes('datetime="2026-12-30"'));
+  assert.ok(html.includes('rel="noopener noreferrer"'));
+  assert.match(html, /datetime="2026-12-30"/i);
   assert.ok(html.includes("&lt;script&gt;") && !html.includes("<script>alert"));
   assert.ok(!/<img|¥0|무료배송|가격 추이/.test(html));
   assert.equal(metadata.alternates.canonical, "/japan-drugstore");
