@@ -219,7 +219,18 @@ try {
   await until(()=>evaluate('document.querySelector("main h1")?.textContent==="일본 드럭스토어 가격" && document.querySelector("main")?.dataset.drugstoreState==="ready" && document.readyState==="complete"'),45000,"drugstore public price catalogue");
   const drugstoreRows=await evaluate('document.querySelectorAll("[data-drugstore-product]").length');
   assert.ok(drugstoreRows>0,"Drugstore active products must remain visible even without offers");
-  assert.equal(await evaluate('document.querySelectorAll("main img").length'),0,"Drugstore should not copy product images");
+  const drugstoreImageSources=await evaluate('Array.from(document.querySelectorAll("img[data-drugstore-image]"),img=>({src:img.src,srcset:img.getAttribute("srcset"),referrerPolicy:img.referrerPolicy}))');
+  assert.ok(drugstoreImageSources.length>0,"Drugstore official product images missing");
+  for(const image of drugstoreImageSources){
+    const url=new URL(image.src);
+    assert.equal(url.origin,"https://shop.tsuruha.co.jp");
+    assert.ok(url.pathname.startsWith("/media/catalog/product/"));
+    assert.equal(image.srcset,null,"Hotlinked images must not generate transformed variants");
+    assert.equal(image.referrerPolicy,"no-referrer");
+  }
+  assert.ok(await evaluate('Array.from(document.querySelectorAll("[data-drugstore-product]")).some(row=>!row.querySelector("img[data-drugstore-image]"))'),"Products without photos should remain visible");
+  await evaluate('document.querySelectorAll("img[data-drugstore-image]").forEach(img=>img.loading="eager")');
+  await until(()=>evaluate('Array.from(document.querySelectorAll("img[data-drugstore-image]")).some(img=>img.complete && img.naturalWidth>0)'),30000,"official drugstore hotlink loads");
   assert.ok(await evaluate('document.querySelectorAll(\'main [lang="ja"]\').length>0'),"Drugstore Japanese names missing");
   assert.equal(await evaluate('Array.from(document.querySelectorAll("main a[target=_blank]")).every(a=>a.rel.includes("noopener") && a.rel.includes("noreferrer") && a.href.startsWith("https://"))'),true);
   assert.equal(await evaluate('Boolean(document.querySelector(\'#site-sidebar-links a[href="/japan-drugstore"][aria-current="page"]\'))'),true,"Drugstore active menu missing");
@@ -234,8 +245,11 @@ try {
     }
   }
   await evaluate('document.documentElement.classList.remove("dark")');
+  const failedDrugstorePhoto=await evaluate('(()=>{const img=document.querySelector("img[data-drugstore-image]");const row=img.closest("[data-drugstore-product]");const value={id:row.dataset.drugstoreProduct,text:row.textContent};img.dispatchEvent(new Event("error"));return value;})()');
+  await until(()=>evaluate('!document.querySelector(\'[data-drugstore-product="'+failedDrugstorePhoto.id+'"] img[data-drugstore-image]\')'),10000,"failed drugstore image removed");
+  assert.equal(await evaluate('document.querySelector(\'[data-drugstore-product="'+failedDrugstorePhoto.id+'"]\').textContent'),failedDrugstorePhoto.text,"Image failure must preserve product and prices");
   assert.ok(sitemapXml.includes("/japan-drugstore</loc>"),"Drugstore missing from sitemap");
-  console.log("Drugstore browser checks passed: public product catalogue, official links, active menu, OG metadata, image-free mobile/desktop and dark theme.");
+  console.log("Drugstore browser checks passed: public product catalogue, official links, active menu, OG metadata, direct official images, missing/failed photos, mobile/desktop and dark theme.");
 
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience"});
   await until(()=>evaluate('document.querySelector("main h1")?.textContent === "일본 편의점 신상품" && document.readyState === "complete"'),45000);
