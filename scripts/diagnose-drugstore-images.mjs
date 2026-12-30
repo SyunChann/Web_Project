@@ -45,4 +45,15 @@ try {
   await pause(12000);
   console.log("LIVE_BROWSER",JSON.stringify(await evaluate('({url:location.href,title:document.title,h1:document.querySelector("main h1")?.textContent,products:document.querySelectorAll("[data-drugstore-product]").length,images:Array.from(document.querySelectorAll("main img"),img=>({src:img.src,complete:img.complete,width:img.naturalWidth,height:img.naturalHeight,display:getComputedStyle(img).display,box:JSON.stringify(img.getBoundingClientRect())})),text:document.querySelector("main")?.textContent.slice(0,150)})')));
   console.log("LIVE_NETWORK",JSON.stringify({responses,failures,errors}));
+  for(const width of [375,1280]){
+    await send("Emulation.setDeviceMetricsOverride",{width,height:812,deviceScaleFactor:1,mobile:width===375});
+    for(const dark of [false,true]){
+      await send("Page.navigate",{url:targetUrl+"?image-check="+width+"-"+dark});
+      await pause(7000);
+      await evaluate('document.documentElement.classList.toggle("dark",'+dark+');document.querySelector("img[data-drugstore-image]")?.scrollIntoView({block:"center"})');
+      await pause(7000);
+      console.log("LIVE_VIEWPORT",JSON.stringify({width,dark,state:await evaluate('({scrollY,overflow:document.documentElement.scrollWidth>innerWidth,images:Array.from(document.querySelectorAll("img[data-drugstore-image]")).slice(0,3).map(img=>{const s=getComputedStyle(img);return {src:img.src,complete:img.complete,naturalWidth:img.naturalWidth,opacity:s.opacity,visibility:s.visibility,display:s.display,filter:s.filter,bounds:JSON.stringify(img.getBoundingClientRect()),parents:Array.from((function*(n){while(n){yield n;n=n.parentElement}})(img.parentElement)).slice(0,6).map(n=>({tag:n.tagName,display:getComputedStyle(n).display,visibility:getComputedStyle(n).visibility,opacity:getComputedStyle(n).opacity}))}})})')}));
+    }
+  }
+
 } finally {socket?.close();chrome.kill("SIGTERM");await pause(500);rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});}
