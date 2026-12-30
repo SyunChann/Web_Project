@@ -29,7 +29,6 @@ export type DrugstoreProductRow = {
   name_ja: string | null;
   category: string;
   spec: string;
-  image_url: string | null;
   drugstore_offers_current: DrugstoreOfferRow[] | null;
 };
 export type DrugstoreOffer = {
@@ -42,7 +41,6 @@ export type DrugstoreProduct = {
   id: number | string;
   name: string;
   japaneseName: string | null;
-  imageUrl: string | null;
   spec: string;
   offers: Partial<Record<DrugstoreShop, DrugstoreOffer>>;
   lowerPriceShop: DrugstoreShop | null;
@@ -71,14 +69,6 @@ export function drugstoreUrl(value: unknown, source: DrugstoreShop): string | nu
   } catch {
     return null;
   }
-}
-
-/** 확인한 공식 이미지 경로만 허용하며 주소를 프록시나 저장소 경로로 바꾸지 않습니다. */
-export function drugstoreImageUrl(value: unknown): string | null {
-  const url = drugstoreUrl(value, "tsuruha");
-  if (!url) return null;
-  const path = new URL(url).pathname;
-  return path.startsWith("/media/catalog/product/") && /\.(?:jpe?g|png|webp|gif)$/i.test(path) ? url : null;
 }
 
 export function drugstoreCollectedDate(value: string | null): string | null {
@@ -118,7 +108,7 @@ export function buildDrugstoreCatalogue(rows: DrugstoreProductRow[], now = Date.
       }
       const a = offers.matsukiyo, b = offers.tsuruha;
       const lowerPriceShop: DrugstoreShop | null = a && b && a.price !== b.price ? a.price < b.price ? "matsukiyo" : "tsuruha" : null;
-      return { id: row.id, name: row.name_ko, japaneseName: row.name_ja, imageUrl: drugstoreImageUrl(row.image_url), spec: row.spec, offers, lowerPriceShop, equalPrices: !!a && !!b && a.price === b.price };
+      return { id: row.id, name: row.name_ko, japaneseName: row.name_ja, spec: row.spec, offers, lowerPriceShop, equalPrices: !!a && !!b && a.price === b.price };
     }),
   }));
   return { groups, productCount: groups.reduce((sum, group) => sum + group.products.length, 0), offerCount, collectedAt: Number.isFinite(newest) ? new Date(newest).toISOString() : null };

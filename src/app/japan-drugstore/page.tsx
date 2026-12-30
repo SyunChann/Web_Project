@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { ExternalLink } from "lucide-react";
-import { DrugstoreProductImage } from "@/components/discovery/DrugstoreProductImage";
 import { getJapanDrugstorePrices } from "@/data/japanDrugstore";
 import { drugstoreCollectedDate, drugstorePrice, drugstoreShops, type DrugstoreProduct } from "@/lib/japanDrugstore";
 import common from "@/components/discovery/Discovery.module.css";
@@ -55,15 +54,10 @@ export default async function JapanDrugstorePage() {
                 <thead><tr><th scope="col">상품 · 규격</th>{drugstoreShops.map(shop => <th scope="col" key={shop.key}>{shop.name}<small>세금포함 · 배송비 제외</small></th>)}</tr></thead>
                 <tbody>{group.products.map(product => <tr key={String(product.id)} data-drugstore-product={String(product.id)}>
                   <th scope="row" className={styles.product}>
-                    <div className={styles.productContent}>
-                      <DrugstoreProductImage src={product.imageUrl} name={`${product.name} ${product.spec}`} />
-                      <div className={styles.productCopy} data-drugstore-product-copy>
                     <span className={styles.productName}>{product.name}</span>
                     <span className={styles.spec}>{product.spec}</span>
                     {product.japaneseName ? <span className={styles.japanese} lang="ja">{product.japaneseName}</span> : null}
                     {!Object.keys(product.offers).length ? <span className={styles.unavailable}>현재 확인된 온라인 가격 없음</span> : null}
-                      </div>
-                    </div>
                   </th>
                   {drugstoreShops.map(shop => <PriceCell key={shop.key} product={product} shop={shop} />)}
                 </tr>)}</tbody>
