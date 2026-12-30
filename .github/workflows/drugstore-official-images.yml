@@ -1,0 +1,19 @@
+name: 드럭스토어 공식 대체 이미지 확인
+on:
+  pull_request:
+    paths:
+      - "scripts/inspect-drugstore-official-images.mjs"
+      - ".github/workflows/drugstore-official-images.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.2
+      - name: 동일 JAN 상품의 공식 이미지 메타데이터 확인
+        run: node scripts/inspect-drugstore-official-images.mjs
