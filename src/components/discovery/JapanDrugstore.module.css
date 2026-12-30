@@ -14,6 +14,9 @@
 .table thead th { text-align: left; background: var(--home-soft); color: var(--foreground); font-size: 14px; font-weight: 600; }
 .table thead th:first-child { width: 52%; }
 .table thead small { display: block; color: var(--home-muted); font-weight: 400; font-size: 11px; line-height: 1.7; margin-top: 3px; }
+.productContent { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.productCopy { min-width: 0; flex: 1; }
+.productImage { display: block; flex: 0 0 80px; width: 80px; height: 96px; object-fit: contain; background: #fff; padding: 5px; border-radius: 6px; }
 .product { text-align: left; font-weight: 400; }
 .productName { display: block; color: var(--foreground); font-size: 15px; line-height: 1.7; font-weight: 600; }
 .spec { display: block; width: fit-content; padding: 2px 7px; margin-top: 6px; border-radius: 3px; color: var(--home-muted); background: var(--home-soft); font-size: 12px; line-height: 1.7; }
@@ -46,4 +49,6 @@
   .amount { font-size: 21px; }
   .noPrice { display: inline-flex; align-items: center; min-height: 54px; }
   .heading h2 { font-size: 18px; }
+  .productContent { gap: 12px; }
+  .productImage { flex-basis: 64px; width: 64px; height: 80px; }
 }

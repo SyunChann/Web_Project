@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+import * as React from "react";
 import * as jsx from "react/jsx-runtime";
 import * as icons from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -31,7 +32,7 @@ function offer(source, price, extra = {}) {
   };
 }
 function product(id, offers = [], extra = {}) {
-  return { id, name_ko: "동전파스", name_ja: "ロイヒつぼ膏", category: "상비약·건강", spec: "156매", drugstore_offers_current: offers, ...extra };
+  return { id, name_ko: "동전파스", name_ja: "ロイヒつぼ膏", category: "상비약·건강", spec: "156매", image_url: null, drugstore_offers_current: offers, ...extra };
 }
 function items(catalogue) { return catalogue.groups.flatMap(group => group.products); }
 
@@ -147,7 +148,8 @@ test("공개 조회는 활성 상품과 만료 필터를 적용하며 오퍼 없
   assert.equal(call.filters[1][1], "drugstore_offers_current.expires_at");
   assert.ok(Number.isFinite(Date.parse(call.filters[1][2])));
   assert.ok(!call.fields.includes("!inner") && !call.fields.includes("*"));
-  assert.ok(!/image_url|shipping_jpy|total_jpy|collection_runs/.test(call.fields));
+  assert.ok(call.fields.includes("image_url"));
+  assert.ok(!/shipping_jpy|total_jpy|collection_runs/.test(call.fields));
   assert.equal(call.orders.map(item => item[0]).join(","), "category,id");
   assert.ok(call.hasSignal);
 });
@@ -159,11 +161,18 @@ test("DB 설정 없음·조회 실패·시간 초과는 정상 빈 목록과 구
   }
 });
 
+const imageModule = load("src/components/discovery/DrugstoreProductImage.tsx", {
+  react: React, "react/jsx-runtime": jsx,
+  "next/image": { default: ({ unoptimized, ...props }) => jsx.jsx("img", { ...props, "data-unoptimized": String(unoptimized) }) },
+  "./JapanDrugstore.module.css": { default: new Proxy({}, { get: (_, key) => String(key) }) },
+});
+
 async function render(result) {
   const css = { default: new Proxy({}, { get: (_, key) => String(key) }) };
   const api = load("src/app/japan-drugstore/page.tsx", {
     "react/jsx-runtime": jsx, "lucide-react": icons,
     "@/lib/japanDrugstore": model,
+    "@/components/discovery/DrugstoreProductImage": imageModule,
     "@/data/japanDrugstore": { getJapanDrugstorePrices: async () => result },
     "@/components/discovery/Discovery.module.css": css,
     "@/components/discovery/JapanDrugstore.module.css": css,
@@ -208,4 +217,30 @@ test("메뉴와 사이트맵에 일본 드럭스토어 경로를 등록한다", 
   const navigation = load("src/lib/siteNavigation.ts");
   assert.equal(navigation.siteSectionLabel("/japan-drugstore"), "일본 드럭스토어 가격");
   assert.ok(navigation.informationNavigationGroups.find(group => group.label === "여행 정보").items.some(item => item.href === "/japan-drugstore"));
+});
+
+test("상품 이미지는 확인한 공식 경로만 그대로 유지하고 누락·다른 호스트를 제외한다", () => {
+  const image = "https://shop.tsuruha.co.jp/media/catalog/product/1/0/10000500_1.jpg";
+  assert.equal(model.drugstoreImageUrl(image), image);
+  for (const bad of [null, "", "javascript:alert(1)", image.replace("https:", "http:"),
+    image.replace("shop.tsuruha.co.jp", "shop.tsuruha.co.jp.evil.test"),
+    image.replace("https://", "https://user:pass@"), image.replace(".jp/", ".jp:8080/"),
+    "https://shop.tsuruha.co.jp/item/123456.jpg", image.replace(".jpg", ".svg")]) {
+    assert.equal(model.drugstoreImageUrl(bad), null);
+  }
+  const result = model.buildDrugstoreCatalogue([product(1, [], { image_url: image }), product(2)], now);
+  assert.equal(items(result)[0].imageUrl, image);
+  assert.equal(items(result)[1].imageUrl, null);
+});
+
+test("공식 사진을 직접 표시하고 최적화·재호스팅 주소와 빈 이미지 자리를 만들지 않는다", async () => {
+  const image = "https://shop.tsuruha.co.jp/media/catalog/product/1/0/10000500_1.jpg";
+  const result = model.buildDrugstoreCatalogue([product(1, [offer("tsuruha", 798)], { image_url: image }), product(2)], now);
+  const { html } = await render({ state: "ready", ...result });
+  assert.equal((html.match(/<img /g) ?? []).length, 1);
+  assert.ok(html.includes('src="' + image + '"') && html.includes('data-unoptimized="true"'));
+  assert.ok(html.includes('loading="lazy"'));
+  assert.match(html, /referrerpolicy="no-referrer"/i);
+  assert.ok(!/\/_next\/image|\/api\/images|image-variants|상품 이미지 준비 중/.test(html));
+  assert.equal((html.match(/data-drugstore-product=/g) ?? []).length, 2);
 });
