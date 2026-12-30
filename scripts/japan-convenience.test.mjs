@@ -41,7 +41,7 @@ test("official links reject script URLs, credentials and lookalike hosts; missin
   assert.equal(model.convenienceDate("2026-12-16"), "2026.12.16");
   assert.equal(model.convenienceCollectedTime(null), "확인되지 않음");
 });
-function harness({ configured = true, failed = false, count = 49, rows = [], weeks = [{ week_start: "2026-12-14", item_count: 49, collected_at: "2026-12-16T05:19:57Z" }] } = {}) {
+function harness({ configured = true, failed = false, count = 49, rows = [], rangeRejected = false, weeks = [{ week_start: "2026-12-14", item_count: 49, collected_at: "2026-12-16T05:19:57Z" }] } = {}) {
   const calls = [];
   const db = { rpc(name, params) { calls.push({ rpc: name, params }); return { abortSignal: async () => ({ data: weeks, error: failed ? {} : null }) }; }, from(table) {
     const call = { table, filters: [], orders: [] }; calls.push(call);
@@ -55,7 +55,10 @@ function harness({ configured = true, failed = false, count = 49, rows = [], wee
       limit(value) { call.limit = value; return query; },
       abortSignal() { return query; },
       maybeSingle: async () => ({ data: { collected_at: "2026-12-16T05:19:57Z" }, error: failed ? {} : null }),
-      then(resolve, reject) { return Promise.resolve({ data: rows, count, error: failed ? {} : null }).then(resolve, reject); },
+      then(resolve, reject) {
+        const outside = rangeRejected && call.range && call.range[0] > 0 && call.range[0] >= count;
+        return Promise.resolve({ data: outside ? null : rows, count: outside ? null : count, error: failed ? {} : outside ? { code: "PGRST103" } : null, status: outside ? 416 : 200 }).then(resolve, reject);
+      },
     };
     return query;
   } };
@@ -150,4 +153,19 @@ test("missing image paths keep a visible fallback, and saved product photos rend
   assert.ok(missing.includes("상품 이미지 준비 중"));
   const photo = renderToStaticMarkup(React.createElement(Artwork, { src: "https://www.family.co.jp/product.jpg", name: "商品" }));
   assert.ok(photo.includes("<img") && photo.includes("product.jpg"));
+});
+
+test("주차 상품이 줄어 발생한 실제 416 범위 오류는 마지막 페이지로 보정한다", async () => {
+  for (const [count, requested, expected, ranges] of [
+    [4, 2, 1, [[12, 23], [0, 11]]],
+    [49, 999, 5, [[11976, 11987], [0, 11], [48, 59]]],
+    [0, 2, 1, [[12, 23], [0, 11]]],
+  ]) {
+    const h = harness({ count, rangeRejected: true });
+    const result = await h.api.getJapanConvenienceItems(model.convenienceQuery({ page: String(requested) }));
+    assert.equal(result.state, "ready");
+    assert.equal(result.page, expected);
+    assert.equal(result.count, count);
+    assert.deepEqual(h.calls.filter(call => call.range).map(call => call.range), ranges);
+  }
 });

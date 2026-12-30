@@ -258,7 +258,12 @@ try {
   assert.equal(await evaluate('document.querySelectorAll("#convenience-results > li").length <= 12'),true);
   await send("Emulation.setDeviceMetricsOverride",{width:375,height:812,deviceScaleFactor:1,mobile:true});
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Weekly image cards overflow mobile");
-  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?chain=familymart&page=2"});
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?chain=familymart&page=10000"});
+  await until(()=>evaluate('document.readyState==="complete" && document.querySelectorAll("#convenience-results > li").length>0'),45000,"convenience out-of-range page clamp");
+  assert.equal(await evaluate('document.querySelector(\'main nav[aria-label="페이지 이동"] a[aria-current="page"]\')?.textContent.trim()==="10000"'),false);
+  const conveniencePageWeek=await evaluate('Array.from(document.querySelector(\'select[name="week"]\').options).find(option=>Number((option.textContent.match(/·\\s*([\\d,]+)개/)||[])[1]?.replaceAll(",",""))>12)?.value');
+  assert.ok(conveniencePageWeek,"Pagination check needs a collected week with more than twelve products");
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience?chain=familymart&page=2&week="+encodeURIComponent(conveniencePageWeek)});
   await until(()=>evaluate('location.search.includes("page=2") && document.readyState==="complete" && document.querySelector(\'main nav[aria-label="페이지 이동"] a[aria-current="page"]\')?.textContent.trim()==="2"'));
   await evaluate('document.querySelectorAll("main [data-convenience-brand] img").forEach(image=>image.loading="eager")');
   await until(()=>evaluate('Array.from(document.querySelectorAll(\'main [data-convenience-brand] img\')).length>0 && Array.from(document.querySelectorAll(\'main [data-convenience-brand] img\')).every(img=>img.complete && img.naturalWidth>0)'),30000);
