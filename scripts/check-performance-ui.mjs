@@ -328,7 +328,7 @@ try {
   })()`);
   assert.deepEqual(groups.labels,["홈 메뉴","기록 메뉴","여행 정보 메뉴","게임·콘텐츠 정보 메뉴"]);
   assert.equal(groups.city,"3D 도시 산책");
-  assert.deepEqual(groups.travel,["/departures","/exchange-rates","/japan-weather","/japan-convenience","/hakata.html"]);
+  assert.deepEqual(groups.travel,["/departures","/exchange-rates","/japan-weather","/japan-convenience","/japan-drugstore","/hakata.html"]);
   assert.deepEqual(groups.entertainment,["/game-deals","/release-calendar","/lck-calendar","/lck-analysis"]);
   console.log("Navigation checks passed: grouped menus, no city NEW badge and recent/price-only convenience sorting.");
   console.log("Convenience browser checks passed: collection-week fallback, weekly captions, images, filters and theme/mobile layout.");
