@@ -29,6 +29,19 @@ jobs:
           node-version: 24.22.2
           cache: npm
 
+      - name: Prepare patched dependency lock
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node <<'NODE'
+          const fs = require("node:fs");
+          const cp = require("node:child_process");
+          const before = JSON.parse(cp.execFileSync("git", ["show", "HEAD:package-lock.json"], { encoding: "utf8" }));
+          const after = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+          const changed = Object.fromEntries(Object.entries(after.packages).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(before.packages[key])));
+          const removed = Object.keys(before.packages).filter(key => !(key in after.packages));
+          console.log("DRUGSTORE_LOCK_DELTA=" + JSON.stringify({ changed, removed }));
+          NODE
+
       - name: Install dependencies
         run: npm ci
 
