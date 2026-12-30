@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
-import React from "react";
 import * as jsx from "react/jsx-runtime";
 import * as icons from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
