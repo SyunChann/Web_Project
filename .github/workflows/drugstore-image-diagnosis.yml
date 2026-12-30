@@ -1,0 +1,19 @@
+name: 드럭스토어 운영 이미지 진단
+on:
+  pull_request:
+    paths:
+      - "scripts/diagnose-drugstore-images.mjs"
+      - ".github/workflows/drugstore-image-diagnosis.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.2
+      - name: 운영 HTML과 원본 이미지 및 브라우저 요청 확인
+        run: node scripts/diagnose-drugstore-images.mjs
