@@ -214,6 +214,29 @@ try {
   await until(()=>evaluate('document.body.innerText.includes("팀별 드래프트 성과")'),30000);
   assert.equal(hasRawGames(await rawChunks()),true,"Detailed analysis did not load the match data chunk");
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'),true,"Detailed analysis overflows mobile");
+
+  await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-drugstore"});
+  await until(()=>evaluate('document.querySelector("main h1")?.textContent==="일본 드럭스토어 가격" && document.querySelector("main")?.dataset.drugstoreState==="ready" && document.readyState==="complete"'),45000,"drugstore public price catalogue");
+  const drugstoreRows=await evaluate('document.querySelectorAll("[data-drugstore-product]").length');
+  assert.ok(drugstoreRows>0,"Drugstore active products must remain visible even without offers");
+  assert.equal(await evaluate('document.querySelectorAll("main img").length'),0,"Drugstore should not copy product images");
+  assert.ok(await evaluate('document.querySelectorAll(\'main [lang="ja"]\').length>0'),"Drugstore Japanese names missing");
+  assert.equal(await evaluate('Array.from(document.querySelectorAll("main a[target=_blank]")).every(a=>a.rel.includes("noopener") && a.rel.includes("noreferrer") && a.href.startsWith("https://"))'),true);
+  assert.equal(await evaluate('Boolean(document.querySelector(\'#site-sidebar-links a[href="/japan-drugstore"][aria-current="page"]\'))'),true,"Drugstore active menu missing");
+  assert.equal(await evaluate('document.querySelector(\'meta[property="og:url"]\')?.content.endsWith("/japan-drugstore")'),true);
+  for(const width of [320,375,820,1280]){
+    await send("Emulation.setDeviceMetricsOverride",{width,height:900,deviceScaleFactor:1,mobile:width<768});
+    for(const dark of [false,true]){
+      await evaluate('document.documentElement.classList.toggle("dark",'+dark+')');
+      await pause(100);
+      assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,"Drugstore overflows "+width+" dark="+dark);
+      assert.equal(await evaluate('Array.from(document.querySelectorAll("[data-drugstore-product] td")).every(cell=>cell.getBoundingClientRect().width>0)'),true,"Drugstore price columns hidden");
+    }
+  }
+  await evaluate('document.documentElement.classList.remove("dark")');
+  assert.ok(sitemapXml.includes("/japan-drugstore</loc>"),"Drugstore missing from sitemap");
+  console.log("Drugstore browser checks passed: public product catalogue, official links, active menu, OG metadata, image-free mobile/desktop and dark theme.");
+
   await send("Page.navigate",{url:"http://127.0.0.1:4300/japan-convenience"});
   await until(()=>evaluate('document.querySelector("main h1")?.textContent === "일본 편의점 신상품" && document.readyState === "complete"'),45000);
   const convenienceCount=await evaluate('document.querySelectorAll("#convenience-results > li").length');

@@ -15,6 +15,7 @@ const travelInformationNavigation = [
   {href:'/exchange-rates',label:'환율 안내',icon:'ArrowLeftRight',key:'exchange-rates'},
   {href:'/japan-weather',label:'일본 날씨',icon:'CloudSun',key:'japan-weather'},
   {href:'/japan-convenience',label:'일본 편의점 신상품',icon:'Store',key:'japan-convenience'},
+  {href:'/japan-drugstore',label:'일본 드럭스토어 가격',icon:'Store',key:'japan-drugstore'},
   {href:cityWalkHref,label:'3D 도시 산책',icon:'Map',key:'city-walk'},
 ] as const;
 const entertainmentInformationNavigation = [

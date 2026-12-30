@@ -65,6 +65,7 @@ test("sitemap includes both restaurant scopes, recipes and real update times, an
     "@/lib/siteUrl": { getSiteUrl: () => "https://example.test" },
   });
   const first = await sitemap.default();
+  assert.ok(first.some(item => item.url === "https://example.test/japan-drugstore" && item.changeFrequency === "weekly"));
   assert.ok(first.some(item => item.url === "https://example.test/restaurants/items?scope=overseas"));
   assert.equal(first.find(item => item.url.endsWith("/drinks/drink-one")).lastModified, "2026-12-18T05:00:00Z");
   assert.equal(first.find(item => item.url.endsWith("/recipes/recipe-one")).lastModified, "2026-12-18T06:00:00Z");
