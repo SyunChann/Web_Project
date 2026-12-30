@@ -143,7 +143,7 @@ try {
   await send("Page.navigate",{url:"http://127.0.0.1:4300/recipes?q="+encodeURIComponent("모츠나베")});
   await until(()=>evaluate('document.querySelector("#recipe-results")?.textContent.includes("모츠나베") && document.querySelectorAll("#recipe-results > article").length===1'));
   const recipePath=await evaluate('new URL(document.querySelector("#recipe-results > article > a").href).pathname');
-  await recipeDetail("http://127.0.0.1:4300"+recipePath,'document.querySelector("main h1")?.textContent==="모츠나베" && document.querySelector(\'input[type="checkbox"]\')',"motsunabe recipe detail");
+  await recipeDetail("http://127.0.0.1:4300"+recipePath,'document.querySelector("main h1")?.textContent==="모츠나베" && Boolean(document.querySelector(\'input[type="checkbox"]\'))',"motsunabe recipe detail");
   assert.equal(await evaluate('document.querySelectorAll("main ol > li").length'),8);
   assert.equal(await evaluate('Boolean(document.querySelector(\'main a[href$="/edit"]\'))'),false,"Anonymous user must not see edit controls");
   await evaluate('document.querySelector(\'main input[type="checkbox"]\').click()');
